@@ -7675,18 +7675,9 @@ window.Radzen = {
                         if (maxNextValue && nextSpace > maxNextValue) length = spaceLength-maxNextValue;
                     }
 
-                    var perc = length / Radzen[el].paneLength;
-                    if (!isFinite(perc)) {
-                        perc = 1;
-                        Radzen[el].panePerc = 0.1;
-                        Radzen[el].paneLength =isHOrientation
-                            ? pane.getBoundingClientRect().width
-                            : pane.getBoundingClientRect().height;
-                    }
-
-                    var newPerc =  Radzen[el].panePerc * perc;
+                    var newPerc = totalLength > 0 ? length / totalLength * 100 : 0;
                     if (newPerc < 0) newPerc = 0;
-                    if (newPerc > 100) newPerc = 100;
+                    if (newPerc > spacePerc) newPerc = spacePerc;
 
                     pane.style.flexBasis = newPerc + '%';
                     if (paneNext)
