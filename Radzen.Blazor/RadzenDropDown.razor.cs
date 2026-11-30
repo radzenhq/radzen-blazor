@@ -190,6 +190,10 @@ namespace Radzen.Blazor
             }
             isOpen = false;
             isPopupOpen = false;
+            if (!Multiple)
+            {
+                SetSelectedIndexFromSelectedItem();
+            }
             if (JSRuntime != null)
             {
                 await JSRuntime.InvokeVoidAsync("Radzen.closePopup", PopupID, Reference, nameof(OnClose), null, key == "Tab");
@@ -232,17 +236,9 @@ namespace Radzen.Blazor
                 }
             }
 
-            var opening = !isOpen;
-
-            if (opening)
+            if (!isOpen)
             {
                 await Open.InvokeAsync(null);
-
-                if (!Multiple)
-                {
-                    // Start each opening on the current value, not where the previous opening's arrow keys left off.
-                    SetSelectedIndexFromSelectedItem();
-                }
             }
 
             isOpen = true;
@@ -260,9 +256,8 @@ namespace Radzen.Blazor
                 await JSRuntime.InvokeVoidAsync("Radzen.focusElement", isFilter ? UniqueID : SearchID);
             }
 
-            if (list != null && (selectedIndex != -1 || (opening && !Multiple)) && JSRuntime != null)
+            if (list != null && selectedIndex != -1 && JSRuntime != null)
             {
-                // On opening with no value, -1 clears a highlight left from the previous opening.
                 await JSRuntime.InvokeVoidAsync("Radzen.selectListItem", search, list, selectedIndex);
             }
         }
@@ -613,6 +608,10 @@ namespace Radzen.Blazor
             isOpen = false;
             isPopupOpen = false;
             openedOnFocus = false;
+            if (!Multiple)
+            {
+                SetSelectedIndexFromSelectedItem();
+            }
             await Close.InvokeAsync();
         }
 

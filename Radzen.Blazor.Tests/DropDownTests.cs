@@ -133,29 +133,37 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(0, focusNextCalls);
         }
 
-        [Fact]
-        public async Task DropDown_Reopen_HighlightsTheSelectedItem_NotWhereThePreviousOpeningLeftOff()
+        static IRenderedComponent<RadzenDropDown<string>> ColorsDropDown(TestContext ctx, string value, int arrowResult, List<string> changes = null)
         {
-            using var ctx = new TestContext();
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-            // The arrow key moves the highlight to the first item.
-            ctx.JSInterop.Setup<int>("Radzen.focusListItem", _ => true).SetResult(0);
-            // The popup is open, so the arrow key moves the highlight without selecting.
+            ctx.JSInterop.Setup<int>("Radzen.focusListItem", _ => true).SetResult(arrowResult);
             ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(true);
 
-            var component = ctx.RenderComponent<RadzenDropDown<string>>(p =>
+            return ctx.RenderComponent<RadzenDropDown<string>>(p =>
             {
                 p.Add(x => x.Data, new[] { "one", "two", "three" });
-                p.Add(x => x.Value, "two");
+                p.Add(x => x.Value, value);
+                if (changes != null)
+                {
+                    p.Add(x => x.ValueChanged, v => changes.Add(v));
+                }
             });
+        }
+
+        static Microsoft.AspNetCore.Components.Web.KeyboardEventArgs Key(string code) => new() { Code = code };
+
+        [Fact]
+        public async Task DropDown_Reopen_AfterOnClose_HighlightsTheSelectedItem()
+        {
+            using var ctx = new TestContext();
+            var component = ColorsDropDown(ctx, "two", 0);
 
             var combo = component.Find("[role='combobox']");
             await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-            await combo.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowUp" });
+            await combo.KeyDownAsync(Key("ArrowUp"));
             await component.InvokeAsync(() => component.Instance.OnClose());
 
-            combo = component.Find("[role='combobox']");
-            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await component.Find("[role='combobox']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
             var lastSelect = ctx.JSInterop.Invocations.Last(i => i.Identifier == "Radzen.selectListItem");
             Assert.Equal(1, lastSelect.Arguments[2]);
@@ -163,31 +171,74 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
-        public async Task DropDown_Reopen_WithNoValue_ClearsTheHighlightLeftByThePreviousOpening()
+        public async Task DropDown_Reopen_AfterEscape_HighlightsTheSelectedItem()
         {
             using var ctx = new TestContext();
-            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-            ctx.JSInterop.Setup<int>("Radzen.focusListItem", _ => true).SetResult(1);
-            ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(true);
-
-            var component = ctx.RenderComponent<RadzenDropDown<string>>(p =>
-            {
-                p.Add(x => x.Data, new[] { "one", "two", "three" });
-            });
+            var component = ColorsDropDown(ctx, "two", 0);
 
             var combo = component.Find("[role='combobox']");
             await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-            await combo.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowDown" });
+            await combo.KeyDownAsync(Key("ArrowUp"));
+            await combo.KeyDownAsync(Key("Escape"));
+
+            await component.Find("[role='combobox']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+            var lastSelect = ctx.JSInterop.Invocations.Last(i => i.Identifier == "Radzen.selectListItem");
+            Assert.Equal(1, lastSelect.Arguments[2]);
+        }
+
+        [Fact]
+        public async Task DropDown_Reopen_WithNoValue_DoesNotRestoreThePreviousHighlight()
+        {
+            using var ctx = new TestContext();
+            var component = ColorsDropDown(ctx, null, 1);
+
+            var combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await combo.KeyDownAsync(Key("ArrowDown"));
             await component.InvokeAsync(() => component.Instance.OnClose());
 
             var before = ctx.JSInterop.Invocations.Count(i => i.Identifier == "Radzen.selectListItem");
-            combo = component.Find("[role='combobox']");
-            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await component.Find("[role='combobox']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
 
-            var selects = ctx.JSInterop.Invocations.Where(i => i.Identifier == "Radzen.selectListItem").ToList();
-            Assert.True(selects.Count > before);
-            Assert.Equal(-1, selects.Last().Arguments[2]);
+            Assert.Equal(before, ctx.JSInterop.Invocations.Count(i => i.Identifier == "Radzen.selectListItem"));
             Assert.Null(component.Instance.Value);
+        }
+
+        [Fact]
+        public async Task DropDown_AfterEscape_ArrowKeysWhileClosed_StartFromTheSelectedItem()
+        {
+            using var ctx = new TestContext();
+            var component = ColorsDropDown(ctx, "two", 0);
+
+            var combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await combo.KeyDownAsync(Key("ArrowUp"));
+            await combo.KeyDownAsync(Key("Escape"));
+
+            ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(false);
+            await component.Find("[role='combobox']").KeyDownAsync(Key("ArrowDown"));
+
+            var lastFocus = ctx.JSInterop.Invocations.Last(i => i.Identifier == "Radzen.focusListItem");
+            Assert.Equal(1, lastFocus.Arguments[3]);
+        }
+
+        [Fact]
+        public async Task DropDown_AfterEscape_EnterWhileClosed_DoesNotSelectThePreviousHighlight()
+        {
+            using var ctx = new TestContext();
+            var changes = new List<string>();
+            var component = ColorsDropDown(ctx, "two", 0, changes);
+
+            var combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await combo.KeyDownAsync(Key("ArrowUp"));
+            await combo.KeyDownAsync(Key("Escape"));
+
+            ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(false);
+            await component.Find("[role='combobox']").KeyDownAsync(Key("Enter"));
+
+            Assert.DoesNotContain("one", changes);
         }
 
         [Fact]
