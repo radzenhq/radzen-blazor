@@ -348,14 +348,14 @@ namespace Radzen
                 System.Reflection.PropertyInfo? pi = PropertyAccess.GetProperty(elementType, ValueProperty);
                 if (pi != null)
                 {
-                    internalValue = selectedItems.Select(i => GetItemOrValueFromProperty(i, ValueProperty)).AsQueryable().Cast(pi.PropertyType);
+                    internalValue = selectedItems.ToList().Select(i => GetItemOrValueFromProperty(i, ValueProperty)).AsQueryable().Cast(pi.PropertyType);
                 }
             }
             else
             {
                 var type = typeof(T).IsGenericType ? typeof(T).GetGenericArguments()[0] :
                     QueryableExtension.IsEnumerable(typeof(T)) ? GetItemType(selectedItems) : typeof(T);
-                internalValue = selectedItems.AsQueryable().Cast(type);
+                internalValue = selectedItems.ToList().AsQueryable().Cast(type);
             }
 
             if (internalValue != null)
@@ -1507,7 +1507,7 @@ namespace Radzen
                     System.Reflection.PropertyInfo? pi = PropertyAccess.GetProperty(elementType, ValueProperty);
                     if(pi != null)
                     {
-                        internalValue = selectedItems.Select(i => GetItemOrValueFromProperty(i, ValueProperty)).AsQueryable().Cast(pi.PropertyType);
+                        internalValue = selectedItems.ToList().Select(i => GetItemOrValueFromProperty(i, ValueProperty)).AsQueryable().Cast(pi.PropertyType);
                     }
                 }
                 else
@@ -1530,11 +1530,11 @@ namespace Radzen
 
                     if (elementType != null)
                     {
-                        internalValue = selectedItems.AsQueryable().Cast(elementType);
+                        internalValue = selectedItems.ToList().AsQueryable().Cast(elementType);
                     }
                     else
                     {
-                        internalValue = selectedItems;
+                        internalValue = selectedItems.ToList();
                     }
                 }
             }
@@ -1617,7 +1617,9 @@ namespace Radzen
         [UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2072, Justification = TrimMessages.DataTypePreserved)]
         protected virtual void SelectItemFromValue(object? value)
         {
-            var view = LoadData.HasDelegate ? Data : View;
+            // Resolve values against the unfiltered data, as RadzenDropDownDataGrid does: View is narrowed by the
+            // search text, so selected items hidden by the current filter would otherwise drop out of the selection.
+            var view = LoadData.HasDelegate ? Data : Query ?? View;
             if (value != null && view != null)
             {
                 if (!Multiple)
