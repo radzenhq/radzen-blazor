@@ -467,25 +467,76 @@ public class DataGridExportTests
     [InlineData("cs-CZ", "Weight", "{0:,0}", "1500", CellDataType.String)]
     [InlineData("cs-CZ", "Weight", "{0:0.##,}", "1500", CellDataType.String)]
     [InlineData("cs-CZ", "Weight", "{0:0.0%%}", "0.125", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:59.6", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T23:59:59.6", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy HH:mm:ss}", "9999-12-31T23:59:59.9999999", CellDataType.Date)]
+    [InlineData("fi-FI", "Harvested", "{0:t}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "0.75", CellDataType.Number)]
+    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "NaN", CellDataType.String)]
+    [InlineData("cs-CZ", "Ratio", null, "Infinity", CellDataType.String)]
+    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "-0", CellDataType.String)]
+    [InlineData("sv-SE", "Weight", "{0:0.00}", "-1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "-0.001", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0}", "1000000000000000", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.0000000000000000}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.005", CellDataType.String)]
+    [InlineData("cs-CZ", "Score", "{0:0.0000000}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:'hello'}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:--}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:H}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:/}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "BestBefore", "{0:g}", "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "BestBefore", "{0:dd.MM.yyyy HH:mm}", "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd/MM/yyyy}", "2026-01-04T08:30:00", CellDataType.String, "cs-CZ-clone")]
     public async Task ToWorkbookAsync_ExportsNativeValuesOnlyForFormatsExcelShowsTheSame(string cultureName, string property, string format, string value, CellDataType expectedType, string formatProviderName = null)
     {
         using var context = CreateContext();
         var culture = CultureInfo.GetCultureInfo(cultureName);
-        var formatProvider = formatProviderName == null ? null : CultureInfo.GetCultureInfo(formatProviderName);
+        var formatProvider = formatProviderName switch
+        {
+            null => null,
+            "cs-CZ-clone" => CreateCultureWithDateSeparator("cs-CZ", "/"),
+            _ => CultureInfo.GetCultureInfo(formatProviderName)
+        };
         object typedValue = property switch
         {
-            nameof(FruitRow.Weight) => decimal.Parse(value, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Weight) => decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Ratio) => double.Parse(value, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Score) => float.Parse(value, CultureInfo.InvariantCulture),
             nameof(FruitRow.Harvested) => DateTime.Parse(value, CultureInfo.InvariantCulture),
             _ => DateOnly.Parse(value, CultureInfo.InvariantCulture)
         };
-        var row = new FruitRow("Apple", typedValue as decimal?, typedValue as DateTime?, typedValue as DateOnly?);
+        var row = new FruitRow("Apple", typedValue as decimal?, typedValue as DateTime?, typedValue as DateOnly?, typedValue as double?, typedValue as float?);
         var component = RenderFruitGrid(context, new[] { row }, culture, builder => AddFruitColumn(builder, 0, property, format, formatProvider));
+
+        string expectedText;
+        try
+        {
+            expectedText = format == null ? Convert.ToString(typedValue, culture) : string.Format(formatProvider ?? culture, format, typedValue);
+        }
+        catch (FormatException)
+        {
+            // .NET can't format this value (e.g. a time on DateOnly), so the export must not invent a native cell either.
+            await Assert.ThrowsAsync<FormatException>(() => component.InvokeAsync(() => component.Instance.ToWorkbookAsync()));
+            return;
+        }
 
         var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
 
-        var expectedText = format == null ? Convert.ToString(typedValue, culture) : string.Format(formatProvider ?? culture, format, typedValue);
         Assert.Equal(expectedType, cell.Data.Type);
         Assert.Equal(expectedText, cell.GetDisplayText());
+        if (cell.Value is DateTime stored)
+        {
+            // Excel rounds sub-second serials up (14:30:59.6 shows 14:31), so native dates are written in whole seconds.
+            Assert.Equal(0, stored.Ticks % TimeSpan.TicksPerSecond);
+        }
+    }
+
+    private static CultureInfo CreateCultureWithDateSeparator(string name, string dateSeparator)
+    {
+        var culture = new CultureInfo(name);
+        culture.DateTimeFormat.DateSeparator = dateSeparator;
+        return culture;
     }
 
     private static IRenderedComponent<RadzenDataGrid<FruitRow>> RenderFruitGrid(TestContext context, IEnumerable<FruitRow> rows, CultureInfo culture, RenderFragment columns)
@@ -508,10 +559,12 @@ public class DataGridExportTests
         {
             builder.AddAttribute(sequence + 3, "FormatProvider", formatProvider);
         }
+        // The grid cell shows plain text, so only the export applies the FormatString (some rows use formats .NET rejects).
+        builder.AddAttribute(sequence + 4, "Template", (RenderFragment<FruitRow>)(row => child => child.AddContent(0, row.Name)));
         builder.CloseComponent();
     }
 
-    private sealed record FruitRow(string Name, decimal? Weight, DateTime? Harvested, DateOnly? BestBefore);
+    private sealed record FruitRow(string Name, decimal? Weight, DateTime? Harvested, DateOnly? BestBefore, double? Ratio = null, float? Score = null);
     private static TestContext CreateContext()
     {
         var context = new TestContext();

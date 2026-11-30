@@ -238,15 +238,16 @@ namespace Radzen.Blazor
             var rawValue = exportValue is DateOnly date ? date.ToDateTime(TimeOnly.MinValue) : exportValue;
             var formatString = exportValue is DateOnly && string.IsNullOrEmpty(column.FormatString) ? "{0:d}" : column.FormatString;
             var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue.GetType()) ?? column.FilterPropertyType ?? rawValue.GetType();
-            if (rawValue is Enum || valueType?.IsEnum == true)
+            if (rawValue is Enum || valueType?.IsEnum == true || (rawValue is double real && !double.IsFinite(real)) || (rawValue is float single && !float.IsFinite(single)))
             {
                 SetStringValue(cell, Convert.ToString(column.GetValue(item), Culture) ?? string.Empty);
                 return;
             }
 
-            if (TryGetNumberFormat(formatString, rawValue, column.FormatProvider, out var numberFormat) && IsSpreadsheetScalar(rawValue))
+            if (TryGetNumberFormat(formatString, rawValue, column.FormatProvider, exportValue is not DateOnly, out var numberFormat) && IsSpreadsheetScalar(rawValue))
             {
-                SetNativeValue(cell, rawValue);
+                // The allowed date formats show no fractions, so whole seconds keep Excel from rounding up a minute or a day.
+                SetNativeValue(cell, rawValue is DateTime dateTime ? new DateTime(dateTime.Ticks - dateTime.Ticks % TimeSpan.TicksPerSecond, dateTime.Kind) : rawValue);
                 cell.Format.NumberFormat = numberFormat;
                 return;
             }
@@ -291,7 +292,7 @@ namespace Radzen.Blazor
             cell.Data = CellData.FromString(value);
         }
 
-        private bool TryGetNumberFormat(string formatString, object? value, IFormatProvider? formatProvider, out string numberFormat)
+        private bool TryGetNumberFormat(string formatString, object? value, IFormatProvider? formatProvider, bool allowTime, out string numberFormat)
         {
             numberFormat = string.Empty;
             if (string.IsNullOrEmpty(formatString) || !formatString.StartsWith("{0:", StringComparison.Ordinal) || !formatString.EndsWith('}', StringComparison.Ordinal))
@@ -300,11 +301,12 @@ namespace Radzen.Blazor
             }
 
             var specifier = formatString[3..^1];
-            var usesGridCulture = formatProvider == null || Equals(formatProvider, Culture);
+            var usesGridCulture = formatProvider == null || ReferenceEquals(formatProvider, Culture) ||
+                (formatProvider is CultureInfo { IsReadOnly: true } providerCulture && Culture.IsReadOnly && providerCulture.Equals(Culture));
             if (value is DateTime dateTime)
             {
                 return usesGridCulture && specifier.IndexOfAny(['{', '}']) < 0 && Culture.DateTimeFormat.Calendar is GregorianCalendar &&
-                    dateTime >= new DateTime(1900, 1, 1) && TryConvertDatePattern(GetDatePattern(specifier), out numberFormat);
+                    dateTime >= new DateTime(1900, 1, 1) && TryConvertDatePattern(GetDatePattern(specifier), allowTime, out numberFormat);
             }
 
             if (specifier.Length == 0 || !IsNumericType(value?.GetType()))
@@ -314,7 +316,7 @@ namespace Radzen.Blazor
 
             if (specifier[0] is '0' or '#' or '.' or ',')
             {
-                if (usesGridCulture && IsCustomNumberPattern(specifier))
+                if (usesGridCulture && IsCustomNumberPattern(specifier) && IsExactInExcel(value!, specifier))
                 {
                     numberFormat = specifier;
                     return true;
@@ -344,7 +346,7 @@ namespace Radzen.Blazor
             return numberFormat.Length > 0;
         }
 
-        private string GetDatePattern(string specifier)
+        private string? GetDatePattern(string specifier)
         {
             var format = Culture.DateTimeFormat;
             return specifier switch
@@ -359,14 +361,20 @@ namespace Radzen.Blazor
                 "T" => format.LongTimePattern,
                 "M" or "m" => format.MonthDayPattern,
                 "Y" or "y" => format.YearMonthPattern,
-                _ => specifier
+                _ when specifier.Length > 1 => specifier,
+                _ => null
             };
         }
 
         // Converts a .NET date pattern only when Excel and the spreadsheet renderer show every token exactly like .NET.
-        private bool TryConvertDatePattern(string pattern, out string numberFormat)
+        private bool TryConvertDatePattern(string? pattern, bool allowTime, out string numberFormat)
         {
             numberFormat = string.Empty;
+            if (pattern == null)
+            {
+                return false;
+            }
+
             var result = new System.Text.StringBuilder();
             var previousToken = '\0';
             var hasHour = false;
@@ -384,11 +392,12 @@ namespace Radzen.Blazor
 
                     var allowed = symbol switch
                     {
-                        'd' or 'H' => length <= 2,
+                        'd' => length <= 2,
+                        'H' => length <= 2 && allowTime,
                         'M' => length <= 2 && !hasHour && !IsFollowedBySeconds(pattern, index + 1),
                         'y' => length is 2 or 4,
-                        'm' => length <= 2 && previousToken == 'H',
-                        's' => length <= 2 && previousToken == 'm',
+                        'm' => length <= 2 && previousToken == 'H' && allowTime,
+                        's' => length <= 2 && previousToken == 'm' && allowTime,
                         _ => false
                     };
                     if (!allowed)
@@ -445,8 +454,41 @@ namespace Radzen.Blazor
                 }
             }
 
-            numberFormat = result.ToString();
+            numberFormat = previousToken == '\0' ? string.Empty : result.ToString();
             return numberFormat.Length > 0;
+        }
+
+        // Excel keeps 15 significant digits and the renderer rounds through double, so only values both show like .NET qualify.
+        private bool IsExactInExcel(object value, string specifier)
+        {
+            if (Culture.NumberFormat.NegativeSign != "-")
+            {
+                return false;
+            }
+
+            var percent = specifier.EndsWith('%', StringComparison.Ordinal);
+            var decimalPoint = specifier.IndexOf('.', StringComparison.Ordinal);
+            var places = decimalPoint < 0 ? 0 : specifier.Length - decimalPoint - 1 - (percent ? 1 : 0);
+            if (places > 15 || (value is float && places > 6))
+            {
+                return false;
+            }
+
+            var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            if (number == 0 && double.IsNegative(number))
+            {
+                return false;
+            }
+
+            var magnitude = Math.Abs(number) * (percent ? 100 : 1);
+            if (magnitude >= 1e15 || (number < 0 && Math.Round(magnitude, places, MidpointRounding.AwayFromZero) == 0))
+            {
+                return false;
+            }
+
+            // .NET rounds the decimal (or 15-digit) value, the renderer rounds the binary double: 1.005 must not become 1.00.
+            var exact = (value is decimal precise ? precise : (decimal)number) * (percent ? 100 : 1);
+            return (double)Math.Round(exact, places, MidpointRounding.AwayFromZero) == Math.Round((double)exact, places, MidpointRounding.AwayFromZero);
         }
 
         private static bool IsSafeLiteral(char character)
