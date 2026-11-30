@@ -230,13 +230,13 @@ namespace Radzen.Blazor
         private void SetWorkbookValue(Radzen.Documents.Spreadsheet.Cell cell, RadzenDataGridColumn<TItem> column, TItem item)
         {
             var exportValue = column.GetRawValue(item);
-            var formatString = exportValue is DateOnly && string.IsNullOrEmpty(column.FormatString) ? "{0:d}" : column.FormatString;
-            var rawValue = ToSpreadsheetValue(exportValue);
-            if (rawValue == null)
+            if (exportValue == null)
             {
                 return;
             }
 
+            var rawValue = exportValue is DateOnly date ? date.ToDateTime(TimeOnly.MinValue) : exportValue;
+            var formatString = exportValue is DateOnly && string.IsNullOrEmpty(column.FormatString) ? "{0:d}" : column.FormatString;
             var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue.GetType()) ?? column.FilterPropertyType ?? rawValue.GetType();
             if (rawValue is Enum || valueType?.IsEnum == true)
             {
@@ -244,14 +244,14 @@ namespace Radzen.Blazor
                 return;
             }
 
-            if (TryGetNumberFormat(formatString, rawValue, out var numberFormat) && IsSpreadsheetScalar(rawValue))
+            if (TryGetNumberFormat(formatString, rawValue, column.FormatProvider, out var numberFormat) && IsSpreadsheetScalar(rawValue))
             {
                 SetNativeValue(cell, rawValue);
                 cell.Format.NumberFormat = numberFormat;
                 return;
             }
 
-            if (string.IsNullOrEmpty(column.FormatString) && IsSpreadsheetScalar(rawValue))
+            if (string.IsNullOrEmpty(formatString) && IsSpreadsheetScalar(rawValue))
             {
                 SetNativeValue(cell, rawValue);
                 return;
@@ -291,7 +291,7 @@ namespace Radzen.Blazor
             cell.Data = CellData.FromString(value);
         }
 
-        private bool TryGetNumberFormat(string formatString, object? value, out string numberFormat)
+        private bool TryGetNumberFormat(string formatString, object? value, IFormatProvider? formatProvider, out string numberFormat)
         {
             numberFormat = string.Empty;
             if (string.IsNullOrEmpty(formatString) || !formatString.StartsWith("{0:", StringComparison.Ordinal) || !formatString.EndsWith('}', StringComparison.Ordinal))
@@ -300,15 +300,11 @@ namespace Radzen.Blazor
             }
 
             var specifier = formatString[3..^1];
-            if (specifier.Contains('{', StringComparison.Ordinal) || specifier.Contains('}', StringComparison.Ordinal))
+            var usesGridCulture = formatProvider == null || Equals(formatProvider, Culture);
+            if (value is DateTime dateTime)
             {
-                return false;
-            }
-
-            if (value is DateTime)
-            {
-                var pattern = GetDatePattern(specifier);
-                return pattern != null && TryConvertDatePattern(pattern, out numberFormat);
+                return usesGridCulture && specifier.IndexOfAny(['{', '}']) < 0 && Culture.DateTimeFormat.Calendar is GregorianCalendar &&
+                    dateTime >= new DateTime(1900, 1, 1) && TryConvertDatePattern(GetDatePattern(specifier), out numberFormat);
             }
 
             if (specifier.Length == 0 || !IsNumericType(value?.GetType()))
@@ -316,10 +312,14 @@ namespace Radzen.Blazor
                 return false;
             }
 
-            if (IsCustomNumberPattern(specifier))
+            if (specifier[0] is '0' or '#' or '.' or ',')
             {
-                numberFormat = specifier;
-                return true;
+                if (usesGridCulture && IsCustomNumberPattern(specifier))
+                {
+                    numberFormat = specifier;
+                    return true;
+                }
+                return false;
             }
 
             var decimalPlaces = specifier[0] switch
@@ -344,7 +344,7 @@ namespace Radzen.Blazor
             return numberFormat.Length > 0;
         }
 
-        private string? GetDatePattern(string specifier)
+        private string GetDatePattern(string specifier)
         {
             var format = Culture.DateTimeFormat;
             return specifier switch
@@ -359,52 +359,21 @@ namespace Radzen.Blazor
                 "T" => format.LongTimePattern,
                 "M" or "m" => format.MonthDayPattern,
                 "Y" or "y" => format.YearMonthPattern,
-                _ when specifier.Length > 1 => specifier,
-                _ => null
+                _ => specifier
             };
         }
 
-        // Translates a .NET date pattern into an Excel number format only when every token has an exact Excel equivalent.
+        // Converts a .NET date pattern only when Excel and the spreadsheet renderer show every token exactly like .NET.
         private bool TryConvertDatePattern(string pattern, out string numberFormat)
         {
             numberFormat = string.Empty;
-            var tokens = new List<(char Symbol, int Length, string? Literal)>();
+            var result = new System.Text.StringBuilder();
+            var previousToken = '\0';
+            var hasHour = false;
             for (var index = 0; index < pattern.Length; index++)
             {
                 var symbol = pattern[index];
-                if (symbol is '\'' or '"')
-                {
-                    var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
-                    if (end < 0)
-                    {
-                        return false;
-                    }
-                    var literal = pattern[(index + 1)..end];
-                    if (literal.Contains('"', StringComparison.Ordinal) || literal.Contains('\\', StringComparison.Ordinal))
-                    {
-                        return false;
-                    }
-                    tokens.Add(('\0', 0, literal));
-                    index = end;
-                }
-                else if (symbol == '\\')
-                {
-                    if (index + 1 >= pattern.Length)
-                    {
-                        return false;
-                    }
-                    index++;
-                    tokens.Add(('\0', 0, pattern[index].ToString()));
-                }
-                else if (symbol == '/')
-                {
-                    tokens.Add(('\0', 0, Culture.DateTimeFormat.DateSeparator));
-                }
-                else if (symbol == ':')
-                {
-                    tokens.Add((':', 1, Culture.DateTimeFormat.TimeSeparator));
-                }
-                else if (char.IsAsciiLetter(symbol))
+                if (char.IsAsciiLetter(symbol))
                 {
                     var length = 1;
                     while (index + 1 < pattern.Length && pattern[index + 1] == symbol)
@@ -412,63 +381,67 @@ namespace Radzen.Blazor
                         index++;
                         length++;
                     }
-                    tokens.Add((symbol, length, null));
-                }
-                else if (symbol == '%')
-                {
-                    return false;
-                }
-                else
-                {
-                    tokens.Add(('\0', 0, symbol.ToString()));
-                }
-            }
 
-            var hasAmPm = tokens.Any(token => token.Symbol == 't');
-            var has24Hour = tokens.Any(token => token.Symbol == 'H');
-            if (hasAmPm && has24Hour)
-            {
-                return false;
-            }
+                    var allowed = symbol switch
+                    {
+                        'd' or 'H' => length <= 2,
+                        'M' => length <= 2 && !hasHour && !IsFollowedBySeconds(pattern, index + 1),
+                        'y' => length is 2 or 4,
+                        'm' => length <= 2 && previousToken == 'H',
+                        's' => length <= 2 && previousToken == 'm',
+                        _ => false
+                    };
+                    if (!allowed)
+                    {
+                        return false;
+                    }
 
-            var result = new System.Text.StringBuilder();
-            var afterHour = false;
-            for (var index = 0; index < tokens.Count; index++)
-            {
-                var (symbol, length, literal) = tokens[index];
+                    hasHour |= symbol == 'H';
+                    previousToken = symbol;
+                    result.Append(symbol == 'H' ? 'h' : symbol, length);
+                    continue;
+                }
+
+                string literal;
                 switch (symbol)
                 {
-                    case 'd' when length <= 4:
-                    case 's' when length <= 2:
-                    case 'y' when length is >= 2 and <= 4:
-                        result.Append(symbol, length);
+                    case '/':
+                        literal = Culture.DateTimeFormat.DateSeparator;
                         break;
-                    case 'M' when length <= 4 && !afterHour:
-                        result.Append(symbol, length);
-                        break;
-                    case 'm' when length <= 2 && (IsNextToken(tokens, index, -1, 'h', 'H') || IsNextToken(tokens, index, 1, 's')):
-                        result.Append(symbol, length);
-                        break;
-                    case 'H' when length <= 2:
-                    case 'h' when length <= 2 && hasAmPm:
-                        result.Append('h', length);
-                        afterHour = true;
-                        break;
-                    case 't' when length <= 2:
-                        result.Append(length == 1 ? "A/P" : "AM/PM");
-                        break;
-                    case '\0' or ':':
-                        foreach (var character in literal!)
+                    case ':':
+                        if (Culture.DateTimeFormat.TimeSeparator != ":")
                         {
-                            if (character != ' ')
-                            {
-                                result.Append('\\');
-                            }
-                            result.Append(character);
+                            return false;
                         }
+                        literal = ":";
+                        break;
+                    case ' ' or '-' or '.' or ',':
+                        literal = symbol.ToString();
+                        break;
+                    case '\\' when index + 1 < pattern.Length && IsSafeLiteral(pattern[index + 1]):
+                        index++;
+                        literal = pattern[index].ToString();
+                        break;
+                    case '\'' or '"':
+                        var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
+                        if (end < 0)
+                        {
+                            return false;
+                        }
+                        literal = pattern[(index + 1)..end];
+                        index = end;
                         break;
                     default:
                         return false;
+                }
+
+                foreach (var character in literal)
+                {
+                    if (!IsSafeLiteral(character))
+                    {
+                        return false;
+                    }
+                    result.Append('\\').Append(character);
                 }
             }
 
@@ -476,28 +449,60 @@ namespace Radzen.Blazor
             return numberFormat.Length > 0;
         }
 
-        private static bool IsNextToken(List<(char Symbol, int Length, string? Literal)> tokens, int index, int step, params char[] symbols)
+        private static bool IsSafeLiteral(char character)
         {
-            var next = index + step;
-            if (next >= 0 && next < tokens.Count && tokens[next].Symbol == ':')
+            return char.IsAscii(character) && !char.IsControl(character) && character is not '"' and not '\\';
+        }
+
+        private static bool IsFollowedBySeconds(string pattern, int start)
+        {
+            foreach (var character in pattern[start..])
             {
-                next += step;
+                if (char.IsAsciiLetter(character))
+                {
+                    return character == 's';
+                }
             }
-            return next >= 0 && next < tokens.Count && symbols.Contains(tokens[next].Symbol);
+            return false;
         }
 
-        // Only patterns whose meaning is identical in .NET and Excel: digits, one decimal point, grouping and one trailing percent.
-        private static bool IsCustomNumberPattern(string specifier)
+        // Custom number patterns that Excel and .NET show the same: [#…][0…] with grouping commas between placeholders,
+        // an optional "." followed by [0…][#…], and an optional trailing "%".
+        private bool IsCustomNumberPattern(string specifier)
         {
-            var number = specifier.EndsWith('%', StringComparison.Ordinal) ? specifier[..^1] : specifier;
-            return number.Length > 0 && number.All(symbol => symbol is '0' or '#' or '.' or ',') &&
-                number.Any(symbol => symbol is '0' or '#') && number.Count(symbol => symbol == '.') <= 1 &&
-                !number.EndsWith(',', StringComparison.Ordinal) && !number.Contains(",.", StringComparison.Ordinal);
+            var number = specifier;
+            if (number.EndsWith('%', StringComparison.Ordinal))
+            {
+                if (Culture.NumberFormat.PercentSymbol != "%")
+                {
+                    return false;
+                }
+                number = number[..^1];
+            }
+
+            var parts = number.Split('.');
+            if (parts.Length > 2 || !IsPlaceholderRun(parts[0].Replace(",", string.Empty, StringComparison.Ordinal), '#', '0'))
+            {
+                return false;
+            }
+
+            var integer = parts[0];
+            if (integer.Contains(',', StringComparison.Ordinal) &&
+                (integer.StartsWith(',', StringComparison.Ordinal) || integer.EndsWith(',', StringComparison.Ordinal) || integer.Contains(",,", StringComparison.Ordinal) ||
+                 !Culture.NumberFormat.NumberGroupSizes.SequenceEqual([3])))
+            {
+                return false;
+            }
+
+            return parts.Length == 1 || IsPlaceholderRun(parts[1], '0', '#');
         }
 
-        private static object? ToSpreadsheetValue(object? value)
+        private static bool IsPlaceholderRun(string text, char first, char second)
         {
-            return value is DateOnly date ? date.ToDateTime(TimeOnly.MinValue) : value;
+            var secondStart = text.IndexOf(second, StringComparison.Ordinal);
+            var firstRun = secondStart < 0 ? text : text[..secondStart];
+            var secondRun = secondStart < 0 ? string.Empty : text[secondStart..];
+            return text.Length > 0 && firstRun.All(symbol => symbol == first) && secondRun.All(symbol => symbol == second);
         }
 
         private string GetCurrencyNumberFormat(string decimals)

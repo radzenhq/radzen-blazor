@@ -428,37 +428,64 @@ public class DataGridExportTests
     }
 
     [Theory]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:yyyy-MM-dd HH:mm}", 0, CellDataType.Date)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:dd.MM.yyyy}", 0, CellDataType.Date)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:dd/MM/yyyy}", 0, CellDataType.Date)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:d}", 0, CellDataType.Date)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:g}", 0, CellDataType.Date)]
-    [InlineData("en-US", nameof(FruitRow.Harvested), "{0:M/d/yyyy h:mm tt}", 0, CellDataType.Date)]
-    [InlineData("en-US", nameof(FruitRow.Harvested), "{0:g}", 0, CellDataType.Date)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.00}", 1.5, CellDataType.Number)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0}", 1.5, CellDataType.Number)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.###}", 1.5, CellDataType.Number)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##}", 1.23456, CellDataType.Number)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##%}", 0.125, CellDataType.Number)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##,}", 1500, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.0%%}", 0.125, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:yyyy} ({0:MM})", 0, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:d} {0:t}", 0, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:mm}", 0, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:HH:mm dd.MM.yyyy}", 0, CellDataType.String)]
-    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:HH:mm:ss.fff zzz}", 0, CellDataType.String)]
-    public async Task ToWorkbookAsync_ExportsNativeValuesOnlyForFormatsExcelShowsTheSame(string cultureName, string property, string format, double weight, CellDataType expectedType)
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd-MM-yyyy}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd/MM/yyyy}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:d}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:g}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:T}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("de-DE", "Harvested", "{0:G}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("en-GB", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "BestBefore", null, "2026-03-01", CellDataType.Date)]
+    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1.5", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1.23456", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:0}", "1.4", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:#,##0.0#}", "1234.5", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:0.##%}", "0.125", CellDataType.Number)]
+    [InlineData("th-TH", "Harvested", "{0:d}", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("ar-SA", "BestBefore", null, "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:mm:ss}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:MM ss}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("en-US", "Harvested", "{0:hh:mm tt}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("en-US", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:D}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "1850-06-15T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T08:30:00", CellDataType.String, "en-US")]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy} ({0:MM})", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:d} {0:t}", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:HH:mm dd.MM.yyyy}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:HH:mm:ss.fff zzz}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.String, "en-US")]
+    [InlineData("ar-SA", "Weight", "{0:0.##%}", "0.125", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:.00}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0#}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:,0}", "1500", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.##,}", "1500", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.0%%}", "0.125", CellDataType.String)]
+    public async Task ToWorkbookAsync_ExportsNativeValuesOnlyForFormatsExcelShowsTheSame(string cultureName, string property, string format, string value, CellDataType expectedType, string formatProviderName = null)
     {
         using var context = CreateContext();
         var culture = CultureInfo.GetCultureInfo(cultureName);
-        var row = new FruitRow("Apple", (decimal)weight, new DateTime(2026, 1, 4, 8, 30, 0), null);
-        var component = RenderFruitGrid(context, new[] { row }, culture, builder => AddFruitColumn(builder, 0, property, format));
+        var formatProvider = formatProviderName == null ? null : CultureInfo.GetCultureInfo(formatProviderName);
+        object typedValue = property switch
+        {
+            nameof(FruitRow.Weight) => decimal.Parse(value, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Harvested) => DateTime.Parse(value, CultureInfo.InvariantCulture),
+            _ => DateOnly.Parse(value, CultureInfo.InvariantCulture)
+        };
+        var row = new FruitRow("Apple", typedValue as decimal?, typedValue as DateTime?, typedValue as DateOnly?);
+        var component = RenderFruitGrid(context, new[] { row }, culture, builder => AddFruitColumn(builder, 0, property, format, formatProvider));
 
         var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
 
-        object value = property == nameof(FruitRow.Weight) ? row.Weight : row.Harvested;
+        var expectedText = format == null ? Convert.ToString(typedValue, culture) : string.Format(formatProvider ?? culture, format, typedValue);
         Assert.Equal(expectedType, cell.Data.Type);
-        Assert.Equal(string.Format(culture, format, value), cell.GetDisplayText());
+        Assert.Equal(expectedText, cell.GetDisplayText());
     }
 
     private static IRenderedComponent<RadzenDataGrid<FruitRow>> RenderFruitGrid(TestContext context, IEnumerable<FruitRow> rows, CultureInfo culture, RenderFragment columns)
@@ -469,13 +496,17 @@ public class DataGridExportTests
             .Add(grid => grid.Culture, culture));
     }
 
-    private static void AddFruitColumn(RenderTreeBuilder builder, int sequence, string property, string format = null)
+    private static void AddFruitColumn(RenderTreeBuilder builder, int sequence, string property, string format = null, IFormatProvider formatProvider = null)
     {
         builder.OpenComponent<RadzenDataGridColumn<FruitRow>>(sequence);
         builder.AddAttribute(sequence + 1, "Property", property);
         if (format != null)
         {
             builder.AddAttribute(sequence + 2, "FormatString", format);
+        }
+        if (formatProvider != null)
+        {
+            builder.AddAttribute(sequence + 3, "FormatProvider", formatProvider);
         }
         builder.CloseComponent();
     }
