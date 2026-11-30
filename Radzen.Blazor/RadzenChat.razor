@@ -58,6 +58,87 @@
 
         <!-- Chat Messages -->
         <div class="rz-chat-messages" @ref="messagesContainer" @onscroll="OnMessagesScroll">
+            @messageList
+
+            @if (ShowTypingIndicator)
+            {
+                var typing = GetTypingUsersForDisplay();
+                if (typing.Count > 0)
+                {
+                    <div class="rz-chat-typing">
+                        @if (TypingTemplate != null)
+                        {
+                            @TypingTemplate(typing)
+                        }
+                        else
+                        {
+                            <span class="rz-chat-typing-text">@GetTypingText(typing)</span>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        @if (hasNewMessages)
+        {
+            <button class="rz-chat-new-messages" @onclick="ScrollToBottom">
+                <RadzenIcon Icon="arrow_downward" /> @NewMessagesText
+            </button>
+        }
+
+        <!-- Chat Input -->
+        <div class="rz-chat-input">
+            <div class="rz-chat-input-inner">
+                <textarea @ref="inputElement" 
+                          @bind:get="CurrentInput"
+                          @bind:set="OnInput"
+                          @bind:event="oninput"
+                          @onkeydown="OnKeyDown"
+                          data-mention-segments="@MentionSegmentsAttribute"
+                          class="rz-textarea rz-chat-textarea"
+                          placeholder="@Placeholder"
+                          disabled="@Disabled"
+                          readonly="@ReadOnly"
+                          rows="1"
+                          @attributes="@InputAttributes"></textarea>
+                    <RadzenButton Icon="send"
+                                ButtonStyle="ButtonStyle.Primary" 
+                                Variant="Variant.Text"
+                                Disabled="@(string.IsNullOrWhiteSpace(CurrentInput) || IsLoading || Disabled)"
+                                Click="@OnSendClick"
+                                @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.Chat_SendTitle)))"
+                                MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.Chat_SendTitle)), TooltipPosition.Top)"
+                                MouseLeave="@Tooltips.Hide"
+                                class="rz-chat-send-btn" />
+            </div>
+
+            @if (isMentionPopupOpen && MentionCharacter.HasValue && mentionSearchResults.Count > 0)
+            {
+                <div class="rz-chat-mention-popup" @ref="mentionPopupElement" @onscroll="OnMentionPopupScroll" style="max-height: 16rem; overflow-y: auto;">
+                    @foreach (var (user, index) in mentionSearchResults.Select((u, i) => (u, i)))
+                    {
+                        var isSelected = index == selectedMentionIndex;
+                        <div class="rz-chat-mention-item @(isSelected ? "rz-chat-mention-item-selected" : "")" 
+                             @onclick="@((MouseEventArgs e) => OnMentionItemClick(user))">
+                            @if (MentionItemTemplate != null)
+                            {
+                                @MentionItemTemplate(user)
+                            }
+                            else
+                            {
+                                <span>@user.UserName</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private void RenderMessageList(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder)
+    {
             @if (Messages.Count() == 0)
             {
                 if (EmptyTemplate != null)
@@ -141,79 +222,5 @@
                     }
                 }
             }
-
-            @if (ShowTypingIndicator)
-            {
-                var typing = GetTypingUsersForDisplay();
-                if (typing.Count > 0)
-                {
-                    <div class="rz-chat-typing">
-                        @if (TypingTemplate != null)
-                        {
-                            @TypingTemplate(typing)
-                        }
-                        else
-                        {
-                            <span class="rz-chat-typing-text">@GetTypingText(typing)</span>
-                        }
-                    </div>
-                }
-            }
-        </div>
-
-        @if (hasNewMessages)
-        {
-            <button class="rz-chat-new-messages" @onclick="ScrollToBottom">
-                <RadzenIcon Icon="arrow_downward" /> @NewMessagesText
-            </button>
-        }
-
-        <!-- Chat Input -->
-        <div class="rz-chat-input">
-            <div class="rz-chat-input-inner">
-                <textarea @ref="inputElement" 
-                          @bind:get="CurrentInput"
-                          @bind:set="OnInput"
-                          @bind:event="oninput"
-                          @onkeydown="OnKeyDown"
-                          data-mention-segments="@MentionSegmentsAttribute"
-                          class="rz-textarea rz-chat-textarea"
-                          placeholder="@Placeholder"
-                          disabled="@Disabled"
-                          readonly="@ReadOnly"
-                          rows="1"
-                          @attributes="@InputAttributes"></textarea>
-                    <RadzenButton Icon="send"
-                                ButtonStyle="ButtonStyle.Primary" 
-                                Variant="Variant.Text"
-                                Disabled="@(string.IsNullOrWhiteSpace(CurrentInput) || IsLoading || Disabled)"
-                                Click="@OnSendClick"
-                                @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.Chat_SendTitle)))"
-                                MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.Chat_SendTitle)), TooltipPosition.Top)"
-                                MouseLeave="@Tooltips.Hide"
-                                class="rz-chat-send-btn" />
-            </div>
-
-            @if (isMentionPopupOpen && MentionCharacter.HasValue && mentionSearchResults.Count > 0)
-            {
-                <div class="rz-chat-mention-popup" @ref="mentionPopupElement" @onscroll="OnMentionPopupScroll" style="max-height: 16rem; overflow-y: auto;">
-                    @foreach (var (user, index) in mentionSearchResults.Select((u, i) => (u, i)))
-                    {
-                        var isSelected = index == selectedMentionIndex;
-                        <div class="rz-chat-mention-item @(isSelected ? "rz-chat-mention-item-selected" : "")" 
-                             @onclick="@((MouseEventArgs e) => OnMentionItemClick(user))">
-                            @if (MentionItemTemplate != null)
-                            {
-                                @MentionItemTemplate(user)
-                            }
-                            else
-                            {
-                                <span>@user.UserName</span>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-    </div>
+    }
 }

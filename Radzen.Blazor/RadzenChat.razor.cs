@@ -126,6 +126,22 @@ namespace Radzen.Blazor
         private ElementReference mentionPopupElement;
         private bool hasNewMessages;
         private int previousMessageCount;
+        private int messagesVersion;
+        private RenderFragment? messageListFragment;
+
+        private RenderFragment messageList => messageListFragment ??= builder =>
+        {
+            builder.OpenComponent<ChatMessageList>(0);
+            builder.AddAttribute(1, nameof(ChatMessageList.Version), messagesVersion);
+            builder.AddAttribute(2, nameof(ChatMessageList.ChildContent), (RenderFragment)RenderMessageList);
+            builder.CloseComponent();
+        };
+
+        private Task RefreshMessages()
+        {
+            messagesVersion++;
+            return InvokeAsync(StateHasChanged);
+        }
 
         private readonly HashSet<string> typingUsers = new();
         private bool currentUserIsTyping;
@@ -483,6 +499,7 @@ namespace Radzen.Blazor
         protected override void OnParametersSet()
         {
             base.OnParametersSet();
+            messagesVersion++;
             ApplyMentionUsersFromParameters();
         }
 
@@ -511,7 +528,7 @@ namespace Radzen.Blazor
             }
 
             await MessagesChanged.InvokeAsync(messagesList);
-            await InvokeAsync(StateHasChanged);
+            await RefreshMessages();
             return message;
         }
 
@@ -553,7 +570,7 @@ namespace Radzen.Blazor
         {
             await MessagesChanged.InvokeAsync(new List<ChatMessage>());
             await ChatCleared.InvokeAsync();
-            await InvokeAsync(StateHasChanged);
+            await RefreshMessages();
         }
 
         /// <summary>
@@ -583,7 +600,7 @@ namespace Radzen.Blazor
             CurrentInput = string.Empty;
             mentionInputSegments.Clear();
             await SetCurrentUserTyping(false);
-            await InvokeAsync(StateHasChanged);
+            await RefreshMessages();
         }
 
         /// <summary>
@@ -608,7 +625,7 @@ namespace Radzen.Blazor
 
             if (changed)
             {
-                await InvokeAsync(StateHasChanged);
+                await RefreshMessages();
             }
         }
 
@@ -655,7 +672,7 @@ namespace Radzen.Blazor
             {
                 participant.IsOnline = isOnline;
                 await UsersChanged.InvokeAsync(usersList);
-                await InvokeAsync(StateHasChanged);
+                await RefreshMessages();
             }
         }
 
@@ -666,7 +683,7 @@ namespace Radzen.Blazor
         public async Task LoadMessages(IEnumerable<ChatMessage> messages)
         {
             await MessagesChanged.InvokeAsync(messages);
-            await InvokeAsync(StateHasChanged);
+            await RefreshMessages();
         }
 
         private async Task OnInput(string value)
@@ -674,9 +691,9 @@ namespace Radzen.Blazor
             var previousInput = CurrentInput;
             CurrentInput = value ?? "";
             ReconcileMentionInputSegments(previousInput, CurrentInput);
-            await NotifyCurrentUserTyping();
             await DetectMentionTrigger(CurrentInput);
             await InvokeAsync(StateHasChanged);
+            await NotifyCurrentUserTyping();
         }
 
         async Task NotifyCurrentUserTyping()
