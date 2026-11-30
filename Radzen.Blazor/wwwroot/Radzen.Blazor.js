@@ -3634,12 +3634,13 @@ window.Radzen = {
              document.activeElement.classList.contains('rz-lookup-search-input') ||
              document.activeElement.classList.contains('rz-multiselect-filter-container') ||
              document.activeElement.closest('.rz-multiselect-filter-container') !== null))) {
+        var elementToFocus = Radzen.activeElement;
         setTimeout(function () {
-            if (e && e.target && e.target.tabIndex != -1) {
-                Radzen.activeElement = e.target;
+            if (e && e.target && e.target.tabIndex != -1 && !(popup && popup.contains(e.target))) {
+                elementToFocus = e.target;
             }
-            if (Radzen.activeElement && (document.activeElement == null || document.activeElement == document.body || popup && popup.contains(document.activeElement))) {
-               Radzen.activeElement.focus();
+            if (elementToFocus && (document.activeElement == null || document.activeElement == document.body || popup && popup.contains(document.activeElement))) {
+               elementToFocus.focus();
             }
             Radzen.activeElement = null;
         }, 100);
