@@ -32,6 +32,8 @@ namespace Radzen.Blazor
 
         private sealed record QueuedMessage(ChatMessage UserMessage, Microsoft.Extensions.AI.ChatMessage Request, string? Model, string? SystemPrompt, double? Temperature, int? MaxTokens, string? Endpoint, string? Proxy, string? ApiKey, string? ApiKeyHeader);
         private bool preventDefault;
+        private bool typing;
+        private int messagesVersion;
         private ElementReference inputElement;
         private ElementReference messagesContainer;
         private bool scrollToEnd = true;
@@ -1221,10 +1223,39 @@ namespace Radzen.Blazor
             }
         }
 
-        private async Task OnInput(ChangeEventArgs e)
+        private Task OnInput(ChangeEventArgs e)
         {
-            await SetInput(e.Value?.ToString() ?? "");
-            await InvokeAsync(StateHasChanged);
+            var task = SetInput(e.Value?.ToString() ?? "");
+            RenderInput();
+            return task;
+        }
+
+        private RenderFragment? messageListFragment;
+
+        private RenderFragment messageList => messageListFragment ??= builder =>
+        {
+            builder.OpenComponent<ChatMessageList>(0);
+            builder.AddAttribute(1, nameof(ChatMessageList.Version), messagesVersion);
+            builder.AddAttribute(2, nameof(ChatMessageList.ChildContent), (RenderFragment)RenderMessageList);
+            builder.CloseComponent();
+        };
+
+        private void RenderInput()
+        {
+            typing = true;
+            StateHasChanged();
+            typing = false;
+        }
+
+        /// <inheritdoc />
+        protected override bool ShouldRender()
+        {
+            if (!typing || Messages.Count == 0)
+            {
+                messagesVersion++;
+            }
+
+            return base.ShouldRender();
         }
 
         /// <inheritdoc />
@@ -1240,14 +1271,23 @@ namespace Radzen.Blazor
             }
         }
 
-        private async Task OnKeyDown(KeyboardEventArgs e)
+        private Task OnKeyDown(KeyboardEventArgs e)
         {
             if (e.Key == "Enter" && !e.ShiftKey && JSRuntime != null)
             {
-                await JSRuntime.InvokeAsync<string>("Radzen.setInputValue", inputElement, "");
-                preventDefault = true;
-                await OnSendMessage();
+                return OnEnter();
             }
+
+            preventDefault = false;
+            RenderInput();
+            return Task.CompletedTask;
+        }
+
+        private async Task OnEnter()
+        {
+            await JSRuntime!.InvokeAsync<string>("Radzen.setInputValue", inputElement, "");
+            preventDefault = true;
+            await OnSendMessage();
             preventDefault = false;
         }
 
