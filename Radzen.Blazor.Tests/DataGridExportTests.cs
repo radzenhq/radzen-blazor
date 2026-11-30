@@ -387,6 +387,92 @@ public class DataGridExportTests
         Assert.Equal(new[] { "direction" }, Assert.IsAssignableFrom<IEnumerable<string>>(invocation.Arguments[1]));
     }
 
+    [Fact]
+    public async Task ToWorkbookAsync_ExportsNullValuesAsEmptyCellsEvenWithFormatString()
+    {
+        using var context = CreateContext();
+        var rows = new[] { new FruitRow("Apple", null, null, null) };
+        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder =>
+        {
+            AddFruitColumn(builder, 0, nameof(FruitRow.Weight), "{0:N2} kg");
+            AddFruitColumn(builder, 3, nameof(FruitRow.Harvested), "{0:d}");
+            AddFruitColumn(builder, 6, nameof(FruitRow.BestBefore), "{0:d}");
+        });
+
+        var sheet = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0];
+
+        Assert.All(Enumerable.Range(0, 3), column => Assert.Equal(CellDataType.Empty, sheet.Cells[1, column].Data.Type));
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_ExportsDateOnlyAsDate()
+    {
+        using var context = CreateContext();
+        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), new DateOnly(2026, 3, 1)) };
+        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder =>
+        {
+            AddFruitColumn(builder, 0, nameof(FruitRow.BestBefore));
+            AddFruitColumn(builder, 3, nameof(FruitRow.BestBefore), "{0:d}");
+        });
+
+        var sheet = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0];
+
+        Assert.Equal(CellDataType.Date, sheet.Cells[1, 0].Data.Type);
+        Assert.Equal(new DateTime(2026, 3, 1), sheet.Cells[1, 0].Value);
+        Assert.Equal(CellDataType.Date, sheet.Cells[1, 1].Data.Type);
+        Assert.Equal("01.03.2026", sheet.Cells[1, 1].GetDisplayText());
+    }
+
+    [Theory]
+    [InlineData(nameof(FruitRow.Harvested), "{0:yyyy-MM-dd HH:mm}", CellDataType.Date, "2026-01-04 08:30")]
+    [InlineData(nameof(FruitRow.Harvested), "{0:dd.MM.yyyy}", CellDataType.Date, "04.01.2026")]
+    [InlineData(nameof(FruitRow.Harvested), "{0:g}", CellDataType.Date, "04.01.2026 8:30")]
+    [InlineData(nameof(FruitRow.Weight), "{0:0.00}", CellDataType.Number, "1,50")]
+    [InlineData(nameof(FruitRow.Weight), "{0:0.###}", CellDataType.Number, "1,5")]
+    public async Task ToWorkbookAsync_KeepsNativeValuesForCustomAndStandardFormats(string property, string format, CellDataType expectedType, string expectedText)
+    {
+        using var context = CreateContext();
+        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), null) };
+        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder => AddFruitColumn(builder, 0, property, format));
+
+        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
+
+        Assert.Equal(expectedType, cell.Data.Type);
+        Assert.Equal(expectedText, cell.GetDisplayText());
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_KeepsTextForDateFormatsExcelCannotExpress()
+    {
+        using var context = CreateContext();
+        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), null) };
+        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder => AddFruitColumn(builder, 0, nameof(FruitRow.Harvested), "{0:HH:mm:ss.fff zzz}"));
+
+        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
+
+        Assert.Equal(CellDataType.String, cell.Data.Type);
+    }
+
+    private static IRenderedComponent<RadzenDataGrid<FruitRow>> RenderFruitGrid(TestContext context, IEnumerable<FruitRow> rows, CultureInfo culture, RenderFragment columns)
+    {
+        return context.RenderComponent<RadzenDataGrid<FruitRow>>(parameters => parameters
+            .Add(grid => grid.Data, rows)
+            .Add(grid => grid.Columns, columns)
+            .Add(grid => grid.Culture, culture));
+    }
+
+    private static void AddFruitColumn(RenderTreeBuilder builder, int sequence, string property, string format = null)
+    {
+        builder.OpenComponent<RadzenDataGridColumn<FruitRow>>(sequence);
+        builder.AddAttribute(sequence + 1, "Property", property);
+        if (format != null)
+        {
+            builder.AddAttribute(sequence + 2, "FormatString", format);
+        }
+        builder.CloseComponent();
+    }
+
+    private sealed record FruitRow(string Name, decimal? Weight, DateTime? Harvested, DateOnly? BestBefore);
     private static TestContext CreateContext()
     {
         var context = new TestContext();

@@ -229,8 +229,13 @@ namespace Radzen.Blazor
 
         private void SetWorkbookValue(Radzen.Documents.Spreadsheet.Cell cell, RadzenDataGridColumn<TItem> column, TItem item)
         {
-            var rawValue = column.GetRawValue(item);
-            var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue?.GetType() ?? typeof(object)) ?? column.FilterPropertyType ?? rawValue?.GetType();
+            var rawValue = ToSpreadsheetValue(column.GetRawValue(item));
+            if (rawValue == null)
+            {
+                return;
+            }
+
+            var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue.GetType()) ?? column.FilterPropertyType ?? rawValue.GetType();
             if (rawValue is Enum || valueType?.IsEnum == true)
             {
                 SetStringValue(cell, Convert.ToString(column.GetValue(item), Culture) ?? string.Empty);
@@ -295,18 +300,20 @@ namespace Radzen.Blazor
             var specifier = formatString[3..^1];
             if (value is DateTime)
             {
-                numberFormat = specifier switch
-                {
-                    "d" => Culture.DateTimeFormat.ShortDatePattern,
-                    "D" => Culture.DateTimeFormat.LongDatePattern,
-                    _ => string.Empty
-                };
-                return numberFormat.Length > 0;
+                var pattern = GetDatePattern(specifier);
+                return pattern != null && TryConvertDatePattern(pattern, out numberFormat);
             }
 
             if (specifier.Length == 0 || !IsNumericType(value?.GetType()))
             {
                 return false;
+            }
+
+            if (IsCustomNumberPattern(specifier))
+            {
+                // Optional-only fractions ("0.###") would show a trailing separator in Excel, so they keep the General format.
+                numberFormat = specifier.Contains(".#", StringComparison.Ordinal) && !specifier.Contains(".0", StringComparison.Ordinal) ? "General" : specifier;
+                return true;
             }
 
             var decimalPlaces = specifier[0] switch
@@ -329,6 +336,99 @@ namespace Radzen.Blazor
                 _ => string.Empty
             };
             return numberFormat.Length > 0;
+        }
+
+        private string? GetDatePattern(string specifier)
+        {
+            var format = Culture.DateTimeFormat;
+            return specifier switch
+            {
+                "d" => format.ShortDatePattern,
+                "D" => format.LongDatePattern,
+                "f" => format.LongDatePattern + " " + format.ShortTimePattern,
+                "F" => format.FullDateTimePattern,
+                "g" => format.ShortDatePattern + " " + format.ShortTimePattern,
+                "G" => format.ShortDatePattern + " " + format.LongTimePattern,
+                "t" => format.ShortTimePattern,
+                "T" => format.LongTimePattern,
+                "M" or "m" => format.MonthDayPattern,
+                "Y" or "y" => format.YearMonthPattern,
+                _ when specifier.Length > 1 => specifier,
+                _ => null
+            };
+        }
+
+        private static bool TryConvertDatePattern(string pattern, out string numberFormat)
+        {
+            numberFormat = string.Empty;
+            var hasAmPm = pattern.Contains('t', StringComparison.Ordinal);
+            var result = new System.Text.StringBuilder();
+            for (var index = 0; index < pattern.Length; index++)
+            {
+                var symbol = pattern[index];
+                switch (symbol)
+                {
+                    case 'd' or 'M' or 'y' or 'm' or 's':
+                        result.Append(symbol);
+                        break;
+                    case 'H':
+                        result.Append('h');
+                        break;
+                    case 'h' when hasAmPm:
+                        result.Append('h');
+                        break;
+                    case 't':
+                        while (index + 1 < pattern.Length && pattern[index + 1] == 't')
+                        {
+                            index++;
+                        }
+                        result.Append("AM/PM");
+                        break;
+                    case ' ' or '/' or '-' or ':':
+                        result.Append(symbol);
+                        break;
+                    case '.' or ',':
+                        result.Append('\\').Append(symbol);
+                        break;
+                    case '\\' when index + 1 < pattern.Length:
+                        index++;
+                        result.Append('"').Append(pattern[index]).Append('"');
+                        break;
+                    case '\'' or '"':
+                        var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
+                        if (end < 0)
+                        {
+                            return false;
+                        }
+                        result.Append('"').Append(pattern, index + 1, end - index - 1).Append('"');
+                        index = end;
+                        break;
+                    case var letter when char.IsAsciiLetter(letter) || letter is '%' or '\\':
+                        return false;
+                    default:
+                        result.Append('"').Append(symbol).Append('"');
+                        break;
+                }
+            }
+
+            numberFormat = result.ToString();
+            return numberFormat.Length > 0;
+        }
+
+        private static bool IsCustomNumberPattern(string specifier)
+        {
+            return specifier.Length > 1 && specifier.All(symbol => symbol is '0' or '#' or '.' or ',' or '%') &&
+                specifier.Any(symbol => symbol is '0' or '#') && specifier.Count(symbol => symbol == '.') <= 1;
+        }
+
+        private static object? ToSpreadsheetValue(object? value)
+        {
+            return value switch
+            {
+                DateOnly date => date.ToDateTime(TimeOnly.MinValue),
+                DateTimeOffset dateTimeOffset => dateTimeOffset.DateTime,
+                _ => value
+            };
         }
 
         private string GetCurrencyNumberFormat(string decimals)
