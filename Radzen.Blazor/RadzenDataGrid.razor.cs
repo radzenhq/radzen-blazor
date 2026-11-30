@@ -3881,16 +3881,20 @@ namespace Radzen.Blazor
         /// <param name="item">The item.</param>
         public async System.Threading.Tasks.Task EditRow(TItem item)
         {
-            if(itemsToInsert.Count > 0 && EditMode == DataGridEditMode.Single)
+            CancelPendingInsertsInSingleEditMode();
+
+            await EditRowInternal(item);
+        }
+
+        void CancelPendingInsertsInSingleEditMode()
+        {
+            if (itemsToInsert.Count > 0 && EditMode == DataGridEditMode.Single)
             {
-                var itemsToCancel = itemsToInsert.ToList();
-                foreach( var itemToCancel in itemsToCancel)
+                foreach (var itemToCancel in itemsToInsert.ToList())
                 {
                     CancelEditRow(itemToCancel);
                 }
             }
-
-            await EditRowInternal(item);
         }
 
         async System.Threading.Tasks.Task EditRowInternal(TItem item)
@@ -3991,6 +3995,9 @@ namespace Radzen.Blazor
         {
             if (itemsToInsert.Contains(item))
             {
+                editedItems.Remove(item);
+                editContexts.Remove(item);
+
                 if(!IsVirtualizationAllowed())
                 {
                     var list = this.PagedView.ToList();
@@ -4074,6 +4081,7 @@ namespace Radzen.Blazor
         {
             ArgumentNullException.ThrowIfNull(itemToInsert);
             ArgumentNullException.ThrowIfNull(rowItem);
+            CancelPendingInsertsInSingleEditMode();
             var list = this.PagedView.ToList();
             var index = list.IndexOf(rowItem);
             await InsertRowAtIndex(itemToInsert, index + 1);
@@ -4082,6 +4090,7 @@ namespace Radzen.Blazor
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
         private async System.Threading.Tasks.Task InsertRowAtIndex(TItem item, int insertIndex = 0)
         {
+            CancelPendingInsertsInSingleEditMode();
             itemsToInsert.Add(item);
             if (!IsVirtualizationAllowed())
             {
