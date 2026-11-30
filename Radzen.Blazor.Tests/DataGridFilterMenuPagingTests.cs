@@ -26,6 +26,8 @@ namespace Radzen.Blazor.Tests
 
             public RadzenDataGrid<Fruit> Grid = default!;
             public List<LoadDataArgs> Loads = new();
+            public List<int?> SavedPages = new();
+            public List<int> PagesSeenByFilterEvents = new();
             IEnumerable<Fruit>? rows;
             int count;
 
@@ -61,6 +63,9 @@ namespace Radzen.Blazor.Tests
                     columns.AddAttribute(3, "Property", nameof(Fruit.Weight));
                     columns.CloseComponent();
                 }));
+                builder.AddAttribute(10, "SettingsChanged", EventCallback.Factory.Create<DataGridSettings>(this, settings => SavedPages.Add(settings.CurrentPage)));
+                builder.AddAttribute(11, "Filter", EventCallback.Factory.Create<DataGridColumnFilterEventArgs<Fruit>>(this, _ => PagesSeenByFilterEvents.Add(Grid.CurrentPage)));
+                builder.AddAttribute(12, "FilterCleared", EventCallback.Factory.Create<DataGridColumnFilterEventArgs<Fruit>>(this, _ => PagesSeenByFilterEvents.Add(Grid.CurrentPage)));
                 builder.AddComponentReferenceCapture(9, r => Grid = (RadzenDataGrid<Fruit>)r);
                 builder.CloseComponent();
             }
@@ -74,6 +79,8 @@ namespace Radzen.Blazor.Tests
             await cut.InvokeAsync(() => cut.Instance.Grid.GoToPage(2));
             cut.WaitForAssertion(() => Assert.Equal(50, cut.Instance.Loads.Last().Skip));
             cut.Instance.Loads.Clear();
+            cut.Instance.SavedPages.Clear();
+            cut.Instance.PagesSeenByFilterEvents.Clear();
             return cut;
         }
 
@@ -94,6 +101,8 @@ namespace Radzen.Blazor.Tests
             var load = Assert.Single(cut.Instance.Loads);
             Assert.Equal(0, load.Skip);
             Assert.Equal(0, cut.Instance.Grid.CurrentPage);
+            Assert.Equal(0, cut.Instance.SavedPages.First());
+            Assert.Equal(0, Assert.Single(cut.Instance.PagesSeenByFilterEvents));
         }
 
         [Fact]
@@ -107,8 +116,11 @@ namespace Radzen.Blazor.Tests
             await cut.InvokeAsync(() => cut.FindAll(".rz-filter-menu-item").Last(item => item.TextContent.Contains("Clear")).Click());
 
             cut.WaitForAssertion(() => Assert.NotEmpty(cut.Instance.Loads));
-            Assert.Equal(0, cut.Instance.Loads.Last().Skip);
+            var load = Assert.Single(cut.Instance.Loads);
+            Assert.Equal(0, load.Skip);
             Assert.Equal(0, cut.Instance.Grid.CurrentPage);
+            Assert.Equal(0, cut.Instance.SavedPages.First());
+            Assert.Equal(0, Assert.Single(cut.Instance.PagesSeenByFilterEvents));
         }
     }
 }

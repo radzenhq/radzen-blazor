@@ -197,6 +197,7 @@
         }
 
         Column.SetFilterOperator(value);
+        Grid.ResetToFirstPage();
 
         Grid.SaveSettings();
 
@@ -211,13 +212,13 @@
         });
 
         await JSRuntime.InvokeVoidAsync("Radzen.closePopup", $"{filterId}");
-        Grid.ResetToFirstPage();
         await Grid.ReloadInternal();
     }
 
     protected async Task ClearFilter()
     {
         Column.ClearFilters();
+        Grid.ResetToFirstPage();
 
         Grid.SaveSettings();
 
@@ -233,7 +234,6 @@
             LogicalFilterOperator = Column.GetLogicalFilterOperator()
         });
 
-        Grid.ResetToFirstPage();
         await Grid.ReloadInternal();
     }
 }
