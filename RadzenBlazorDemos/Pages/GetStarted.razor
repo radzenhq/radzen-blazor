@@ -161,12 +161,12 @@ These instructions assume the application layout which uses rendering modes and 
 
     RenderFragment<(string file, string version)> IncludeJavaScript = args =>
         @<text>
-            <RadzenText Anchor="@($"get-started/{args.version}#js")" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-mt-12 rz-mb-4">4. Include Radzen.Blazor.js</RadzenText>
+            <RadzenText Anchor="@($"get-started/{args.version}#js")" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-mt-12 rz-mb-4">4. Include Radzen.Blazor.js or Radzen.Blazor.min.js</RadzenText>
             <RadzenText>
                 Open the <code>@(args.file)</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:
             </RadzenText>
 <pre class="rz-p-4">
-<code>&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+<code>&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
 </code>
 </pre>
         </text>;

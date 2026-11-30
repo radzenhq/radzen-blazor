@@ -32,7 +32,7 @@ Add the theme and script to `App.razor`:
 <RadzenTheme Theme="material" />
 
 <!-- after the last <script> -->
-<script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+<script src="_content/Radzen.Blazor/Radzen.Blazor.min.js"></script>
 ```
 
 Register services in `Program.cs`:

@@ -119,7 +119,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
 </pre>
   </div>
 </div>
-<h3 id="javascript"><a href="#javascript">Include Radzen.Blazor.js</a></h3>
+<h3 id="javascript"><a href="#javascript">Include Radzen.Blazor.js or Radzen.Blazor.min.js</a></h3>
 <div class="tabs">
   <input class="tabs-radio" name="tabs" checked type="radio" id="js-net8">
   <label class="tabs-label" for="js-net8">.NET 9, .NET 10 &amp; .NET 11</label>
@@ -127,7 +127,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
     <p>Open the <code>App.razor</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:</p>
 <pre>
 <code>
-&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
 </code>
 </pre>
   </div>
@@ -138,7 +138,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
     Open the <code>Pages\_Host.cshtml</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:</p>
 <pre>
 <code>
-&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
 </code>
 </pre>
   </div>
@@ -148,7 +148,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
     Open the <code>Pages\_Layout.cshtml</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:</p>
 <pre>
 <code>
-&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
 </code>
 </pre>
   </div>
@@ -158,7 +158,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
     If you have a standalone (not hosted) Blazor WebAssembly application open the <code>index.html</code> file and add this this code after the last <code>&lt;script&gt;</code>:</p>
 <pre>
 <code>
-&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.js"&gt;&lt;/script&gt;
+&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js"&gt;&lt;/script&gt;
 </code>
 </pre>
   </div>
