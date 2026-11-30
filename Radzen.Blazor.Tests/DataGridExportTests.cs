@@ -408,8 +408,10 @@ public class DataGridExportTests
     public async Task ToWorkbookAsync_ExportsDateOnlyAsDate()
     {
         using var context = CreateContext();
-        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), new DateOnly(2026, 3, 1)) };
-        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder =>
+        var culture = CultureInfo.GetCultureInfo("cs-CZ");
+        var bestBefore = new DateOnly(2026, 3, 1);
+        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), bestBefore) };
+        var component = RenderFruitGrid(context, rows, culture, builder =>
         {
             AddFruitColumn(builder, 0, nameof(FruitRow.BestBefore));
             AddFruitColumn(builder, 3, nameof(FruitRow.BestBefore), "{0:d}");
@@ -417,41 +419,46 @@ public class DataGridExportTests
 
         var sheet = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0];
 
+        var expectedText = string.Format(culture, "{0:d}", bestBefore);
         Assert.Equal(CellDataType.Date, sheet.Cells[1, 0].Data.Type);
         Assert.Equal(new DateTime(2026, 3, 1), sheet.Cells[1, 0].Value);
-        Assert.Equal("01.03.2026", sheet.Cells[1, 0].GetDisplayText());
+        Assert.Equal(expectedText, sheet.Cells[1, 0].GetDisplayText());
         Assert.Equal(CellDataType.Date, sheet.Cells[1, 1].Data.Type);
-        Assert.Equal("01.03.2026", sheet.Cells[1, 1].GetDisplayText());
+        Assert.Equal(expectedText, sheet.Cells[1, 1].GetDisplayText());
     }
 
     [Theory]
-    [InlineData(nameof(FruitRow.Harvested), "{0:yyyy-MM-dd HH:mm}", CellDataType.Date, "2026-01-04 08:30")]
-    [InlineData(nameof(FruitRow.Harvested), "{0:dd.MM.yyyy}", CellDataType.Date, "04.01.2026")]
-    [InlineData(nameof(FruitRow.Harvested), "{0:g}", CellDataType.Date, "04.01.2026 8:30")]
-    [InlineData(nameof(FruitRow.Weight), "{0:0.00}", CellDataType.Number, "1,50")]
-    [InlineData(nameof(FruitRow.Weight), "{0:0.###}", CellDataType.Number, "1,5")]
-    public async Task ToWorkbookAsync_KeepsNativeValuesForCustomAndStandardFormats(string property, string format, CellDataType expectedType, string expectedText)
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:yyyy-MM-dd HH:mm}", 0, CellDataType.Date)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:dd.MM.yyyy}", 0, CellDataType.Date)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:dd/MM/yyyy}", 0, CellDataType.Date)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:d}", 0, CellDataType.Date)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:g}", 0, CellDataType.Date)]
+    [InlineData("en-US", nameof(FruitRow.Harvested), "{0:M/d/yyyy h:mm tt}", 0, CellDataType.Date)]
+    [InlineData("en-US", nameof(FruitRow.Harvested), "{0:g}", 0, CellDataType.Date)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.00}", 1.5, CellDataType.Number)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0}", 1.5, CellDataType.Number)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.###}", 1.5, CellDataType.Number)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##}", 1.23456, CellDataType.Number)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##%}", 0.125, CellDataType.Number)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.##,}", 1500, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Weight), "{0:0.0%%}", 0.125, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:yyyy} ({0:MM})", 0, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:d} {0:t}", 0, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:mm}", 0, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:HH:mm dd.MM.yyyy}", 0, CellDataType.String)]
+    [InlineData("cs-CZ", nameof(FruitRow.Harvested), "{0:HH:mm:ss.fff zzz}", 0, CellDataType.String)]
+    public async Task ToWorkbookAsync_ExportsNativeValuesOnlyForFormatsExcelShowsTheSame(string cultureName, string property, string format, double weight, CellDataType expectedType)
     {
         using var context = CreateContext();
-        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), null) };
-        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder => AddFruitColumn(builder, 0, property, format));
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        var row = new FruitRow("Apple", (decimal)weight, new DateTime(2026, 1, 4, 8, 30, 0), null);
+        var component = RenderFruitGrid(context, new[] { row }, culture, builder => AddFruitColumn(builder, 0, property, format));
 
         var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
 
+        object value = property == nameof(FruitRow.Weight) ? row.Weight : row.Harvested;
         Assert.Equal(expectedType, cell.Data.Type);
-        Assert.Equal(expectedText, cell.GetDisplayText());
-    }
-
-    [Fact]
-    public async Task ToWorkbookAsync_KeepsTextForDateFormatsExcelCannotExpress()
-    {
-        using var context = CreateContext();
-        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), null) };
-        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder => AddFruitColumn(builder, 0, nameof(FruitRow.Harvested), "{0:HH:mm:ss.fff zzz}"));
-
-        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
-
-        Assert.Equal(CellDataType.String, cell.Data.Type);
+        Assert.Equal(string.Format(culture, format, value), cell.GetDisplayText());
     }
 
     private static IRenderedComponent<RadzenDataGrid<FruitRow>> RenderFruitGrid(TestContext context, IEnumerable<FruitRow> rows, CultureInfo culture, RenderFragment columns)
