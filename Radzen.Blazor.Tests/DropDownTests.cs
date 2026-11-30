@@ -134,6 +134,63 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task DropDown_Reopen_HighlightsTheSelectedItem_NotWhereThePreviousOpeningLeftOff()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            // The arrow key moves the highlight to the first item.
+            ctx.JSInterop.Setup<int>("Radzen.focusListItem", _ => true).SetResult(0);
+            // The popup is open, so the arrow key moves the highlight without selecting.
+            ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(true);
+
+            var component = ctx.RenderComponent<RadzenDropDown<string>>(p =>
+            {
+                p.Add(x => x.Data, new[] { "one", "two", "three" });
+                p.Add(x => x.Value, "two");
+            });
+
+            var combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await combo.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowUp" });
+            await component.InvokeAsync(() => component.Instance.OnClose());
+
+            combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+            var lastSelect = ctx.JSInterop.Invocations.Last(i => i.Identifier == "Radzen.selectListItem");
+            Assert.Equal(1, lastSelect.Arguments[2]);
+            Assert.Equal("two", component.Instance.Value);
+        }
+
+        [Fact]
+        public async Task DropDown_Reopen_WithNoValue_ClearsTheHighlightLeftByThePreviousOpening()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<int>("Radzen.focusListItem", _ => true).SetResult(1);
+            ctx.JSInterop.Setup<bool>("Radzen.popupOpened", _ => true).SetResult(true);
+
+            var component = ctx.RenderComponent<RadzenDropDown<string>>(p =>
+            {
+                p.Add(x => x.Data, new[] { "one", "two", "three" });
+            });
+
+            var combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+            await combo.KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowDown" });
+            await component.InvokeAsync(() => component.Instance.OnClose());
+
+            var before = ctx.JSInterop.Invocations.Count(i => i.Identifier == "Radzen.selectListItem");
+            combo = component.Find("[role='combobox']");
+            await combo.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+            var selects = ctx.JSInterop.Invocations.Where(i => i.Identifier == "Radzen.selectListItem").ToList();
+            Assert.True(selects.Count > before);
+            Assert.Equal(-1, selects.Last().Arguments[2]);
+            Assert.Null(component.Instance.Value);
+        }
+
+        [Fact]
         public void DropDown_NonFilterable_TabAfterArrow_DoesNotInvokeFocusNext()
         {
             using var ctx = new TestContext();

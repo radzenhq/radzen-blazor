@@ -1423,7 +1423,7 @@ namespace Radzen
         /// <summary>
         /// Sets the selected index from selected item.
         /// </summary>
-        void SetSelectedIndexFromSelectedItem()
+        internal void SetSelectedIndexFromSelectedItem()
         {
             if (selectedItem != null && View != null)
             {

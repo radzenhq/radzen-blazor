@@ -232,9 +232,17 @@ namespace Radzen.Blazor
                 }
             }
 
-            if (!isOpen)
+            var opening = !isOpen;
+
+            if (opening)
             {
                 await Open.InvokeAsync(null);
+
+                if (!Multiple)
+                {
+                    // Start each opening on the current value, not where the previous opening's arrow keys left off.
+                    SetSelectedIndexFromSelectedItem();
+                }
             }
 
             isOpen = true;
@@ -252,8 +260,9 @@ namespace Radzen.Blazor
                 await JSRuntime.InvokeVoidAsync("Radzen.focusElement", isFilter ? UniqueID : SearchID);
             }
 
-            if (list != null && selectedIndex != -1 && JSRuntime != null)
+            if (list != null && (selectedIndex != -1 || (opening && !Multiple)) && JSRuntime != null)
             {
+                // On opening with no value, -1 clears a highlight left from the previous opening.
                 await JSRuntime.InvokeVoidAsync("Radzen.selectListItem", search, list, selectedIndex);
             }
         }
