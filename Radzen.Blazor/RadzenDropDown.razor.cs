@@ -190,6 +190,10 @@ namespace Radzen.Blazor
             }
             isOpen = false;
             isPopupOpen = false;
+            if (!Multiple)
+            {
+                SetSelectedIndexFromSelectedItem();
+            }
             if (JSRuntime != null)
             {
                 await JSRuntime.InvokeVoidAsync("Radzen.closePopup", PopupID, Reference, nameof(OnClose), null, key == "Tab");
@@ -604,6 +608,10 @@ namespace Radzen.Blazor
             isOpen = false;
             isPopupOpen = false;
             openedOnFocus = false;
+            if (!Multiple)
+            {
+                SetSelectedIndexFromSelectedItem();
+            }
             await Close.InvokeAsync();
         }
 
