@@ -419,6 +419,7 @@ public class DataGridExportTests
 
         Assert.Equal(CellDataType.Date, sheet.Cells[1, 0].Data.Type);
         Assert.Equal(new DateTime(2026, 3, 1), sheet.Cells[1, 0].Value);
+        Assert.Equal("01.03.2026", sheet.Cells[1, 0].GetDisplayText());
         Assert.Equal(CellDataType.Date, sheet.Cells[1, 1].Data.Type);
         Assert.Equal("01.03.2026", sheet.Cells[1, 1].GetDisplayText());
     }

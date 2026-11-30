@@ -229,7 +229,9 @@ namespace Radzen.Blazor
 
         private void SetWorkbookValue(Radzen.Documents.Spreadsheet.Cell cell, RadzenDataGridColumn<TItem> column, TItem item)
         {
-            var rawValue = ToSpreadsheetValue(column.GetRawValue(item));
+            var exportValue = column.GetRawValue(item);
+            var formatString = exportValue is DateOnly && string.IsNullOrEmpty(column.FormatString) ? "{0:d}" : column.FormatString;
+            var rawValue = ToSpreadsheetValue(exportValue);
             if (rawValue == null)
             {
                 return;
@@ -242,7 +244,7 @@ namespace Radzen.Blazor
                 return;
             }
 
-            if (TryGetNumberFormat(column.FormatString, rawValue, out var numberFormat) && IsSpreadsheetScalar(rawValue))
+            if (TryGetNumberFormat(formatString, rawValue, out var numberFormat) && IsSpreadsheetScalar(rawValue))
             {
                 SetNativeValue(cell, rawValue);
                 cell.Format.NumberFormat = numberFormat;
