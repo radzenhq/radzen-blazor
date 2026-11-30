@@ -3422,6 +3422,9 @@ namespace Radzen.Blazor.Tests
         }
 
         private static IRenderedComponent<RadzenDataGrid<InsertFruit>> RenderSingleEditFruitGrid(TestContext ctx, List<InsertFruit> fruits)
+            => RenderFruitGrid(ctx, fruits, DataGridEditMode.Single);
+
+        private static IRenderedComponent<RadzenDataGrid<InsertFruit>> RenderFruitGrid(TestContext ctx, List<InsertFruit> fruits, DataGridEditMode editMode)
         {
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
             ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
@@ -3429,7 +3432,7 @@ namespace Radzen.Blazor.Tests
             return ctx.RenderComponent<RadzenDataGrid<InsertFruit>>(parameterBuilder =>
             {
                 parameterBuilder.Add<IEnumerable<InsertFruit>>(p => p.Data, fruits);
-                parameterBuilder.Add(p => p.EditMode, DataGridEditMode.Single);
+                parameterBuilder.Add(p => p.EditMode, editMode);
                 parameterBuilder.Add<RenderFragment>(p => p.Columns, builder =>
                 {
                     builder.OpenComponent(0, typeof(RadzenDataGridColumn<InsertFruit>));
@@ -3454,6 +3457,40 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal(3, component.FindAll("tbody tr.rz-data-row").Count);
             Assert.False(component.Instance.IsRowInEditMode(firstInsert));
+            Assert.True(component.Instance.IsRowInEditMode(secondInsert));
+        }
+
+        [Fact]
+        public async Task DataGrid_SingleEditMode_InsertAfterLastRow_CancelsPendingInsert()
+        {
+            using var ctx = new TestContext();
+            var apple = new InsertFruit { Name = "Apple" };
+            var banana = new InsertFruit { Name = "Banana" };
+            var component = RenderSingleEditFruitGrid(ctx, [apple, banana]);
+
+            var pendingInsert = new InsertFruit();
+            var insertedAfterBanana = new InsertFruit();
+            await component.InvokeAsync(() => component.Instance.InsertRow(pendingInsert));
+            await component.InvokeAsync(() => component.Instance.InsertAfterRow(insertedAfterBanana, banana));
+
+            Assert.Equal(3, component.FindAll("tbody tr.rz-data-row").Count);
+            Assert.False(component.Instance.IsRowInEditMode(pendingInsert));
+            Assert.True(component.Instance.IsRowInEditMode(insertedAfterBanana));
+        }
+
+        [Fact]
+        public async Task DataGrid_MultipleEditMode_TwoInsertRows_KeepBothPendingRows()
+        {
+            using var ctx = new TestContext();
+            var component = RenderFruitGrid(ctx, [new() { Name = "Apple" }], DataGridEditMode.Multiple);
+
+            var firstInsert = new InsertFruit();
+            var secondInsert = new InsertFruit();
+            await component.InvokeAsync(() => component.Instance.InsertRow(firstInsert));
+            await component.InvokeAsync(() => component.Instance.InsertRow(secondInsert));
+
+            Assert.Equal(3, component.FindAll("tbody tr.rz-data-row").Count);
+            Assert.True(component.Instance.IsRowInEditMode(firstInsert));
             Assert.True(component.Instance.IsRowInEditMode(secondInsert));
         }
 
