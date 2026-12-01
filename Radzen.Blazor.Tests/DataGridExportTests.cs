@@ -428,33 +428,45 @@ public class DataGridExportTests
     }
 
     [Theory]
-    [InlineData("en-US", "2026-01-04", CellDataType.Date)]
-    [InlineData("cs-CZ", "2026-01-04", CellDataType.Date)]
-    [InlineData("es-ES", "2026-01-04", CellDataType.Date)]
-    [InlineData("da-DK", "2026-01-04", CellDataType.Date)]
-    [InlineData("en-US", "1850-06-15", CellDataType.String)]
-    [InlineData("th-TH", "2026-01-04", CellDataType.String)]
-    [InlineData("lo", "2026-01-04", CellDataType.String)]
-    public async Task ToWorkbookAsync_ExportsLongDateAsDateWithExcelLiterals(string cultureName, string value, CellDataType expectedType)
+    [InlineData("en-US", null, "Harvested", "2026-01-04", CellDataType.Date, "dddd, MMMM d, yyyy")]
+    [InlineData("en-US", "dddd 'den' d. MMMM yyyy", "Harvested", "2026-01-04", CellDataType.Date, "dddd \"den\" d. MMMM yyyy")]
+    [InlineData("en-US", "dddd, d 'de' MMMM 'de' yyyy", "Harvested", "2026-01-04", CellDataType.Date, "dddd, d \"de\" MMMM \"de\" yyyy")]
+    [InlineData("en-US", "dddd d MMMM g yyyy", "Harvested", "2026-01-04", CellDataType.String, null)]
+    [InlineData("en-US", null, "Harvested", "1850-06-15", CellDataType.String, null)]
+    [InlineData("th-TH", null, "Harvested", "2026-01-04", CellDataType.String, null)]
+    [InlineData("en-US", null, "BestBefore", "2026-01-04", CellDataType.String, null)]
+    [InlineData("cs-CZ", null, "BestBefore", "2026-01-04", CellDataType.String, null)]
+    public async Task ToWorkbookAsync_ExportsLongDateOnlyForDateTimeWithExcelLiterals(string cultureName, string longDatePattern, string property, string value, CellDataType expectedType, string expectedFormat)
     {
         using var context = CreateContext();
         var culture = CultureInfo.GetCultureInfo(cultureName);
-        var harvested = DateTime.Parse(value, CultureInfo.InvariantCulture);
-        var rows = new[] { new FruitRow("Apple", null, harvested, null) };
-        var component = RenderFruitGrid(context, rows, culture, builder => AddFruitColumn(builder, 0, nameof(FruitRow.Harvested), "{0:D}"));
+        if (longDatePattern != null)
+        {
+            culture = CultureInfo.ReadOnly(CreateCultureWithLongDatePattern(cultureName, longDatePattern));
+        }
+        var date = DateTime.Parse(value, CultureInfo.InvariantCulture);
+        object typedValue = property == nameof(FruitRow.Harvested) ? date : DateOnly.FromDateTime(date);
+        var rows = new[] { new FruitRow("Apple", null, typedValue as DateTime?, typedValue as DateOnly?) };
+        var component = RenderFruitGrid(context, rows, culture, builder => AddFruitColumn(builder, 0, property, "{0:D}"));
 
         var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
 
         Assert.Equal(expectedType, cell.Data.Type);
         if (expectedType == CellDataType.Date)
         {
-            // Excel rejects the whole file for .NET quoted text such as 'den' (da-DK), so quotes become Excel "..." literals.
-            Assert.Equal(culture.DateTimeFormat.LongDatePattern.Replace('\'', '"'), cell.Format.NumberFormat);
+            Assert.Equal(expectedFormat, cell.Format.NumberFormat);
         }
         else
         {
-            Assert.Equal(string.Format(culture, "{0:D}", harvested), cell.GetDisplayText());
+            Assert.Equal(string.Format(culture, "{0:D}", typedValue), cell.GetDisplayText());
         }
+    }
+
+    private static CultureInfo CreateCultureWithLongDatePattern(string name, string longDatePattern)
+    {
+        var culture = new CultureInfo(name);
+        culture.DateTimeFormat.LongDatePattern = longDatePattern;
+        return culture;
     }
 
     [Theory]
@@ -526,7 +538,6 @@ public class DataGridExportTests
         }
         catch (FormatException)
         {
-            // .NET can't format this value (e.g. a time on DateOnly), so the export must not invent a native cell either.
             await Assert.ThrowsAsync<FormatException>(() => component.InvokeAsync(() => component.Instance.ToWorkbookAsync()));
             return;
         }
@@ -537,7 +548,6 @@ public class DataGridExportTests
         Assert.Equal(expectedText, cell.GetDisplayText());
         if (cell.Value is DateTime stored)
         {
-            // Excel rounds sub-second serials up (14:30:59.6 shows 14:31), so native dates are written in whole seconds.
             Assert.Equal(0, stored.Ticks % TimeSpan.TicksPerSecond);
         }
     }
@@ -569,7 +579,6 @@ public class DataGridExportTests
         {
             builder.AddAttribute(sequence + 3, "FormatProvider", formatProvider);
         }
-        // The grid cell shows plain text, so only the export applies the FormatString (some rows use formats .NET rejects).
         builder.AddAttribute(sequence + 4, "Template", (RenderFragment<FruitRow>)(row => child => child.AddContent(0, row.Name)));
         builder.CloseComponent();
     }

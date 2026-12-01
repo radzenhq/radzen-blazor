@@ -246,7 +246,6 @@ namespace Radzen.Blazor
 
             if (TryGetNumberFormat(formatString, rawValue, column.FormatProvider, exportValue is not DateOnly, out var numberFormat) && IsSpreadsheetScalar(rawValue))
             {
-                // The allowed date formats show no fractions, so whole seconds keep Excel from rounding up a minute or a day.
                 SetNativeValue(cell, rawValue is DateTime dateTime ? new DateTime(dateTime.Ticks - dateTime.Ticks % TimeSpan.TicksPerSecond, dateTime.Kind) : rawValue);
                 cell.Format.NumberFormat = numberFormat;
                 return;
@@ -305,7 +304,7 @@ namespace Radzen.Blazor
                 (formatProvider is CultureInfo { IsReadOnly: true } providerCulture && Culture.IsReadOnly && providerCulture.Equals(Culture));
             if (value is DateTime dateTime)
             {
-                if (specifier == "D")
+                if (specifier == "D" && allowTime)
                 {
                     return Culture.DateTimeFormat.Calendar is GregorianCalendar && dateTime >= new DateTime(1900, 1, 1) &&
                         TryQuoteLiterals(Culture.DateTimeFormat.LongDatePattern, out numberFormat);
@@ -349,20 +348,15 @@ namespace Radzen.Blazor
             {
                 "d" => format.ShortDatePattern,
                 "D" => format.LongDatePattern,
-                "f" => format.LongDatePattern + " " + format.ShortTimePattern,
-                "F" => format.FullDateTimePattern,
                 "g" => format.ShortDatePattern + " " + format.ShortTimePattern,
                 "G" => format.ShortDatePattern + " " + format.LongTimePattern,
                 "t" => format.ShortTimePattern,
                 "T" => format.LongTimePattern,
-                "M" or "m" => format.MonthDayPattern,
-                "Y" or "y" => format.YearMonthPattern,
                 _ when specifier.Length > 1 => specifier,
                 _ => null
             };
         }
 
-        // Converts a .NET date pattern only when Excel and the spreadsheet renderer show every token exactly like .NET.
         private bool TryConvertDatePattern(string? pattern, bool allowTime, out string numberFormat)
         {
             numberFormat = string.Empty;
@@ -454,8 +448,6 @@ namespace Radzen.Blazor
             return numberFormat.Length > 0;
         }
 
-        // Excel reads .NET quoted text such as 'den' as format codes (and then refuses the whole file), so it becomes an Excel "..." literal.
-        // Letters other than d, M and y (such as the era g) have no Excel equivalent.
         private static bool TryQuoteLiterals(string pattern, out string numberFormat)
         {
             numberFormat = string.Empty;
