@@ -305,22 +305,18 @@ namespace Radzen.Blazor
                 (formatProvider is CultureInfo { IsReadOnly: true } providerCulture && Culture.IsReadOnly && providerCulture.Equals(Culture));
             if (value is DateTime dateTime)
             {
+                if (specifier == "D")
+                {
+                    numberFormat = Culture.DateTimeFormat.LongDatePattern;
+                    return true;
+                }
+
                 return usesGridCulture && specifier.IndexOfAny(['{', '}']) < 0 && Culture.DateTimeFormat.Calendar is GregorianCalendar &&
                     dateTime >= new DateTime(1900, 1, 1) && TryConvertDatePattern(GetDatePattern(specifier), allowTime, out numberFormat);
             }
 
             if (specifier.Length == 0 || !IsNumericType(value?.GetType()))
             {
-                return false;
-            }
-
-            if (specifier[0] is '0' or '#' or '.' or ',')
-            {
-                if (usesGridCulture && IsCustomNumberPattern(specifier) && IsExactInExcel(value!, specifier))
-                {
-                    numberFormat = specifier;
-                    return true;
-                }
                 return false;
             }
 
@@ -458,39 +454,6 @@ namespace Radzen.Blazor
             return numberFormat.Length > 0;
         }
 
-        // Excel keeps 15 significant digits and the renderer rounds through double, so only values both show like .NET qualify.
-        private bool IsExactInExcel(object value, string specifier)
-        {
-            if (Culture.NumberFormat.NegativeSign != "-")
-            {
-                return false;
-            }
-
-            var percent = specifier.EndsWith('%', StringComparison.Ordinal);
-            var decimalPoint = specifier.IndexOf('.', StringComparison.Ordinal);
-            var places = decimalPoint < 0 ? 0 : specifier.Length - decimalPoint - 1 - (percent ? 1 : 0);
-            if (places > 15 || (value is float && places > 6))
-            {
-                return false;
-            }
-
-            var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-            if (number == 0 && double.IsNegative(number))
-            {
-                return false;
-            }
-
-            var magnitude = Math.Abs(number) * (percent ? 100 : 1);
-            if (magnitude >= 1e15 || (number < 0 && Math.Round(magnitude, places, MidpointRounding.AwayFromZero) == 0))
-            {
-                return false;
-            }
-
-            // .NET rounds the decimal (or 15-digit) value, the renderer rounds the binary double: 1.005 must not become 1.00.
-            var exact = (value is decimal precise ? precise : (decimal)number) * (percent ? 100 : 1);
-            return (double)Math.Round(exact, places, MidpointRounding.AwayFromZero) == Math.Round((double)exact, places, MidpointRounding.AwayFromZero);
-        }
-
         private static bool IsSafeLiteral(char character)
         {
             return char.IsAscii(character) && !char.IsControl(character) && character is not '"' and not '\\';
@@ -506,45 +469,6 @@ namespace Radzen.Blazor
                 }
             }
             return false;
-        }
-
-        // Custom number patterns that Excel and .NET show the same: [#…][0…] with grouping commas between placeholders,
-        // an optional "." followed by [0…][#…], and an optional trailing "%".
-        private bool IsCustomNumberPattern(string specifier)
-        {
-            var number = specifier;
-            if (number.EndsWith('%', StringComparison.Ordinal))
-            {
-                if (Culture.NumberFormat.PercentSymbol != "%")
-                {
-                    return false;
-                }
-                number = number[..^1];
-            }
-
-            var parts = number.Split('.');
-            if (parts.Length > 2 || !IsPlaceholderRun(parts[0].Replace(",", string.Empty, StringComparison.Ordinal), '#', '0'))
-            {
-                return false;
-            }
-
-            var integer = parts[0];
-            if (integer.Contains(',', StringComparison.Ordinal) &&
-                (integer.StartsWith(',', StringComparison.Ordinal) || integer.EndsWith(',', StringComparison.Ordinal) || integer.Contains(",,", StringComparison.Ordinal) ||
-                 !Culture.NumberFormat.NumberGroupSizes.SequenceEqual([3])))
-            {
-                return false;
-            }
-
-            return parts.Length == 1 || IsPlaceholderRun(parts[1], '0', '#');
-        }
-
-        private static bool IsPlaceholderRun(string text, char first, char second)
-        {
-            var secondStart = text.IndexOf(second, StringComparison.Ordinal);
-            var firstRun = secondStart < 0 ? text : text[..secondStart];
-            var secondRun = secondStart < 0 ? string.Empty : text[secondStart..];
-            return text.Length > 0 && firstRun.All(symbol => symbol == first) && secondRun.All(symbol => symbol == second);
         }
 
         private string GetCurrencyNumberFormat(string decimals)

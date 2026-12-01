@@ -428,6 +428,22 @@ public class DataGridExportTests
     }
 
     [Theory]
+    [InlineData("en-US")]
+    [InlineData("cs-CZ")]
+    public async Task ToWorkbookAsync_ExportsLongDateAsDateWithLongDatePattern(string cultureName)
+    {
+        using var context = CreateContext();
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        var rows = new[] { new FruitRow("Apple", null, new DateTime(2026, 1, 4, 14, 30, 5), null) };
+        var component = RenderFruitGrid(context, rows, culture, builder => AddFruitColumn(builder, 0, nameof(FruitRow.Harvested), "{0:D}"));
+
+        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
+
+        Assert.Equal(CellDataType.Date, cell.Data.Type);
+        Assert.Equal(culture.DateTimeFormat.LongDatePattern, cell.Format.NumberFormat);
+    }
+
+    [Theory]
     [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T08:30:00", CellDataType.Date)]
     [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:05", CellDataType.Date)]
     [InlineData("cs-CZ", "Harvested", "{0:dd-MM-yyyy}", "2026-01-04T14:30:05", CellDataType.Date)]
@@ -440,47 +456,27 @@ public class DataGridExportTests
     [InlineData("de-DE", "Harvested", "{0:G}", "2026-01-04T14:30:05", CellDataType.Date)]
     [InlineData("en-GB", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.Date)]
     [InlineData("cs-CZ", "BestBefore", null, "2026-03-01", CellDataType.Date)]
-    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1.5", CellDataType.Number)]
-    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1.23456", CellDataType.Number)]
-    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.Number)]
-    [InlineData("cs-CZ", "Weight", "{0:0}", "1.4", CellDataType.Number)]
-    [InlineData("cs-CZ", "Weight", "{0:#,##0.0#}", "1234.5", CellDataType.Number)]
-    [InlineData("cs-CZ", "Weight", "{0:0.##%}", "0.125", CellDataType.Number)]
+    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Score", "{0:0.00}", "1234567.9", CellDataType.String)]
     [InlineData("th-TH", "Harvested", "{0:d}", "2026-01-04T08:30:00", CellDataType.String)]
     [InlineData("ar-SA", "BestBefore", null, "2026-03-01", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:mm:ss}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:MM ss}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("en-US", "Harvested", "{0:hh:mm tt}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("en-US", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.String)]
-    [InlineData("cs-CZ", "Harvested", "{0:D}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "1850-06-15T08:30:00", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T08:30:00", CellDataType.String, "en-US")]
     [InlineData("cs-CZ", "Harvested", "{0:yyyy} ({0:MM})", "2026-01-04T08:30:00", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:d} {0:t}", "2026-01-04T08:30:00", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:HH:mm dd.MM.yyyy}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:HH:mm:ss.fff zzz}", "2026-01-04T14:30:05", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.String, "en-US")]
-    [InlineData("ar-SA", "Weight", "{0:0.##%}", "0.125", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:.00}", "1.5", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.}", "1.5", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0#}", "1.5", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:,0}", "1500", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.##,}", "1500", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.0%%}", "0.125", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:59.6", CellDataType.Date)]
     [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T23:59:59.6", CellDataType.Date)]
     [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy HH:mm:ss}", "9999-12-31T23:59:59.9999999", CellDataType.Date)]
     [InlineData("fi-FI", "Harvested", "{0:t}", "2026-01-04T14:30:05", CellDataType.Date)]
-    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "0.75", CellDataType.Number)]
     [InlineData("cs-CZ", "Ratio", "{0:0.00}", "NaN", CellDataType.String)]
     [InlineData("cs-CZ", "Ratio", null, "Infinity", CellDataType.String)]
-    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "-0", CellDataType.String)]
-    [InlineData("sv-SE", "Weight", "{0:0.00}", "-1.5", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.00}", "-0.001", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0}", "1000000000000000", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.0000000000000000}", "1.5", CellDataType.String)]
-    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.005", CellDataType.String)]
-    [InlineData("cs-CZ", "Score", "{0:0.0000000}", "1.5", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:'hello'}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:--}", "2026-01-04T14:30:05", CellDataType.String)]
     [InlineData("cs-CZ", "Harvested", "{0:H}", "2026-01-04T14:30:05", CellDataType.String)]
