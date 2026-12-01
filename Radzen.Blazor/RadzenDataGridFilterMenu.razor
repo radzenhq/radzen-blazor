@@ -197,6 +197,7 @@
         }
 
         Column.SetFilterOperator(value);
+        Grid.ResetToFirstPage();
 
         Grid.SaveSettings();
 
@@ -217,6 +218,7 @@
     protected async Task ClearFilter()
     {
         Column.ClearFilters();
+        Grid.ResetToFirstPage();
 
         Grid.SaveSettings();
 

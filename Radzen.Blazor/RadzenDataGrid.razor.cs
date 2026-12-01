@@ -2751,6 +2751,12 @@ namespace Radzen.Blazor
             await ReloadInternal();
         }
 
+        internal void ResetToFirstPage()
+        {
+            skip = 0;
+            CurrentPage = 0;
+        }
+
         internal async Task ReloadInternal()
         {
             _groupedPagedView = null;
