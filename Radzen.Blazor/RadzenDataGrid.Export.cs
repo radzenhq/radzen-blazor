@@ -307,8 +307,8 @@ namespace Radzen.Blazor
             {
                 if (specifier == "D")
                 {
-                    numberFormat = Culture.DateTimeFormat.LongDatePattern;
-                    return true;
+                    return Culture.DateTimeFormat.Calendar is GregorianCalendar && dateTime >= new DateTime(1900, 1, 1) &&
+                        TryQuoteLiterals(Culture.DateTimeFormat.LongDatePattern, out numberFormat);
                 }
 
                 return usesGridCulture && specifier.IndexOfAny(['{', '}']) < 0 && Culture.DateTimeFormat.Calendar is GregorianCalendar &&
@@ -452,6 +452,52 @@ namespace Radzen.Blazor
 
             numberFormat = previousToken == '\0' ? string.Empty : result.ToString();
             return numberFormat.Length > 0;
+        }
+
+        // Excel reads .NET quoted text such as 'den' as format codes (and then refuses the whole file), so it becomes an Excel "..." literal.
+        // Letters other than d, M and y (such as the era g) have no Excel equivalent.
+        private static bool TryQuoteLiterals(string pattern, out string numberFormat)
+        {
+            numberFormat = string.Empty;
+            var result = new System.Text.StringBuilder();
+            for (var index = 0; index < pattern.Length; index++)
+            {
+                var symbol = pattern[index];
+                string literal;
+                if (symbol is '\'' or '"')
+                {
+                    var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
+                    if (end < 0)
+                    {
+                        return false;
+                    }
+                    literal = pattern[(index + 1)..end];
+                    index = end;
+                }
+                else if (symbol == '\\' && index + 1 < pattern.Length)
+                {
+                    index++;
+                    literal = pattern[index].ToString();
+                }
+                else if (char.IsAsciiLetter(symbol) && symbol is not ('d' or 'M' or 'y'))
+                {
+                    return false;
+                }
+                else
+                {
+                    result.Append(symbol);
+                    continue;
+                }
+
+                if (literal.Contains('"', StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                result.Append('"').Append(literal).Append('"');
+            }
+
+            numberFormat = result.ToString();
+            return true;
         }
 
         private static bool IsSafeLiteral(char character)

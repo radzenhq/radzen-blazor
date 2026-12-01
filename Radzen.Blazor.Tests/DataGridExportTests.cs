@@ -428,19 +428,33 @@ public class DataGridExportTests
     }
 
     [Theory]
-    [InlineData("en-US")]
-    [InlineData("cs-CZ")]
-    public async Task ToWorkbookAsync_ExportsLongDateAsDateWithLongDatePattern(string cultureName)
+    [InlineData("en-US", "2026-01-04", CellDataType.Date)]
+    [InlineData("cs-CZ", "2026-01-04", CellDataType.Date)]
+    [InlineData("es-ES", "2026-01-04", CellDataType.Date)]
+    [InlineData("da-DK", "2026-01-04", CellDataType.Date)]
+    [InlineData("en-US", "1850-06-15", CellDataType.String)]
+    [InlineData("th-TH", "2026-01-04", CellDataType.String)]
+    [InlineData("lo", "2026-01-04", CellDataType.String)]
+    public async Task ToWorkbookAsync_ExportsLongDateAsDateWithExcelLiterals(string cultureName, string value, CellDataType expectedType)
     {
         using var context = CreateContext();
         var culture = CultureInfo.GetCultureInfo(cultureName);
-        var rows = new[] { new FruitRow("Apple", null, new DateTime(2026, 1, 4, 14, 30, 5), null) };
+        var harvested = DateTime.Parse(value, CultureInfo.InvariantCulture);
+        var rows = new[] { new FruitRow("Apple", null, harvested, null) };
         var component = RenderFruitGrid(context, rows, culture, builder => AddFruitColumn(builder, 0, nameof(FruitRow.Harvested), "{0:D}"));
 
         var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
 
-        Assert.Equal(CellDataType.Date, cell.Data.Type);
-        Assert.Equal(culture.DateTimeFormat.LongDatePattern, cell.Format.NumberFormat);
+        Assert.Equal(expectedType, cell.Data.Type);
+        if (expectedType == CellDataType.Date)
+        {
+            // Excel rejects the whole file for .NET quoted text such as 'den' (da-DK), so quotes become Excel "..." literals.
+            Assert.Equal(culture.DateTimeFormat.LongDatePattern.Replace('\'', '"'), cell.Format.NumberFormat);
+        }
+        else
+        {
+            Assert.Equal(string.Format(culture, "{0:D}", harvested), cell.GetDisplayText());
+        }
     }
 
     [Theory]
