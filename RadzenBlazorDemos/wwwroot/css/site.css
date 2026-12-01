@@ -188,6 +188,30 @@ body {
  */
 /* Updated layout */
 
+.featured-components {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+}
+
+.featured-component {
+    position: relative;
+}
+
+.featured-component:hover {
+    border-color: var(--rz-primary);
+}
+
+.featured-component-link {
+    font-weight: 600;
+}
+
+.featured-component-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
 .customers-logos {
     
     img {

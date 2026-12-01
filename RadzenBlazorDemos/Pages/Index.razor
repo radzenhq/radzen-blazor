@@ -273,6 +273,24 @@
     <RadzenRow Gap="1rem" RowGap="1rem" class="rz-w-100 rz-mx-auto" Style="max-width: 1100px;">
       <RadzenColumn>
         <RadzenStack AlignItems="Radzen.AlignItems.Center">
+          <RadzenText TextStyle="TextStyle.DisplayH5" TagName="TagName.H3" TextAlign="TextAlign.Center" Style="max-width: 900px; font-weight: 500;" class="rz-mt-6 rz-pt-4 rz-pt-sm-12 rz-mb-6 rz-mx-auto">Popular Blazor components</RadzenText>
+          <div class="featured-components rz-w-100">
+            @foreach (var component in featuredComponents)
+            {
+              <RadzenCard Variant="Variant.Outlined" class="featured-component">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+                  <RadzenIcon Icon="@component.Icon" class="rz-text-tertiary-color" Style="font-size: 28px; font-weight: 300" />
+                  <RadzenLink Path="@component.Path" Text="@component.Name" class="featured-component-link" />
+                </RadzenStack>
+              </RadzenCard>
+            }
+          </div>
+        </RadzenStack>
+      </RadzenColumn>
+    </RadzenRow>
+    <RadzenRow Gap="1rem" RowGap="1rem" class="rz-w-100 rz-mx-auto" Style="max-width: 1100px;">
+      <RadzenColumn>
+        <RadzenStack AlignItems="Radzen.AlignItems.Center">
           <RadzenText TextStyle="TextStyle.DisplayH5" TagName="TagName.H3" TextAlign="TextAlign.Center" Style="max-width: 900px; font-weight: 500;" class="rz-mt-6 rz-pt-4 rz-pt-sm-12 rz-mb-6 rz-mx-auto">Reliable, Productive, and Professional</RadzenText>
           <RadzenRow class="rz-w-100 rz-mx-auto">
             <RadzenColumn Size="12" SizeXS="4">
@@ -552,6 +570,20 @@
 </div>
 
 @code {
+  static readonly (string Name, string Path, string Icon)[] featuredComponents =
+  [
+      ("DataGrid", "/datagrid", "grid_on"),
+      ("Charts", "/charts", "insert_chart"),
+      ("Scheduler", "/scheduler", "calendar_month"),
+      ("Spreadsheet", "/spreadsheet", "table_view"),
+      ("TreeView", "/tree", "account_tree"),
+      ("Table", "/table", "table_rows"),
+      ("DropDown", "/dropdown", "arrow_drop_down_circle"),
+      ("HTML Editor", "/html-editor", "edit_note"),
+      ("Drag and Drop", "/dropzone", "open_with"),
+      ("Themes", "/themes", "palette"),
+  ];
+
   async Task ShowVideoDialog(string url)
     {
       await DialogService.OpenAsync("Create new Blazor app", ds =>

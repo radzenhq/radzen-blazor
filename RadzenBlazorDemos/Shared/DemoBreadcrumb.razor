@@ -1,0 +1,21 @@
+@inject ExampleService ExampleService
+
+@if (hub != null)
+{
+    <RadzenBreadCrumb class="rz-mt-6 rz-mb-2">
+        <RadzenBreadCrumbItem Path="/" Text="Components" />
+        <RadzenBreadCrumbItem Path="@($"/{hub.Value.Path}")" Text="@hub.Value.Label" />
+        <RadzenBreadCrumbItem Text="@Example.Name" />
+    </RadzenBreadCrumb>
+}
+
+@code {
+    [Parameter] public Example Example { get; set; }
+
+    (string Label, string Path)? hub;
+
+    protected override void OnParametersSet()
+    {
+        hub = SeoSchema.HubFor(Example, ExampleService);
+    }
+}

@@ -94,41 +94,100 @@ namespace RadzenBlazorDemos
                 return Serialize(hub);
             }
 
+            var cluster = ClusterHub(path, exampleService);
+            if (cluster != null)
+            {
+                return ArticleGraph(example, url, exampleService, cluster.Value.Label, cluster.Value.Path);
+            }
+
+            if (path != null && StandalonePages.Contains(path))
+            {
+                return ArticleGraph(example, url, exampleService, example.Name, path);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Returns the component overview page a demo page belongs to, or <c>null</c> when the page is an overview itself
+        /// or belongs to no component group.
+        /// </summary>
+        public static (string Label, string Path)? HubFor(Example example, ExampleService exampleService)
+        {
+            var path = example?.Path?.TrimStart('/');
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            var hub = ClusterHub(path, exampleService);
+            if (hub == null)
+            {
+                var group = exampleService.ComponentGroupFor(path);
+                hub = group == null ? null : (group.Value.Label, group.Value.Path);
+            }
+
+            return hub == null || string.Equals(hub.Value.Path, path, StringComparison.OrdinalIgnoreCase) ? null : hub;
+        }
+
+        /// <summary>
+        /// Returns the link text for a demo page: the component name for a component overview page, otherwise the page's menu name.
+        /// </summary>
+        public static string LinkTextFor(string path, ExampleService exampleService)
+        {
+            var target = path?.TrimStart('/');
+            if (string.Equals(target, "charts", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Charts";
+            }
+
+            var hub = ClusterHub(target, exampleService);
+            if (hub == null)
+            {
+                var group = exampleService.ComponentGroupFor(target);
+                hub = group == null ? null : (group.Value.Label, group.Value.Path);
+            }
+
+            return hub != null && string.Equals(hub.Value.Path, target, StringComparison.OrdinalIgnoreCase)
+                ? hub.Value.Label
+                : exampleService.NameFor(target);
+        }
+
+        static (string Label, string Path)? ClusterHub(string path, ExampleService exampleService)
+        {
+            if (path == null)
+            {
+                return null;
+            }
+
             if (InCluster(exampleService.GetChartPages().Concat(exampleService.GetChartConfigPages()), path))
             {
-                return ArticleGraph(example, url, exampleService, "Charts", "charts");
+                return ("Charts", "charts");
             }
 
             if (InCluster(exampleService.GetDataGridPages(), path))
             {
-                return ArticleGraph(example, url, exampleService, "DataGrid", "datagrid");
+                return ("DataGrid", "datagrid");
             }
 
             if (InCluster(exampleService.GetPivotDataGridPages(), path))
             {
-                return ArticleGraph(example, url, exampleService, "Pivot DataGrid", "pivot-data-grid");
+                return ("Pivot DataGrid", "pivot-data-grid");
             }
 
             if (InCluster(exampleService.GetSpreadsheetPages(), path))
             {
-                return ArticleGraph(example, url, exampleService, "Spreadsheet", "spreadsheet");
+                return ("Spreadsheet", "spreadsheet");
             }
 
             if (InCluster(exampleService.GetAIPages(), path))
             {
-                return ArticleGraph(example, url, exampleService, "AI", "ai");
+                return ("AI", "ai");
             }
 
-            // Forms has no single hub; each component is its own breadcrumb root.
-            if (path != null && exampleService.GetFormsComponentHubs().TryGetValue(path, out var formsHub))
+            if (exampleService.GetFormsComponentHubs().TryGetValue(path, out var formsHub))
             {
-                return ArticleGraph(example, url, exampleService, formsHub.Label, formsHub.Path);
-            }
-
-            // Standalone single-page components (scheduler, etc.): Home > Page.
-            if (path != null && StandalonePages.Contains(path))
-            {
-                return ArticleGraph(example, url, exampleService, example.Name, path);
+                return formsHub;
             }
 
             return null;

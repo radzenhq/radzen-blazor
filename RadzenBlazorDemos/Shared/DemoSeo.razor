@@ -47,12 +47,12 @@
         var path = Example?.Path?.TrimStart('/');
         if (!string.IsNullOrEmpty(path) && ExampleService.GetChartPages().Concat(ExampleService.GetChartConfigPages()).Any(e => e.Path.TrimStart('/') == path))
         {
-            relatedLinks.Add(("/charts", "All Blazor Charts"));
+            relatedLinks.Add(("/charts", "Blazor Charts"));
         }
 
         if (Example?.Related != null)
         {
-            relatedLinks.AddRange(Example.Related.Select(related => ($"/{related.TrimStart('/')}", ExampleService.NameFor(related))));
+            relatedLinks.AddRange(Example.Related.Select(related => ($"/{related.TrimStart('/')}", SeoSchema.LinkTextFor(related, ExampleService))));
         }
 
         // Default JsonSerializer escapes < > & to \uXXXX, so the JSON cannot break out of the

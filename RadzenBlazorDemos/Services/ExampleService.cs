@@ -158,6 +158,7 @@ namespace RadzenBlazorDemos
                     Title = "Blazor DataGrid Component (Data Grid / Table) | Free Radzen Blazor",
                     Description = "A free, open-source Blazor DataGrid with sorting, filtering, paging, grouping, virtualization, inline editing, and Excel/CSV export. Bind to IQueryable, Entity Framework, OData, or any data source.",
                     Tags = new [] { "datagrid", "datatable", "datagridview", "grid", "table", "overview" },
+                    Related = new [] { "table", "pivot-data-grid" },
                     Faq = new []
                     {
                         new FaqItem { Question = "How do I bind data to the Blazor DataGrid?", Answer = "Set the Data property to an IQueryable or IEnumerable and define columns; for remote data use the LoadData event or bind to an OData service. With IQueryable and Entity Framework, paging, sorting, and filtering run as part of the query." },
@@ -2310,7 +2311,7 @@ namespace RadzenBlazorDemos
                     Title = "Blazor Treemap Chart Component | Free Radzen Blazor",
                     Description = "Show hierarchy and proportion as nested rectangles with a Blazor treemap.",
                     Tags = new [] { "chart", "treemap", "hierarchy", "rectangle", "proportion", "area" },
-                    Related = new [] { "sankey-diagram", "pie-chart", "column-chart" },
+                    Related = new [] { "sankey-diagram", "pie-chart", "column-chart", "tree" },
                     Faq = new []
                     {
                         new FaqItem { Question = "When should I use a treemap?", Answer = "When you have hierarchical or part-to-whole data with many items and limited space; the rectangle sizes show proportion without the gaps a pie or bar chart would leave." },
@@ -2399,7 +2400,8 @@ namespace RadzenBlazorDemos
                     Description = "Generate and display QR codes as SVG using RadzenQRCode.",
                     Path = "qrcode",
                     Icon = "\uef6b",
-                    Tags = new [] { "qr", "qrcode", "barcode", "svg" }
+                    Tags = new [] { "qr", "qrcode", "barcode", "svg" },
+                    Related = new [] { "barcode" }
                 },
                 new Example
                 {
@@ -2407,7 +2409,8 @@ namespace RadzenBlazorDemos
                     Description = "Generate and display 1D barcodes as SVG using RadzenBarcode.",
                     Path = "barcode",
                     Icon = "\ue70b",
-                    Tags = new [] { "barcode", "svg" }
+                    Tags = new [] { "barcode", "svg" },
+                    Related = new [] { "qrcode" }
                 },
                 new Example
                 {
@@ -3420,7 +3423,7 @@ namespace RadzenBlazorDemos
                     Title = "Blazor Pivot Table - Pivot DataGrid (IQueryable) | Free Radzen Blazor",
                     Description = "The Blazor Pivot DataGrid (RadzenPivotDataGrid) creates cross-tabulation reports - rows, columns, and aggregated values - from an IQueryable data source.",
                     Tags = new [] { "pivot", "pivot table", "crosstab", "analysis", "aggregation", "drill-down", "datagrid", "table", "query", "IQueryable" },
-                    Related = new [] { "pivot-data-grid-load-data", "pivot-data-grid-dynamic", "pivot-data-grid-odata", "datagrid" },
+                    Related = new [] { "pivot-data-grid-load-data", "pivot-data-grid-dynamic", "pivot-data-grid-odata", "datagrid", "table" },
                     Faq = new []
                     {
                         new FaqItem { Question = "What is the Blazor Pivot DataGrid?", Answer = "It is a pivot table (cross-tab) component that groups data into rows and columns and shows aggregated values, with drill-down." },
@@ -3778,7 +3781,8 @@ namespace RadzenBlazorDemos
                     Description = "Blazor RadzenTable component is used to create a HTML table with rows and cells.",
                     Path = "table",
                     Icon = "\uf101",
-                    Tags = new [] { "table", "cells", "row", "grid" }
+                    Tags = new [] { "table", "cells", "row", "grid" },
+                    Related = new [] { "datagrid", "pivot-data-grid" }
                 },
                 new Example
                 {
@@ -3807,9 +3811,10 @@ namespace RadzenBlazorDemos
                             Toc = [ new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
                             Name = "Inline definition",
                             Title = "Blazor TreeView Component | Free Radzen Blazor",
-                            Description = "Demonstration and configuration of the Blazor RadzenTree component.",
+                            Description = "Free Blazor TreeView component with data binding, selection, checkboxes, drag and drop, context menu and filtering. Bind hierarchical data from Entity Framework or any collection.",
                             Path = "tree",
                             Tags = new [] { "tree", "treeview", "nodes", "inline" },
+                            Related = new [] { "tree-data-binding", "tree-selection", "tree-checkboxes", "tree-dragdrop", "tree-filter", "dropdown-tree", "treemap-chart" },
                         },
                         new Example
                         {
@@ -5258,6 +5263,48 @@ namespace RadzenBlazorDemos
             }
 
             return hubs;
+        }
+
+        public (string Label, string Path, string Icon)? ComponentGroupFor(string path)
+        {
+            var target = path?.TrimStart('/');
+            if (string.IsNullOrEmpty(target))
+            {
+                return null;
+            }
+
+            Example Search(IEnumerable<Example> nodes, Example group)
+            {
+                foreach (var node in nodes)
+                {
+                    if (node.Children != null)
+                    {
+                        var found = Search(node.Children, node);
+                        if (found != null)
+                        {
+                            return found;
+                        }
+                    }
+                    else if (string.Equals(node.Path?.TrimStart('/'), target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return group;
+                    }
+                }
+
+                return null;
+            }
+
+            foreach (var category in Examples.Where(c => c.Children != null))
+            {
+                var group = Search(category.Children, null);
+                if (group != null)
+                {
+                    var first = CollectLeaves(group.Children).FirstOrDefault();
+                    return first == null ? null : (group.Name, first.Path.TrimStart('/'), group.Icon);
+                }
+            }
+
+            return null;
         }
 
         public string TitleFor(Example example)
