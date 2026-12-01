@@ -229,22 +229,29 @@ namespace Radzen.Blazor
 
         private void SetWorkbookValue(Radzen.Documents.Spreadsheet.Cell cell, RadzenDataGridColumn<TItem> column, TItem item)
         {
-            var rawValue = column.GetRawValue(item);
-            var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue?.GetType() ?? typeof(object)) ?? column.FilterPropertyType ?? rawValue?.GetType();
-            if (rawValue is Enum || valueType?.IsEnum == true)
+            var exportValue = column.GetRawValue(item);
+            if (exportValue == null)
+            {
+                return;
+            }
+
+            var rawValue = exportValue is DateOnly date ? date.ToDateTime(TimeOnly.MinValue) : exportValue;
+            var formatString = exportValue is DateOnly && string.IsNullOrEmpty(column.FormatString) ? "{0:d}" : column.FormatString;
+            var valueType = Nullable.GetUnderlyingType(column.FilterPropertyType ?? rawValue.GetType()) ?? column.FilterPropertyType ?? rawValue.GetType();
+            if (rawValue is Enum || valueType?.IsEnum == true || (rawValue is double real && !double.IsFinite(real)) || (rawValue is float single && !float.IsFinite(single)))
             {
                 SetStringValue(cell, Convert.ToString(column.GetValue(item), Culture) ?? string.Empty);
                 return;
             }
 
-            if (TryGetNumberFormat(column.FormatString, rawValue, out var numberFormat) && IsSpreadsheetScalar(rawValue))
+            if (TryGetNumberFormat(formatString, rawValue, column.FormatProvider, exportValue is not DateOnly, out var numberFormat) && IsSpreadsheetScalar(rawValue))
             {
-                SetNativeValue(cell, rawValue);
+                SetNativeValue(cell, rawValue is DateTime dateTime ? new DateTime(dateTime.Ticks - dateTime.Ticks % TimeSpan.TicksPerSecond, dateTime.Kind) : rawValue);
                 cell.Format.NumberFormat = numberFormat;
                 return;
             }
 
-            if (string.IsNullOrEmpty(column.FormatString) && IsSpreadsheetScalar(rawValue))
+            if (string.IsNullOrEmpty(formatString) && IsSpreadsheetScalar(rawValue))
             {
                 SetNativeValue(cell, rawValue);
                 return;
@@ -284,7 +291,7 @@ namespace Radzen.Blazor
             cell.Data = CellData.FromString(value);
         }
 
-        private bool TryGetNumberFormat(string formatString, object? value, out string numberFormat)
+        private bool TryGetNumberFormat(string formatString, object? value, IFormatProvider? formatProvider, bool allowTime, out string numberFormat)
         {
             numberFormat = string.Empty;
             if (string.IsNullOrEmpty(formatString) || !formatString.StartsWith("{0:", StringComparison.Ordinal) || !formatString.EndsWith('}', StringComparison.Ordinal))
@@ -293,15 +300,18 @@ namespace Radzen.Blazor
             }
 
             var specifier = formatString[3..^1];
-            if (value is DateTime)
+            var usesGridCulture = formatProvider == null || ReferenceEquals(formatProvider, Culture) ||
+                (formatProvider is CultureInfo { IsReadOnly: true } providerCulture && Culture.IsReadOnly && providerCulture.Equals(Culture));
+            if (value is DateTime dateTime)
             {
-                numberFormat = specifier switch
+                if (specifier == "D" && allowTime)
                 {
-                    "d" => Culture.DateTimeFormat.ShortDatePattern,
-                    "D" => Culture.DateTimeFormat.LongDatePattern,
-                    _ => string.Empty
-                };
-                return numberFormat.Length > 0;
+                    return Culture.DateTimeFormat.Calendar is GregorianCalendar && dateTime >= new DateTime(1900, 1, 1) &&
+                        TryQuoteLiterals(Culture.DateTimeFormat.LongDatePattern, out numberFormat);
+                }
+
+                return usesGridCulture && specifier.IndexOfAny(['{', '}']) < 0 && Culture.DateTimeFormat.Calendar is GregorianCalendar &&
+                    dateTime >= new DateTime(1900, 1, 1) && TryConvertDatePattern(GetDatePattern(specifier), allowTime, out numberFormat);
             }
 
             if (specifier.Length == 0 || !IsNumericType(value?.GetType()))
@@ -329,6 +339,174 @@ namespace Radzen.Blazor
                 _ => string.Empty
             };
             return numberFormat.Length > 0;
+        }
+
+        private string? GetDatePattern(string specifier)
+        {
+            var format = Culture.DateTimeFormat;
+            return specifier switch
+            {
+                "d" => format.ShortDatePattern,
+                "D" => format.LongDatePattern,
+                "g" => format.ShortDatePattern + " " + format.ShortTimePattern,
+                "G" => format.ShortDatePattern + " " + format.LongTimePattern,
+                "t" => format.ShortTimePattern,
+                "T" => format.LongTimePattern,
+                _ when specifier.Length > 1 => specifier,
+                _ => null
+            };
+        }
+
+        private bool TryConvertDatePattern(string? pattern, bool allowTime, out string numberFormat)
+        {
+            numberFormat = string.Empty;
+            if (pattern == null)
+            {
+                return false;
+            }
+
+            var result = new System.Text.StringBuilder();
+            var previousToken = '\0';
+            var hasHour = false;
+            for (var index = 0; index < pattern.Length; index++)
+            {
+                var symbol = pattern[index];
+                if (char.IsAsciiLetter(symbol))
+                {
+                    var length = 1;
+                    while (index + 1 < pattern.Length && pattern[index + 1] == symbol)
+                    {
+                        index++;
+                        length++;
+                    }
+
+                    var allowed = symbol switch
+                    {
+                        'd' => length <= 2,
+                        'H' => length <= 2 && allowTime,
+                        'M' => length <= 2 && !hasHour && !IsFollowedBySeconds(pattern, index + 1),
+                        'y' => length is 2 or 4,
+                        'm' => length <= 2 && previousToken == 'H' && allowTime,
+                        's' => length <= 2 && previousToken == 'm' && allowTime,
+                        _ => false
+                    };
+                    if (!allowed)
+                    {
+                        return false;
+                    }
+
+                    hasHour |= symbol == 'H';
+                    previousToken = symbol;
+                    result.Append(symbol == 'H' ? 'h' : symbol, length);
+                    continue;
+                }
+
+                string literal;
+                switch (symbol)
+                {
+                    case '/':
+                        literal = Culture.DateTimeFormat.DateSeparator;
+                        break;
+                    case ':':
+                        if (Culture.DateTimeFormat.TimeSeparator != ":")
+                        {
+                            return false;
+                        }
+                        literal = ":";
+                        break;
+                    case ' ' or '-' or '.' or ',':
+                        literal = symbol.ToString();
+                        break;
+                    case '\\' when index + 1 < pattern.Length && IsSafeLiteral(pattern[index + 1]):
+                        index++;
+                        literal = pattern[index].ToString();
+                        break;
+                    case '\'' or '"':
+                        var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
+                        if (end < 0)
+                        {
+                            return false;
+                        }
+                        literal = pattern[(index + 1)..end];
+                        index = end;
+                        break;
+                    default:
+                        return false;
+                }
+
+                foreach (var character in literal)
+                {
+                    if (!IsSafeLiteral(character))
+                    {
+                        return false;
+                    }
+                    result.Append('\\').Append(character);
+                }
+            }
+
+            numberFormat = previousToken == '\0' ? string.Empty : result.ToString();
+            return numberFormat.Length > 0;
+        }
+
+        private static bool TryQuoteLiterals(string pattern, out string numberFormat)
+        {
+            numberFormat = string.Empty;
+            var result = new System.Text.StringBuilder();
+            for (var index = 0; index < pattern.Length; index++)
+            {
+                var symbol = pattern[index];
+                string literal;
+                if (symbol is '\'' or '"')
+                {
+                    var end = pattern.IndexOf(symbol, index + 1, StringComparison.Ordinal);
+                    if (end < 0)
+                    {
+                        return false;
+                    }
+                    literal = pattern[(index + 1)..end];
+                    index = end;
+                }
+                else if (symbol == '\\' && index + 1 < pattern.Length)
+                {
+                    index++;
+                    literal = pattern[index].ToString();
+                }
+                else if (char.IsAsciiLetter(symbol) && symbol is not ('d' or 'M' or 'y'))
+                {
+                    return false;
+                }
+                else
+                {
+                    result.Append(symbol);
+                    continue;
+                }
+
+                if (literal.Contains('"', StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                result.Append('"').Append(literal).Append('"');
+            }
+
+            numberFormat = result.ToString();
+            return true;
+        }
+
+        private static bool IsSafeLiteral(char character)
+        {
+            return char.IsAscii(character) && !char.IsControl(character) && character is not '"' and not '\\';
+        }
+
+        private static bool IsFollowedBySeconds(string pattern, int start)
+        {
+            foreach (var character in pattern[start..])
+            {
+                if (char.IsAsciiLetter(character))
+                {
+                    return character == 's';
+                }
+            }
+            return false;
         }
 
         private string GetCurrencyNumberFormat(string decimals)

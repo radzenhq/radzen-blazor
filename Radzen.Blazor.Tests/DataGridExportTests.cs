@@ -387,6 +387,203 @@ public class DataGridExportTests
         Assert.Equal(new[] { "direction" }, Assert.IsAssignableFrom<IEnumerable<string>>(invocation.Arguments[1]));
     }
 
+    [Fact]
+    public async Task ToWorkbookAsync_ExportsNullValuesAsEmptyCellsEvenWithFormatString()
+    {
+        using var context = CreateContext();
+        var rows = new[] { new FruitRow("Apple", null, null, null) };
+        var component = RenderFruitGrid(context, rows, CultureInfo.GetCultureInfo("cs-CZ"), builder =>
+        {
+            AddFruitColumn(builder, 0, nameof(FruitRow.Weight), "{0:N2} kg");
+            AddFruitColumn(builder, 3, nameof(FruitRow.Harvested), "{0:d}");
+            AddFruitColumn(builder, 6, nameof(FruitRow.BestBefore), "{0:d}");
+        });
+
+        var sheet = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0];
+
+        Assert.All(Enumerable.Range(0, 3), column => Assert.Equal(CellDataType.Empty, sheet.Cells[1, column].Data.Type));
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_ExportsDateOnlyAsDate()
+    {
+        using var context = CreateContext();
+        var culture = CultureInfo.GetCultureInfo("cs-CZ");
+        var bestBefore = new DateOnly(2026, 3, 1);
+        var rows = new[] { new FruitRow("Apple", 1.5m, new DateTime(2026, 1, 4, 8, 30, 0), bestBefore) };
+        var component = RenderFruitGrid(context, rows, culture, builder =>
+        {
+            AddFruitColumn(builder, 0, nameof(FruitRow.BestBefore));
+            AddFruitColumn(builder, 3, nameof(FruitRow.BestBefore), "{0:d}");
+        });
+
+        var sheet = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0];
+
+        var expectedText = string.Format(culture, "{0:d}", bestBefore);
+        Assert.Equal(CellDataType.Date, sheet.Cells[1, 0].Data.Type);
+        Assert.Equal(new DateTime(2026, 3, 1), sheet.Cells[1, 0].Value);
+        Assert.Equal(expectedText, sheet.Cells[1, 0].GetDisplayText());
+        Assert.Equal(CellDataType.Date, sheet.Cells[1, 1].Data.Type);
+        Assert.Equal(expectedText, sheet.Cells[1, 1].GetDisplayText());
+    }
+
+    [Theory]
+    [InlineData("en-US", null, "Harvested", "2026-01-04", CellDataType.Date, "dddd, MMMM d, yyyy")]
+    [InlineData("en-US", "dddd 'den' d. MMMM yyyy", "Harvested", "2026-01-04", CellDataType.Date, "dddd \"den\" d. MMMM yyyy")]
+    [InlineData("en-US", "dddd, d 'de' MMMM 'de' yyyy", "Harvested", "2026-01-04", CellDataType.Date, "dddd, d \"de\" MMMM \"de\" yyyy")]
+    [InlineData("en-US", "dddd d MMMM g yyyy", "Harvested", "2026-01-04", CellDataType.String, null)]
+    [InlineData("en-US", null, "Harvested", "1850-06-15", CellDataType.String, null)]
+    [InlineData("th-TH", null, "Harvested", "2026-01-04", CellDataType.String, null)]
+    [InlineData("en-US", null, "BestBefore", "2026-01-04", CellDataType.String, null)]
+    [InlineData("cs-CZ", null, "BestBefore", "2026-01-04", CellDataType.String, null)]
+    public async Task ToWorkbookAsync_ExportsLongDateOnlyForDateTimeWithExcelLiterals(string cultureName, string longDatePattern, string property, string value, CellDataType expectedType, string expectedFormat)
+    {
+        using var context = CreateContext();
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        if (longDatePattern != null)
+        {
+            culture = CultureInfo.ReadOnly(CreateCultureWithLongDatePattern(cultureName, longDatePattern));
+        }
+        var date = DateTime.Parse(value, CultureInfo.InvariantCulture);
+        object typedValue = property == nameof(FruitRow.Harvested) ? date : DateOnly.FromDateTime(date);
+        var rows = new[] { new FruitRow("Apple", null, typedValue as DateTime?, typedValue as DateOnly?) };
+        var component = RenderFruitGrid(context, rows, culture, builder => AddFruitColumn(builder, 0, property, "{0:D}"));
+
+        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
+
+        Assert.Equal(expectedType, cell.Data.Type);
+        if (expectedType == CellDataType.Date)
+        {
+            Assert.Equal(expectedFormat, cell.Format.NumberFormat);
+        }
+        else
+        {
+            Assert.Equal(string.Format(culture, "{0:D}", typedValue), cell.GetDisplayText());
+        }
+    }
+
+    private static CultureInfo CreateCultureWithLongDatePattern(string name, string longDatePattern)
+    {
+        var culture = new CultureInfo(name);
+        culture.DateTimeFormat.LongDatePattern = longDatePattern;
+        return culture;
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd-MM-yyyy}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd/MM/yyyy}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:d}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:g}", "2026-01-04T08:30:00", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:T}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("de-DE", "Harvested", "{0:G}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("en-GB", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "BestBefore", null, "2026-03-01", CellDataType.Date)]
+    [InlineData("cs-CZ", "Weight", "{0:0.###}", "1", CellDataType.String)]
+    [InlineData("cs-CZ", "Weight", "{0:0.00}", "1.5", CellDataType.String)]
+    [InlineData("cs-CZ", "Score", "{0:0.00}", "1234567.9", CellDataType.String)]
+    [InlineData("th-TH", "Harvested", "{0:d}", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("ar-SA", "BestBefore", null, "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:mm:ss}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:MM ss}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("en-US", "Harvested", "{0:hh:mm tt}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("en-US", "Harvested", "{0:g}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "1850-06-15T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T08:30:00", CellDataType.String, "en-US")]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy} ({0:MM})", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:d} {0:t}", "2026-01-04T08:30:00", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:HH:mm dd.MM.yyyy}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:HH:mm:ss.fff zzz}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:yyyy-MM-dd HH:mm}", "2026-01-04T14:30:59.6", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy}", "2026-01-04T23:59:59.6", CellDataType.Date)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd.MM.yyyy HH:mm:ss}", "9999-12-31T23:59:59.9999999", CellDataType.Date)]
+    [InlineData("fi-FI", "Harvested", "{0:t}", "2026-01-04T14:30:05", CellDataType.Date)]
+    [InlineData("cs-CZ", "Ratio", "{0:0.00}", "NaN", CellDataType.String)]
+    [InlineData("cs-CZ", "Ratio", null, "Infinity", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:'hello'}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:--}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:H}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:/}", "2026-01-04T14:30:05", CellDataType.String)]
+    [InlineData("cs-CZ", "BestBefore", "{0:g}", "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "BestBefore", "{0:dd.MM.yyyy HH:mm}", "2026-03-01", CellDataType.String)]
+    [InlineData("cs-CZ", "Harvested", "{0:dd/MM/yyyy}", "2026-01-04T08:30:00", CellDataType.String, "cs-CZ-clone")]
+    public async Task ToWorkbookAsync_ExportsNativeValuesOnlyForFormatsExcelShowsTheSame(string cultureName, string property, string format, string value, CellDataType expectedType, string formatProviderName = null)
+    {
+        using var context = CreateContext();
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        var formatProvider = formatProviderName switch
+        {
+            null => null,
+            "cs-CZ-clone" => CreateCultureWithDateSeparator("cs-CZ", "/"),
+            _ => CultureInfo.GetCultureInfo(formatProviderName)
+        };
+        object typedValue = property switch
+        {
+            nameof(FruitRow.Weight) => decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Ratio) => double.Parse(value, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Score) => float.Parse(value, CultureInfo.InvariantCulture),
+            nameof(FruitRow.Harvested) => DateTime.Parse(value, CultureInfo.InvariantCulture),
+            _ => DateOnly.Parse(value, CultureInfo.InvariantCulture)
+        };
+        var row = new FruitRow("Apple", typedValue as decimal?, typedValue as DateTime?, typedValue as DateOnly?, typedValue as double?, typedValue as float?);
+        var component = RenderFruitGrid(context, new[] { row }, culture, builder => AddFruitColumn(builder, 0, property, format, formatProvider));
+
+        string expectedText;
+        try
+        {
+            expectedText = format == null ? Convert.ToString(typedValue, culture) : string.Format(formatProvider ?? culture, format, typedValue);
+        }
+        catch (FormatException)
+        {
+            await Assert.ThrowsAsync<FormatException>(() => component.InvokeAsync(() => component.Instance.ToWorkbookAsync()));
+            return;
+        }
+
+        var cell = (await component.InvokeAsync(() => component.Instance.ToWorkbookAsync())).Sheets[0].Cells[1, 0];
+
+        Assert.Equal(expectedType, cell.Data.Type);
+        Assert.Equal(expectedText, cell.GetDisplayText());
+        if (cell.Value is DateTime stored)
+        {
+            Assert.Equal(0, stored.Ticks % TimeSpan.TicksPerSecond);
+        }
+    }
+
+    private static CultureInfo CreateCultureWithDateSeparator(string name, string dateSeparator)
+    {
+        var culture = new CultureInfo(name);
+        culture.DateTimeFormat.DateSeparator = dateSeparator;
+        return culture;
+    }
+
+    private static IRenderedComponent<RadzenDataGrid<FruitRow>> RenderFruitGrid(TestContext context, IEnumerable<FruitRow> rows, CultureInfo culture, RenderFragment columns)
+    {
+        return context.RenderComponent<RadzenDataGrid<FruitRow>>(parameters => parameters
+            .Add(grid => grid.Data, rows)
+            .Add(grid => grid.Columns, columns)
+            .Add(grid => grid.Culture, culture));
+    }
+
+    private static void AddFruitColumn(RenderTreeBuilder builder, int sequence, string property, string format = null, IFormatProvider formatProvider = null)
+    {
+        builder.OpenComponent<RadzenDataGridColumn<FruitRow>>(sequence);
+        builder.AddAttribute(sequence + 1, "Property", property);
+        if (format != null)
+        {
+            builder.AddAttribute(sequence + 2, "FormatString", format);
+        }
+        if (formatProvider != null)
+        {
+            builder.AddAttribute(sequence + 3, "FormatProvider", formatProvider);
+        }
+        builder.AddAttribute(sequence + 4, "Template", (RenderFragment<FruitRow>)(row => child => child.AddContent(0, row.Name)));
+        builder.CloseComponent();
+    }
+
+    private sealed record FruitRow(string Name, decimal? Weight, DateTime? Harvested, DateOnly? BestBefore, double? Ratio = null, float? Score = null);
     private static TestContext CreateContext()
     {
         var context = new TestContext();
