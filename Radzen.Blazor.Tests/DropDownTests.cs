@@ -563,6 +563,79 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void DropDown_Multiple_NewDataWhileFiltering_KeepsSelectedItemsHiddenByTheFilter()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            // A parent that passes a new Data sequence on every render (Data="@items.Where(...)" or a list
+            // rebuilt in OnParametersSet) re-renders while the user is searching. The bound values must still
+            // resolve to their items, including the ones the search text currently hides.
+            var data = new List<DataItem>
+            {
+                new DataItem { Text = "Item 1", Id = 1 },
+                new DataItem { Text = "Item 2", Id = 2 },
+            };
+            var component = ctx.RenderComponent<RadzenDropDown<IEnumerable<int>>>(parameters =>
+            {
+                parameters.Add(p => p.Data, data);
+                parameters.Add(p => p.TextProperty, nameof(DataItem.Text));
+                parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
+                parameters.Add(p => p.Multiple, true);
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.Value, new List<int> { 1, 2 });
+                parameters.Add(p => p.SearchText, "Item 2");
+            });
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Data, data.ToList()));
+
+            var label = component.Find(".rz-dropdown-label").TextContent;
+            Assert.Contains("Item 1", label);
+            Assert.Contains("Item 2", label);
+        }
+
+        // Mirrors a page that binds the value and passes Data="@items.Where(...)": every render hands the drop down a new sequence.
+        class FreshDataSequenceHost : ComponentBase
+        {
+            readonly List<DataItem> items = new()
+            {
+                new DataItem { Text = "Item 1", Id = 1 },
+                new DataItem { Text = "Item 2", Id = 2 },
+            };
+
+            public IEnumerable<int> Values { get; private set; } = Array.Empty<int>();
+
+            protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+            {
+                builder.OpenComponent<RadzenDropDown<IEnumerable<int>>>(0);
+                builder.AddAttribute(1, nameof(RadzenDropDown<IEnumerable<int>>.Data), items.Where(i => i != null));
+                builder.AddAttribute(2, nameof(RadzenDropDown<IEnumerable<int>>.TextProperty), nameof(DataItem.Text));
+                builder.AddAttribute(3, nameof(RadzenDropDown<IEnumerable<int>>.ValueProperty), nameof(DataItem.Id));
+                builder.AddAttribute(4, nameof(RadzenDropDown<IEnumerable<int>>.Multiple), true);
+                builder.AddAttribute(5, nameof(RadzenDropDown<IEnumerable<int>>.AllowFiltering), true);
+                builder.AddAttribute(6, nameof(RadzenDropDown<IEnumerable<int>>.Value), Values);
+                builder.AddAttribute(7, nameof(RadzenDropDown<IEnumerable<int>>.ValueChanged),
+                    EventCallback.Factory.Create<IEnumerable<int>>(this, values => Values = values));
+                builder.CloseComponent();
+            }
+        }
+
+        [Fact]
+        public void DropDown_Multiple_FreshDataSequence_SelectingWhileFiltering_KeepsEarlierSelection()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var host = ctx.RenderComponent<FreshDataSequenceHost>();
+
+            host.FindAll("li.rz-multiselect-item").Single(li => li.TextContent.Contains("Item 1")).Click();
+            host.Find(".rz-multiselect-filter-container input").Change("Item 2");
+            host.FindAll("li.rz-multiselect-item").Single(li => li.TextContent.Contains("Item 2")).Click();
+
+            Assert.Equal(new[] { 1, 2 }, host.Instance.Values.OrderBy(v => v));
+        }
+
+        [Fact]
         public void DropDown_ItemText_UpdatesWhenItemMutatedInPlace()
         {
             using var ctx = new TestContext();
