@@ -385,6 +385,35 @@ namespace Radzen.Blazor.Tests
 
             Assert.Contains(@"data-testid=""my-splitter""", component.Markup);
         }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async System.Threading.Tasks.Task Splitter_PaneResized_RaisesResizeForBothPanes(bool withExpand)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var resized = new System.Collections.Generic.List<(int Index, double Size)>();
+
+            var component = ctx.RenderComponent<RadzenSplitter>(parameters =>
+            {
+                parameters.Add(p => p.Resize, args => resized.Add((args.PaneIndex, args.NewSize)));
+
+                if (withExpand)
+                {
+                    parameters.Add(p => p.Expand, args => { });
+                }
+
+                parameters.AddChildContent<RadzenSplitterPane>(pane => pane.Add(p => p.Size, "30%"));
+                parameters.AddChildContent<RadzenSplitterPane>(pane => pane.Add(p => p.Size, "40%"));
+                parameters.AddChildContent<RadzenSplitterPane>(pane => pane.Add(p => p.Size, "30%"));
+            });
+
+            await component.InvokeAsync(() => component.Instance.OnPaneResized(1, 50, 2, 20));
+
+            Assert.Equal(new[] { (1, 50d), (2, 20d) }, resized);
+        }
     }
 }
 

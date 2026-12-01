@@ -222,7 +222,7 @@ namespace Radzen.Blazor
             {
                 var paneNext = Panes[paneNextIndex.Value];
 
-                if (Expand.HasDelegate && sizeNextNew.HasValue)
+                if (Resize.HasDelegate && sizeNextNew.HasValue)
                 {
                     var arg = new RadzenSplitterResizeEventArgs { PaneIndex = paneNext.Index, Pane = paneNext, NewSize = sizeNextNew.Value };
                     await Resize.InvokeAsync(arg);
