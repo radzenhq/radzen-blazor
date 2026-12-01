@@ -189,6 +189,8 @@
 
     protected async Task ApplyFilter(FilterOperator value)
     {
+        var hadActiveFilter = Column.HasActiveFilter();
+
         if (value == FilterOperator.IsNull || value == FilterOperator.IsNotNull 
             || value == FilterOperator.IsEmpty || value == FilterOperator.IsNotEmpty)
         {
@@ -197,7 +199,11 @@
         }
 
         Column.SetFilterOperator(value);
-        Grid.ResetToFirstPage();
+
+        if (hadActiveFilter || Column.HasActiveFilter())
+        {
+            Grid.ResetToFirstPage();
+        }
 
         Grid.SaveSettings();
 
@@ -217,8 +223,14 @@
 
     protected async Task ClearFilter()
     {
+        var hadActiveFilter = Column.HasActiveFilter();
+
         Column.ClearFilters();
-        Grid.ResetToFirstPage();
+
+        if (hadActiveFilter)
+        {
+            Grid.ResetToFirstPage();
+        }
 
         Grid.SaveSettings();
 

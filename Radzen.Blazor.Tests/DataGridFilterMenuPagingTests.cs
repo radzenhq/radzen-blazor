@@ -106,6 +106,32 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task FilterMenu_OperatorChangeWithoutFilterValue_KeepsPage()
+        {
+            using var ctx = new TestContext();
+            var cut = await RenderOnThirdPage(ctx);
+
+            await cut.InvokeAsync(() => WeightMenuItem(cut, "Less than").Click());
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.Instance.Loads));
+            Assert.All(cut.Instance.Loads, load => Assert.Equal(50, load.Skip));
+            Assert.Equal(2, cut.Instance.Grid.CurrentPage);
+        }
+
+        [Fact]
+        public async Task FilterMenu_ClearWithoutActiveFilter_KeepsPage()
+        {
+            using var ctx = new TestContext();
+            var cut = await RenderOnThirdPage(ctx);
+
+            await cut.InvokeAsync(() => cut.FindAll(".rz-filter-menu-item").Last(item => item.TextContent.Contains("Clear")).Click());
+
+            cut.WaitForAssertion(() => Assert.NotEmpty(cut.Instance.Loads));
+            Assert.All(cut.Instance.Loads, load => Assert.Equal(50, load.Skip));
+            Assert.Equal(2, cut.Instance.Grid.CurrentPage);
+        }
+
+        [Fact]
         public async Task FilterMenu_ClearOnLaterPage_LoadsFirstPage()
         {
             using var ctx = new TestContext();
