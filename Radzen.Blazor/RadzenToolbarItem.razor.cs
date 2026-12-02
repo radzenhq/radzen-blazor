@@ -12,7 +12,7 @@ namespace Radzen.Blazor;
 ///     &lt;RadzenToolbarItem Overflow="ToolbarItemOverflow.Never"&gt;
 ///         &lt;RadzenButton Text="Save" Icon="save" /&gt;
 ///     &lt;/RadzenToolbarItem&gt;
-///     &lt;RadzenToolbarItem Priority="-1"&gt;
+///     &lt;RadzenToolbarItem OverflowOrder="-1"&gt;
 ///         &lt;RadzenButton Text="Print" Icon="print" /&gt;
 ///     &lt;/RadzenToolbarItem&gt;
 ///     &lt;RadzenToolbarItem Overflow="ToolbarItemOverflow.Always"&gt;
@@ -31,12 +31,12 @@ public partial class RadzenToolbarItem : RadzenComponentWithChildren
     public ToolbarItemOverflow Overflow { get; set; } = ToolbarItemOverflow.Auto;
 
     /// <summary>
-    /// Gets or sets the order in which items move to the overflow menu. Items with a lower priority move first.
-    /// Items with the same priority move starting from the end of the toolbar.
+    /// Gets or sets the order in which items move to the overflow menu. Items with a lower value move first.
+    /// Items with the same value move starting from the end of the toolbar.
     /// </summary>
-    /// <value>The priority. Default is <c>0</c>.</value>
+    /// <value>The overflow order. Default is <c>0</c>.</value>
     [Parameter]
-    public int Priority { get; set; }
+    public int OverflowOrder { get; set; }
 
     /// <inheritdoc />
     protected override string GetComponentCssClass()

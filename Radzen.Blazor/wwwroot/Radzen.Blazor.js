@@ -5117,8 +5117,8 @@ window.Radzen = {
       var getMode = function (child) {
         return child.getAttribute('data-rz-overflow-mode');
       };
-      var getPriority = function (child) {
-        return parseInt(child.getAttribute('data-rz-priority'), 10) || 0;
+      var getOrder = function (child) {
+        return parseInt(child.getAttribute('data-rz-overflow-order'), 10) || 0;
       };
       var isSpacer = function (child) {
         return child.classList.contains('rz-toolbar-spacer');
@@ -5205,7 +5205,7 @@ window.Radzen = {
         var mode = getMode(child);
         return mode !== 'always' && mode !== 'never' && !isSeparator(child) && !isSpacer(child);
       }).sort(function (a, b) {
-        return getPriority(a) - getPriority(b) || visible.indexOf(b) - visible.indexOf(a);
+        return getOrder(a) - getOrder(b) || visible.indexOf(b) - visible.indexOf(a);
       });
 
       var available = wrapper.clientWidth;
@@ -5363,7 +5363,7 @@ window.Radzen = {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['hidden', 'style', 'data-rz-overflow-mode', 'data-rz-priority']
+      attributeFilter: ['hidden', 'style', 'data-rz-overflow-mode', 'data-rz-overflow-order']
     });
 
     if (window.ResizeObserver) {

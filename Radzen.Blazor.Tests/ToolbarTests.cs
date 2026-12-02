@@ -241,7 +241,7 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("Save", item.TextContent);
             Assert.False(item.HasAttribute("data-rz-overflow-mode"));
-            Assert.False(item.HasAttribute("data-rz-priority"));
+            Assert.False(item.HasAttribute("data-rz-overflow-order"));
         }
 
         [Theory]
@@ -258,14 +258,14 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
-        public void ToolbarItem_Renders_Priority()
+        public void ToolbarItem_Renders_OverflowOrder()
         {
             using var ctx = CreateContext();
 
             var component = ctx.RenderComponent<RadzenToolbarItem>(parameters => parameters
-                .Add(p => p.Priority, -2));
+                .Add(p => p.OverflowOrder, -2));
 
-            Assert.Equal("-2", component.Find(".rz-toolbar-item").GetAttribute("data-rz-priority"));
+            Assert.Equal("-2", component.Find(".rz-toolbar-item").GetAttribute("data-rz-overflow-order"));
         }
 
         [Fact]
