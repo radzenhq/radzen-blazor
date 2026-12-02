@@ -2830,9 +2830,9 @@ namespace Radzen.Blazor
         IEnumerable<FilterDescriptor> filters = Enumerable.Empty<FilterDescriptor>();
 
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
-        internal async Task InvokeLoadData(int start, int top, bool fromExport = false)
+        internal async Task InvokeLoadData(int start, int top, bool allowDuringExport = false, bool isExport = false)
         {
-            if (exporting && !fromExport)
+            if (exporting && !allowDuringExport)
             {
                 return;
             }
@@ -2879,7 +2879,8 @@ namespace Radzen.Blazor
                     OrderBy = orderBy,
                     GetFilter = () => IsOData() ? allColumns.ToList().ToODataFilterString<TItem>() : allColumns.ToList().ToFilterString<TItem>(),
                     Filters = filters,
-                    Sorts = sorts
+                    Sorts = sorts,
+                    IsExport = isExport
                 });
             }
         }

@@ -185,7 +185,7 @@ namespace Radzen.Blazor
                 while (true)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    await InvokeLoadData(loaded, options.ChunkSize, true);
+                    await InvokeLoadData(loaded, options.ChunkSize, allowDuringExport: true, isExport: true);
                     IsLoading = true;
                     var chunk = View.ToList();
                     if (chunk.Count == 0 || loaded > 0 && Equals(chunk[0], previousFirst))
@@ -211,7 +211,7 @@ namespace Radzen.Blazor
             {
                 try
                 {
-                    await InvokeLoadData(restoreStart, restoreTop, true);
+                    await InvokeLoadData(restoreStart, restoreTop, allowDuringExport: true);
                 }
                 finally
                 {

@@ -97,17 +97,44 @@ public class DataGridExportTests
     }
 
     [Fact]
+    public async Task ToWorkbookAsync_LoadDataAllSetsIsExportOnlyForExportRequests()
+    {
+        using var context = CreateContext();
+        var source = Enumerable.Range(1, 6).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var calls = new List<(int Skip, bool IsExport)>();
+        IRenderedComponent<RadzenDataGrid<ExportRow>> component = null;
+        component = RenderGrid(context, source.Take(3).ToArray(), allowPaging: true, pageSize: 3, count: source.Length, loadData: args =>
+        {
+            calls.Add((args.Skip ?? 0, args.IsExport));
+            if (component != null)
+            {
+                component.Instance.Data = source.Skip(args.Skip ?? 0).Take(args.Top ?? 3).ToArray();
+            }
+        });
+        await component.InvokeAsync(() => component.Instance.GoToPage(1));
+
+        await component.InvokeAsync(() => component.Instance.ToWorkbookAsync(new DataGridExcelExportOptions
+        {
+            Scope = DataGridExportScope.All,
+            ChunkSize = 3
+        }));
+        await component.InvokeAsync(() => component.Instance.GoToPage(0));
+
+        Assert.Equal(new[] { (3, false), (0, true), (3, true), (3, false), (0, false) }, calls);
+    }
+
+    [Fact]
     public async Task ToWorkbookAsync_CancellationStillRestoresLoadDataPage()
     {
         using var context = CreateContext();
         var source = Enumerable.Range(1, 6).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
-        var calls = new List<(int Skip, int Top)>();
+        var calls = new List<(int Skip, int Top, bool IsExport)>();
         IRenderedComponent<RadzenDataGrid<ExportRow>> component = null;
         component = RenderGrid(context, source.Take(3).ToArray(), allowPaging: true, pageSize: 3, count: source.Length, loadData: args =>
         {
             var currentSkip = args.Skip ?? 0;
             var currentTop = args.Top ?? 3;
-            calls.Add((currentSkip, currentTop));
+            calls.Add((currentSkip, currentTop, args.IsExport));
             if (component != null)
             {
                 component.Instance.Data = source.Skip(currentSkip).Take(currentTop).ToArray();
@@ -125,7 +152,7 @@ public class DataGridExportTests
             Progress = value => cancellation.Cancel()
         })));
 
-        Assert.Equal(new[] { (0, 2), (3, 3) }, calls);
+        Assert.Equal(new[] { (0, 2, true), (3, 3, false) }, calls);
         Assert.Equal(new[] { 4, 5, 6 }, component.Instance.Data.Select(row => row.Id));
     }
 

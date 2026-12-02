@@ -72,5 +72,12 @@ public class LoadDataArgs
     /// </summary>
     /// <value>The sorts.</value>
     public IEnumerable<SortDescriptor>? Sorts { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the data is requested by a <see cref="Radzen.Blazor.RadzenDataGrid{TItem}" /> export of all rows
+    /// (<see cref="DataGridExportScope.All" />) rather than for display. The DataGrid restores the displayed page after the export completes.
+    /// Display loads, including the load that restores the displayed page, and other components pass <c>false</c>.
+    /// </summary>
+    public bool IsExport { get; set; }
 }
 
