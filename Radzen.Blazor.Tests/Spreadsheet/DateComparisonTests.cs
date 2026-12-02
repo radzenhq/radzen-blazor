@@ -42,6 +42,9 @@ public class DateComparisonTests
     [InlineData("=A5<=A2", true)]
     [InlineData("=A2>A5", true)]
     [InlineData("=A5>=A2", false)]
+    [InlineData("=A5=A2", false)]
+    [InlineData("=A2=A5", false)]
+    [InlineData("=A5<>A2", true)]
     public void EmptyCellComparesWithDateAsZero(string formula, bool expected)
     {
         sheet.Cells["B1"].Formula = formula;
@@ -68,12 +71,43 @@ public class DateComparisonTests
         Assert.Equal(expected, sheet.Cells["B1"].Value);
     }
 
-    [Fact]
-    public void LookupFindsDateStoredAsSerialNumber()
+    [Theory]
+    [InlineData("=A1+TIME(7,12,0)=A4", true)]
+    [InlineData("=A4=A1+TIME(7,12,0)", true)]
+    [InlineData("=A1+TIME(7,12,0)<>A4", false)]
+    [InlineData("=A1+TIME(7,12,0)<A4", false)]
+    [InlineData("=A1+TIME(7,12,0)>A4", false)]
+    [InlineData("=A1+TIME(7,12,0)<=A4", true)]
+    [InlineData("=A1+TIME(7,12,0)>=A4", true)]
+    [InlineData("=A1+TIME(7,11,59)<A4", true)]
+    [InlineData("=A1+TIME(7,12,1)>A4", true)]
+    [InlineData("=A1=A4", false)]
+    [InlineData("=A1<A4", true)]
+    public void DateWithTimeComparesWithSerialNumber(string formula, bool expected)
     {
-        sheet.Cells["B1"].Formula = "=VLOOKUP(A2,A1:A2,1,FALSE)";
+        sheet.Cells["A4"].Value = new DateTime(2026, 10, 22, 7, 12, 0);
+        sheet.Cells["B1"].Formula = formula;
 
-        Assert.Equal(46317d, sheet.Cells["B1"].Value);
+        Assert.Equal(expected, sheet.Cells["B1"].Value);
+    }
+
+    [Theory]
+    [InlineData("=VLOOKUP(A2,A1:A2,1,FALSE)", 46317d)]
+    [InlineData("=COUNTIF(A1:A3,A1)", 2d)]
+    [InlineData("=COUNTIF(A1:A3,A2)", 2d)]
+    [InlineData("=MATCH(A2,A1:A1,0)", 1d)]
+    [InlineData("=MATCH(A1,A2:A3,0)", 1d)]
+    [InlineData("=XMATCH(A2,A1:A1)", 1d)]
+    [InlineData("=XMATCH(A1,A2:A3)", 1d)]
+    [InlineData("=XLOOKUP(A2,A1:A1,A3:A3)", "text")]
+    [InlineData("=XLOOKUP(A1,A2:A2,A3:A3)", "text")]
+    [InlineData("=SWITCH(A2,A1,\"same\",\"other\")", "same")]
+    [InlineData("=SWITCH(A1,A2,\"same\",\"other\")", "same")]
+    public void FunctionsMatchDateWithSerialNumber(string formula, object expected)
+    {
+        sheet.Cells["B1"].Formula = formula;
+
+        Assert.Equal(expected, sheet.Cells["B1"].Value);
     }
 
     [Fact]
