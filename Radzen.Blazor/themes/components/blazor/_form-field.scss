@@ -211,6 +211,7 @@ $form-field-helper-padding: 0 0.5rem !default;
                         --rz-input-height: var(--rz-form-field-filled-height-#{$size});
                         --rz-input-padding-block: var(--rz-form-field-filled-padding-block-#{$size});
                         --rz-input-padding-inline: var(--rz-form-field-filled-padding-inline-#{$size});
+                        --rz-dropdown-chips-padding-block: var(--rz-form-field-filled-padding-block-#{$size});
                     }
                 }
             }
