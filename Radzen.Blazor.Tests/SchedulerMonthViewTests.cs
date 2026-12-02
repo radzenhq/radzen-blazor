@@ -1,8 +1,8 @@
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Radzen.Blazor;
-using Radzen.Blazor.Rendering;
 using Radzen;
+using Radzen.Blazor.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -141,6 +141,34 @@ namespace Radzen.Blazor.Tests
             // MonthView_MoreText (de) = "+ {0} weitere"; the view must localize via the scheduler's UICulture.
             Assert.Contains("weitere", cut.Markup);
             Assert.DoesNotContain("more", cut.Markup);
+        }
+
+        [Fact]
+        public void MonthView_ArrowKeys_WithoutFocus_DoesNotThrow()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.Services.AddScoped<DialogService>();
+            ctx.JSInterop.Setup<Rect>("Radzen.createResizable", _ => true)
+                .SetResult(new Rect { Left = 0, Top = 0, Width = 800, Height = 600 });
+
+            var cut = ctx.RenderComponent<RadzenScheduler<Appointment>>(p =>
+            {
+                p.Add(x => x.Culture, CultureInfo.InvariantCulture);
+                p.Add(x => x.Date, new DateTime(2024, 12, 9));
+                p.Add(x => x.Data, new List<Appointment>());
+                p.Add(x => x.StartProperty, nameof(Appointment.Start));
+                p.Add(x => x.EndProperty, nameof(Appointment.End));
+                p.Add(x => x.TextProperty, nameof(Appointment.Text));
+                p.Add(x => x.SelectedIndex, 0);
+                p.AddChildContent<RadzenMonthView>();
+            });
+
+            var content = cut.Find(".rz-view-content");
+
+            // No focus event first, so CurrentDate is still default(DateTime)
+            content.KeyDown(new KeyboardEventArgs { Key = "ArrowLeft", Code = "ArrowLeft" });
+            content.KeyDown(new KeyboardEventArgs { Key = "ArrowUp", Code = "ArrowUp" });
         }
     }
 }
