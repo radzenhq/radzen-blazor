@@ -534,7 +534,8 @@ public class CellData : IComparable, IComparable<CellData>
 
         if (Type != other.Type)
         {
-            return false;
+            // CompareTo reads a date as its serial number. Other types are never equal.
+            return CompareTo(other) == 0;
         }
 
         if (Type == CellDataType.Empty || other.Type == CellDataType.Empty)
@@ -553,8 +554,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult < 0;
+        return RangeSearch.CompareAcrossTypes(this, other) < 0;
     }
 
     internal bool IsGreaterThan(CellData other)
@@ -565,8 +565,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult > 0;
+        return RangeSearch.CompareAcrossTypes(this, other) > 0;
     }
 
     internal bool IsLessThanOrEqualTo(CellData other)
@@ -577,8 +576,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult <= 0;
+        return RangeSearch.CompareAcrossTypes(this, other) <= 0;
     }
 
     internal bool IsGreaterThanOrEqualTo(CellData other)
@@ -589,8 +587,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult >= 0;
+        return RangeSearch.CompareAcrossTypes(this, other) >= 0;
     }
 
     /// <inheritdoc />
