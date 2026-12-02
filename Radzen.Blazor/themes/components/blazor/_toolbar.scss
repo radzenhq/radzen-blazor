@@ -65,6 +65,99 @@
     background-color: var(--rz-base-200);
 }
 
+.rz-toolbar-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+.rz-toolbar-spacer {
+    flex: 1 1 auto;
+}
+
+.rz-toolbar-overflow-menu {
+    flex-wrap: nowrap;
+}
+
+.rz-toolbar-items {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: 0.125rem;
+    row-gap: 0.25rem;
+    flex: 1 1 0;
+    min-width: 0;
+
+    &[data-rz-overflow]::after {
+        content: '';
+        flex: 0 0 100%;
+        height: 0;
+    }
+
+    &[data-rz-overflow] > [data-rz-toolbar-overflow] {
+        order: 1;
+        visibility: hidden;
+    }
+
+    &[data-rz-expanded] {
+        z-index: 1000;
+
+        > [data-rz-toolbar-overflow] {
+            position: fixed;
+            left: var(--rz-toolbar-item-x, 0);
+            top: var(--rz-toolbar-item-y, 0);
+            margin: 0;
+            visibility: visible;
+        }
+
+        > .rz-toolbar-item[data-rz-toolbar-overflow] {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        &::before {
+            content: '';
+            position: fixed;
+            z-index: -1;
+            left: var(--rz-toolbar-popup-x, 0);
+            top: var(--rz-toolbar-popup-y, 0);
+            width: var(--rz-toolbar-popup-width, 0);
+            height: var(--rz-toolbar-popup-height, 0);
+            background-color: var(--rz-dropdown-open-background-color);
+            border-radius: var(--rz-border-radius);
+            box-shadow: var(--rz-dropdown-panel-shadow);
+        }
+    }
+}
+
+.rz-toolbar-items > .rz-toolbar-separator[data-rz-toolbar-overflow] {
+    visibility: hidden;
+}
+
+.rz-toolbar > .rz-toolbar-more {
+    display: none;
+    flex: none;
+}
+
+.rz-toolbar > .rz-toolbar-items[data-rz-overflow] + .rz-toolbar-more {
+    display: inline-flex;
+}
+
+.rz-toolbar-vertical {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: fit-content;
+
+    > .rz-toolbar-separator {
+        width: 1.25rem;
+        height: 1px;
+        margin-inline: 0;
+        margin-block: 0.125rem;
+    }
+}
+
 .rz-editor-dropdown-panel {
     --rz-dropdown-panel-padding: 0;
 

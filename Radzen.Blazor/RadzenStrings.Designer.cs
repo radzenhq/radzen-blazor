@@ -900,5 +900,6 @@ namespace Radzen.Blazor {
         public static string AIPrompt_StopText { get { return ResourceManager.GetString("AIPrompt_StopText", resourceCulture); } }
         public static string AIPrompt_CopyTitle { get { return ResourceManager.GetString("AIPrompt_CopyTitle", resourceCulture); } }
         public static string AIPrompt_RetryTitle { get { return ResourceManager.GetString("AIPrompt_RetryTitle", resourceCulture); } }
+        public static string Toolbar_MoreAriaLabel { get { return ResourceManager.GetString("Toolbar_MoreAriaLabel", resourceCulture); } }
     }
 }
