@@ -1,0 +1,7 @@
+@inherits RadzenComponent
+
+@if (Visible)
+{
+    <div @ref="@Element" role="separator" aria-orientation="@(Toolbar?.Orientation == Orientation.Vertical ? "horizontal" : "vertical")"
+         @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()"></div>
+}

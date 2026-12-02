@@ -2575,4 +2575,7 @@
   <data name="Chart_KeyboardNavigationHint" xml:space="preserve">
     <value>Verwenden Sie die Pfeiltasten, um zwischen Datenpunkten und Reihen zu wechseln.</value>
   </data>
+  <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
+    <value>Mehr</value>
+  </data>
 </root>

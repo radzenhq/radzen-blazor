@@ -2669,4 +2669,7 @@
   <data name="Chart_KeyboardNavigationHint" xml:space="preserve">
     <value>Use as teclas de seta para se mover entre os pontos de dados e as séries.</value>
   </data>
+  <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
+    <value>Mais</value>
+  </data>
 </root>

@@ -4924,6 +4924,430 @@ window.Radzen = {
         if (!ref.navTooltipPoints.length && ref.navHideTooltip) ref.navHideTooltip();
     },
 
+  createToolbar: function (ref) {
+    if (!ref || ref._rzToolbar) return;
+
+    var selector = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
+    var popups = '.rz-popup, .rz-dropdown-panel, .rz-multiselect-panel, .rz-lookup-panel, .rz-overlaypanel, [role="menu"], [role="listbox"], [role="dialog"]';
+    var state = { active: null };
+    ref._rzToolbar = state;
+
+    var getItems = function (includeOverflowed) {
+      return Array.from(ref.querySelectorAll(selector)).filter(function (el) {
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+        if (el.closest('[role="toolbar"]') !== ref && el.closest('.rz-toolbar') !== ref) return false;
+        if (el.closest(popups)) return false;
+        if (!(el.offsetWidth > 0 || el.offsetHeight > 0)) return false;
+        var overflowed = el.closest('[data-rz-toolbar-overflow]');
+        if (!includeOverflowed && overflowed && !overflowed.parentElement.hasAttribute('data-rz-expanded')) return false;
+        return el.hasAttribute('data-rz-toolbar-item') || el.tabIndex >= 0;
+      }).map(function (el, index) {
+        return { el: el, index: index, overflowed: el.closest('[data-rz-toolbar-overflow]') ? 1 : 0 };
+      }).sort(function (a, b) {
+        return a.overflowed - b.overflowed || a.index - b.index;
+      }).map(function (item) {
+        return item.el;
+      });
+    };
+
+    var getWrapper = function () {
+      return ref.querySelector(':scope > .rz-toolbar-items');
+    };
+
+    var getMore = function () {
+      return ref.querySelector(':scope > .rz-toolbar-more');
+    };
+
+    var isExpanded = function () {
+      var wrapper = getWrapper();
+      return !!wrapper && wrapper.hasAttribute('data-rz-expanded');
+    };
+
+    var sync = function () {
+      var items = getItems();
+      if (!items.length) return;
+      if (items.indexOf(state.active) < 0) {
+        state.active = items[0];
+      }
+      getItems(true).forEach(function (el) {
+        var tabIndex = el === state.active ? '0' : '-1';
+        if (!el.hasAttribute('data-rz-toolbar-item')) {
+          el.setAttribute('data-rz-toolbar-item', '');
+        }
+        if (el.getAttribute('tabindex') !== tabIndex) {
+          el.setAttribute('tabindex', tabIndex);
+        }
+      });
+    };
+
+    var collapse = function (focus) {
+      var wrapper = getWrapper();
+      var more = getMore();
+      document.removeEventListener('mousedown', state.outside, true);
+      window.removeEventListener('scroll', state.reposition, true);
+      if (wrapper) {
+        wrapper.removeAttribute('data-rz-expanded');
+      }
+      if (more) {
+        more.setAttribute('aria-expanded', 'false');
+        if (focus) {
+          more.focus();
+        }
+      }
+      sync();
+    };
+
+    var expand = function () {
+      var wrapper = getWrapper();
+      var more = getMore();
+      if (!wrapper || !wrapper.hasAttribute('data-rz-overflow')) return;
+      wrapper.setAttribute('data-rz-expanded', '');
+      if (more) {
+        more.setAttribute('aria-expanded', 'true');
+      }
+      document.addEventListener('mousedown', state.outside, true);
+      window.addEventListener('scroll', state.reposition, true);
+      sync();
+      place();
+    };
+
+    state.outside = function (e) {
+      if (!ref.isConnected || (!ref.contains(e.target) && !e.target.closest(popups))) {
+        collapse(false);
+      }
+    };
+
+    var layout = function () {
+      var wrapper = getWrapper();
+      if (!wrapper) return;
+
+      var mark = 'data-rz-toolbar-overflow';
+      var children = Array.from(wrapper.children);
+
+      children.forEach(function (child) {
+        child.removeAttribute(mark);
+      });
+      wrapper.removeAttribute('data-rz-overflow');
+      wrapper.style.height = '';
+
+      var visible = children.filter(function (child) {
+        return child.offsetWidth > 0 || child.offsetHeight > 0;
+      });
+      var getMode = function (child) {
+        return child.getAttribute('data-rz-overflow-mode');
+      };
+      var getPriority = function (child) {
+        return parseInt(child.getAttribute('data-rz-priority'), 10) || 0;
+      };
+      var isSeparator = function (child) {
+        return child.matches('.rz-toolbar-separator, [role="separator"]');
+      };
+      var isSpacer = function (child) {
+        return child.classList.contains('rz-toolbar-spacer');
+      };
+      var getKept = function () {
+        return visible.filter(function (child) {
+          return !child.hasAttribute(mark);
+        });
+      };
+      var firstLineBottom = function () {
+        var kept = getKept();
+        var bottom = 0;
+        for (var i = 0; i < kept.length; i++) {
+          if (bottom > 0 && kept[i].offsetTop >= bottom) break;
+          bottom = Math.max(bottom, kept[i].offsetTop + kept[i].offsetHeight);
+        }
+        return bottom;
+      };
+      var wraps = function () {
+        var bottom = firstLineBottom();
+        return getKept().some(function (child) {
+          return child.offsetTop >= bottom && bottom > 0;
+        });
+      };
+
+      var always = visible.filter(function (child) {
+        return getMode(child) === 'always';
+      });
+
+      if (!always.length && !wraps()) {
+        if (wrapper.hasAttribute('data-rz-expanded')) {
+          collapse(false);
+        }
+        return;
+      }
+
+      wrapper.setAttribute('data-rz-overflow', '');
+
+      var gap = parseFloat(getComputedStyle(wrapper).columnGap) || 0;
+      var sizes = new Map();
+      visible.forEach(function (child) {
+        if (isSpacer(child)) {
+          sizes.set(child, 0);
+          return;
+        }
+        var style = getComputedStyle(child);
+        sizes.set(child, child.getBoundingClientRect().width + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0));
+      });
+
+      var separators = visible.filter(function (child) {
+        return isSeparator(child) && getMode(child) !== 'always';
+      });
+      var pruneSeparators = function () {
+        separators.forEach(function (child) {
+          child.removeAttribute(mark);
+        });
+        var kept = getKept().filter(function (child) {
+          return !isSpacer(child);
+        });
+        kept.forEach(function (child, i) {
+          if (isSeparator(child) && (i === 0 || i === kept.length - 1 || isSeparator(kept[i - 1]))) {
+            child.setAttribute(mark, '');
+          }
+        });
+        var last = getKept().filter(function (child) {
+          return !isSpacer(child);
+        }).pop();
+        if (last && isSeparator(last)) {
+          last.setAttribute(mark, '');
+        }
+      };
+      var getTotal = function () {
+        var kept = getKept();
+        return kept.reduce(function (sum, child) {
+          return sum + sizes.get(child);
+        }, 0) + gap * Math.max(0, kept.length - 1);
+      };
+
+      always.forEach(function (child) {
+        child.setAttribute(mark, '');
+      });
+
+      var candidates = visible.filter(function (child) {
+        var mode = getMode(child);
+        return mode !== 'always' && mode !== 'never' && !isSeparator(child) && !isSpacer(child);
+      }).sort(function (a, b) {
+        return getPriority(a) - getPriority(b) || visible.indexOf(b) - visible.indexOf(a);
+      });
+
+      var available = wrapper.clientWidth;
+
+      pruneSeparators();
+      while (candidates.length && getTotal() > available + 0.5) {
+        candidates.shift().setAttribute(mark, '');
+        pruneSeparators();
+      }
+      while (candidates.length && wraps()) {
+        candidates.shift().setAttribute(mark, '');
+        pruneSeparators();
+      }
+
+      var bottom = getKept().reduce(function (max, child) {
+        return Math.max(max, child.offsetTop + child.offsetHeight);
+      }, 0);
+      wrapper.style.height = bottom + 'px';
+    };
+
+    var place = function () {
+      var wrapper = getWrapper();
+      var more = getMore();
+      if (!wrapper || !more || !wrapper.hasAttribute('data-rz-expanded')) return;
+
+      var items = Array.from(wrapper.children).filter(function (child) {
+        return child.hasAttribute('data-rz-toolbar-overflow') && !child.matches('.rz-toolbar-separator, [role="separator"]');
+      });
+      if (!items.length) return;
+
+      var setPosition = function (el, x, y) {
+        x = Math.round(x) + 'px';
+        y = Math.round(y) + 'px';
+        if (el.style.getPropertyValue('--rz-toolbar-item-x') !== x) {
+          el.style.setProperty('--rz-toolbar-item-x', x);
+        }
+        if (el.style.getPropertyValue('--rz-toolbar-item-y') !== y) {
+          el.style.setProperty('--rz-toolbar-item-y', y);
+        }
+      };
+
+      items.forEach(function (el) {
+        setPosition(el, 0, 0);
+      });
+
+      var rects = items.map(function (el) {
+        return el.getBoundingClientRect();
+      });
+      var originX = rects[0].left;
+      var originY = rects[0].top;
+      var viewportWidth = document.documentElement.clientWidth;
+      var viewportHeight = document.documentElement.clientHeight;
+      var padding = 4;
+      var gap = 2;
+      var edge = 8;
+
+      var width = rects.reduce(function (max, rect) {
+        return Math.max(max, rect.width);
+      }, 0) + 2 * padding;
+      var height = rects.reduce(function (sum, rect) {
+        return sum + rect.height;
+      }, 0) + gap * (rects.length - 1) + 2 * padding;
+
+      var anchor = more.getBoundingClientRect();
+      var rtl = getComputedStyle(ref).direction === 'rtl';
+      var left = rtl ? anchor.left : anchor.right - width;
+      left = Math.max(edge, Math.min(left, viewportWidth - width - edge));
+      var top = anchor.bottom + 4;
+      if (top + height > viewportHeight - edge && anchor.top - 4 - height >= edge) {
+        top = anchor.top - 4 - height;
+      }
+
+      var y = top + padding;
+      items.forEach(function (el, i) {
+        var x = rtl ? left + width - padding - rects[i].width : left + padding;
+        setPosition(el, x - originX, y - originY);
+        y += rects[i].height + gap;
+      });
+
+      wrapper.style.setProperty('--rz-toolbar-popup-x', Math.round(left - originX) + 'px');
+      wrapper.style.setProperty('--rz-toolbar-popup-y', Math.round(top - originY) + 'px');
+      wrapper.style.setProperty('--rz-toolbar-popup-width', Math.round(width) + 'px');
+      wrapper.style.setProperty('--rz-toolbar-popup-height', Math.round(height) + 'px');
+    };
+
+    var refresh = function () {
+      layout();
+      sync();
+      place();
+    };
+
+    state.reposition = function () {
+      if (!ref.isConnected) {
+        collapse(false);
+        return;
+      }
+      place();
+    };
+
+    var isTextEntry = function (el) {
+      if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+      return el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|file|image|color|range)$/.test(el.type);
+    };
+
+    ref.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+      var vertical = ref.getAttribute('aria-orientation') === 'vertical';
+      var rtl = getComputedStyle(ref).direction === 'rtl';
+      var previousKey = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+      var nextKey = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
+      var key = e.key;
+      var target = e.target;
+      var more = getMore();
+
+      if (key === 'Escape' && isExpanded() && (target === more || target.getAttribute('aria-expanded') !== 'true')) {
+        e.preventDefault();
+        e.stopPropagation();
+        collapse(true);
+        return;
+      }
+
+      if (key === 'ArrowDown' && !vertical && more && target === more) {
+        e.preventDefault();
+        e.stopPropagation();
+        expand();
+        var overflowed = getItems().filter(function (el) {
+          return el.closest('[data-rz-toolbar-overflow]');
+        });
+        if (overflowed.length) {
+          overflowed[0].focus();
+        }
+        return;
+      }
+
+      if (key !== previousKey && key !== nextKey && key !== 'Home' && key !== 'End') return;
+
+      var items = getItems();
+      var index = items.indexOf(target);
+
+      if (index < 0 || (target !== more && target.getAttribute('aria-expanded') === 'true')) return;
+
+      if (isTextEntry(target)) {
+        if (key === 'Home' || key === 'End') return;
+
+        var start = null;
+        var end = null;
+        try {
+          start = target.selectionStart;
+          end = target.selectionEnd;
+        } catch (ex) { }
+
+        if (typeof start !== 'number' || start !== end) return;
+        if (key === previousKey && start !== 0) return;
+        if (key === nextKey && end !== target.value.length) return;
+      }
+
+      var count = items.length;
+      var nextIndex = key === 'Home' ? 0
+        : key === 'End' ? count - 1
+        : key === previousKey ? (index - 1 + count) % count
+        : (index + 1) % count;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (nextIndex !== index) {
+        items[nextIndex].focus();
+      }
+    }, true);
+
+    ref.addEventListener('focusin', function (e) {
+      if (getItems().indexOf(e.target) >= 0) {
+        state.active = e.target;
+      }
+      sync();
+    });
+
+    ref.addEventListener('click', function (e) {
+      var more = getMore();
+      if (!more || !more.contains(e.target)) return;
+      if (isExpanded()) {
+        collapse(false);
+      } else {
+        expand();
+      }
+    });
+
+    ref.addEventListener('focusout', function (e) {
+      var to = e.relatedTarget;
+      if (to && isExpanded() && !ref.contains(to) && !to.closest(popups)) {
+        collapse(false);
+      }
+    });
+
+    state.observer = new MutationObserver(function (records) {
+      var relevant = records.some(function (record) {
+        if (record.attributeName !== 'style') return true;
+        var target = record.target;
+        return target.hasAttribute('data-rz-toolbar-overflow') && isExpanded() && !target.style.getPropertyValue('--rz-toolbar-item-x');
+      });
+      if (relevant) {
+        refresh();
+      }
+    });
+    state.observer.observe(ref, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['tabindex', 'disabled', 'aria-disabled', 'hidden', 'style', 'data-rz-overflow-mode', 'data-rz-priority']
+    });
+
+    if (window.ResizeObserver) {
+      state.resizeObserver = new ResizeObserver(refresh);
+      state.resizeObserver.observe(ref);
+    }
+
+    refresh();
+  },
   destroyGauge: function (ref) {
     if (ref._gaugeRTLObserver) {
       ref._gaugeRTLObserver.disconnect();

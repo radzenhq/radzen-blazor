@@ -2575,4 +2575,7 @@
   <data name="Chart_KeyboardNavigationHint" xml:space="preserve">
     <value>Use las teclas de flecha para moverse entre los puntos de datos y las series.</value>
   </data>
+  <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
+    <value>Más</value>
+  </data>
 </root>
