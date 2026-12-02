@@ -162,6 +162,62 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("More actions", component.Find(".rz-toolbar-more").GetAttribute("aria-label"));
         }
 
+        static int CreateOverflowCount(TestContext ctx)
+        {
+            return ctx.JSInterop.Invocations.Count(i => i.Identifier == "Radzen.createToolbarOverflow");
+        }
+
+        [Fact]
+        public void Toolbar_DoesNotCreateOverflow_ByDefault()
+        {
+            using var ctx = CreateContext();
+
+            ctx.RenderComponent<RadzenToolbar>();
+
+            Assert.Equal(0, CreateOverflowCount(ctx));
+        }
+
+        [Fact]
+        public void Toolbar_CreatesOverflow_InMenuMode()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>(parameters => parameters
+                .Add(p => p.OverflowMode, ToolbarOverflowMode.Menu));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Style, "width: 100px"));
+
+            Assert.Equal(1, CreateCount(ctx));
+            Assert.Equal(1, CreateOverflowCount(ctx));
+        }
+
+        [Fact]
+        public void Toolbar_CreatesOverflow_WhenMenuModeIsTurnedOn()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>();
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.OverflowMode, ToolbarOverflowMode.Menu));
+
+            Assert.Equal(1, CreateCount(ctx));
+            Assert.Equal(1, CreateOverflowCount(ctx));
+        }
+
+        [Fact]
+        public void Toolbar_RecreatesOverflow_WhenVisibleToggled()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>(parameters => parameters
+                .Add(p => p.OverflowMode, ToolbarOverflowMode.Menu));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Visible, false));
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Visible, true));
+
+            Assert.Equal(2, CreateOverflowCount(ctx));
+        }
+
         [Fact]
         public void Toolbar_IgnoresOverflowMenu_WhenVertical()
         {

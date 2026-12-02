@@ -1930,9 +1930,9 @@ window.Radzen = {
       }
     }
   },
+  focusableSelector: 'a[href], button, input:not([type="hidden"]), select, textarea, details > summary, [tabindex]',
   focusNextInTabOrder: function (container, reverse, popupId) {
-    var selector = 'a[href], button, input:not([type="hidden"]), select, textarea, details > summary, [tabindex]';
-    var candidates = Array.from(document.querySelectorAll(selector)).filter(function (el) {
+    var candidates = Array.from(document.querySelectorAll(Radzen.focusableSelector)).filter(function (el) {
       return el === container ||
         (!container.contains(el) && !Radzen.isInPopup(el, popupId) && Radzen.isTabbable(el));
     });
@@ -4927,13 +4927,12 @@ window.Radzen = {
   createToolbar: function (ref) {
     if (!ref || ref._rzToolbar) return;
 
-    var selector = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
     var popups = '.rz-popup, .rz-dropdown-panel, .rz-multiselect-panel, .rz-lookup-panel, .rz-overlaypanel, [role="menu"], [role="listbox"], [role="dialog"]';
-    var state = { active: null };
+    var state = { active: null, popups: popups };
     ref._rzToolbar = state;
 
     var getItems = function (includeOverflowed) {
-      return Array.from(ref.querySelectorAll(selector)).filter(function (el) {
+      return Array.from(ref.querySelectorAll(Radzen.focusableSelector)).filter(function (el) {
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
         if (el.closest('[role="toolbar"]') !== ref && el.closest('.rz-toolbar') !== ref) return false;
         if (el.closest(popups)) return false;
@@ -4948,19 +4947,6 @@ window.Radzen = {
       }).map(function (item) {
         return item.el;
       });
-    };
-
-    var getWrapper = function () {
-      return ref.querySelector(':scope > .rz-toolbar-items');
-    };
-
-    var getMore = function () {
-      return ref.querySelector(':scope > .rz-toolbar-more');
-    };
-
-    var isExpanded = function () {
-      var wrapper = getWrapper();
-      return !!wrapper && wrapper.hasAttribute('data-rz-expanded');
     };
 
     var sync = function () {
@@ -4980,6 +4966,102 @@ window.Radzen = {
       });
     };
 
+    state.getItems = getItems;
+    state.sync = sync;
+
+    var isTextEntry = function (el) {
+      if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+      return el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|file|image|color|range)$/.test(el.type);
+    };
+
+    ref.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+      var vertical = ref.getAttribute('aria-orientation') === 'vertical';
+      var rtl = Radzen.isRTL(ref);
+      var previousKey = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
+      var nextKey = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
+      var key = e.key;
+
+      if (key !== previousKey && key !== nextKey && key !== 'Home' && key !== 'End') return;
+
+      var target = e.target;
+      var items = getItems();
+      var index = items.indexOf(target);
+
+      if (index < 0 || (!target.classList.contains('rz-toolbar-more') && target.getAttribute('aria-expanded') === 'true')) return;
+
+      if (isTextEntry(target)) {
+        if (key === 'Home' || key === 'End') return;
+
+        var start = null;
+        var end = null;
+        try {
+          start = target.selectionStart;
+          end = target.selectionEnd;
+        } catch (ex) { }
+
+        if (typeof start !== 'number' || start !== end) return;
+        if (key === previousKey && start !== 0) return;
+        if (key === nextKey && end !== target.value.length) return;
+      }
+
+      var count = items.length;
+      var nextIndex = key === 'Home' ? 0
+        : key === 'End' ? count - 1
+        : key === previousKey ? (index - 1 + count) % count
+        : (index + 1) % count;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (nextIndex !== index) {
+        items[nextIndex].focus();
+      }
+    }, true);
+
+    ref.addEventListener('focusin', function (e) {
+      if (getItems().indexOf(e.target) >= 0) {
+        state.active = e.target;
+      }
+      sync();
+    });
+
+    state.observer = new MutationObserver(sync);
+    state.observer.observe(ref, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['tabindex', 'disabled', 'aria-disabled', 'hidden']
+    });
+
+    sync();
+  },
+  createToolbarOverflow: function (ref) {
+    var toolbar = ref && ref._rzToolbar;
+    if (!toolbar || toolbar.overflow) return;
+
+    var mark = 'data-rz-toolbar-overflow';
+    var state = {};
+    toolbar.overflow = state;
+
+    var getWrapper = function () {
+      return ref.querySelector(':scope > .rz-toolbar-items');
+    };
+
+    var getMore = function () {
+      return ref.querySelector(':scope > .rz-toolbar-more');
+    };
+
+    var isExpanded = function () {
+      var wrapper = getWrapper();
+      return !!wrapper && wrapper.hasAttribute('data-rz-expanded');
+    };
+
+    var isSeparator = function (child) {
+      return child.matches('.rz-toolbar-separator, [role="separator"]');
+    };
+
     var collapse = function (focus) {
       var wrapper = getWrapper();
       var more = getMore();
@@ -4994,7 +5076,7 @@ window.Radzen = {
           more.focus();
         }
       }
-      sync();
+      toolbar.sync();
     };
 
     var expand = function () {
@@ -5007,12 +5089,12 @@ window.Radzen = {
       }
       document.addEventListener('mousedown', state.outside, true);
       window.addEventListener('scroll', state.reposition, true);
-      sync();
+      toolbar.sync();
       place();
     };
 
     state.outside = function (e) {
-      if (!ref.isConnected || (!ref.contains(e.target) && !e.target.closest(popups))) {
+      if (!ref.isConnected || (!ref.contains(e.target) && !e.target.closest(toolbar.popups))) {
         collapse(false);
       }
     };
@@ -5021,7 +5103,6 @@ window.Radzen = {
       var wrapper = getWrapper();
       if (!wrapper) return;
 
-      var mark = 'data-rz-toolbar-overflow';
       var children = Array.from(wrapper.children);
 
       children.forEach(function (child) {
@@ -5038,9 +5119,6 @@ window.Radzen = {
       };
       var getPriority = function (child) {
         return parseInt(child.getAttribute('data-rz-priority'), 10) || 0;
-      };
-      var isSeparator = function (child) {
-        return child.matches('.rz-toolbar-separator, [role="separator"]');
       };
       var isSpacer = function (child) {
         return child.classList.contains('rz-toolbar-spacer');
@@ -5154,7 +5232,7 @@ window.Radzen = {
       if (!wrapper || !more || !wrapper.hasAttribute('data-rz-expanded')) return;
 
       var items = Array.from(wrapper.children).filter(function (child) {
-        return child.hasAttribute('data-rz-toolbar-overflow') && !child.matches('.rz-toolbar-separator, [role="separator"]');
+        return child.hasAttribute(mark) && !isSeparator(child);
       });
       if (!items.length) return;
 
@@ -5192,7 +5270,7 @@ window.Radzen = {
       }, 0) + gap * (rects.length - 1) + 2 * padding;
 
       var anchor = more.getBoundingClientRect();
-      var rtl = getComputedStyle(ref).direction === 'rtl';
+      var rtl = Radzen.isRTL(ref);
       var left = rtl ? anchor.left : anchor.right - width;
       left = Math.max(edge, Math.min(left, viewportWidth - width - edge));
       var top = anchor.bottom + 4;
@@ -5215,7 +5293,7 @@ window.Radzen = {
 
     var refresh = function () {
       layout();
-      sync();
+      toolbar.sync();
       place();
     };
 
@@ -5227,84 +5305,31 @@ window.Radzen = {
       place();
     };
 
-    var isTextEntry = function (el) {
-      if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
-      return el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|file|image|color|range)$/.test(el.type);
-    };
-
     ref.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
-      var vertical = ref.getAttribute('aria-orientation') === 'vertical';
-      var rtl = getComputedStyle(ref).direction === 'rtl';
-      var previousKey = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
-      var nextKey = vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight';
-      var key = e.key;
       var target = e.target;
       var more = getMore();
 
-      if (key === 'Escape' && isExpanded() && (target === more || target.getAttribute('aria-expanded') !== 'true')) {
+      if (e.key === 'Escape' && isExpanded() && (target === more || target.getAttribute('aria-expanded') !== 'true')) {
         e.preventDefault();
         e.stopPropagation();
         collapse(true);
         return;
       }
 
-      if (key === 'ArrowDown' && !vertical && more && target === more) {
+      if (e.key === 'ArrowDown' && more && target === more) {
         e.preventDefault();
         e.stopPropagation();
         expand();
-        var overflowed = getItems().filter(function (el) {
-          return el.closest('[data-rz-toolbar-overflow]');
+        var overflowed = toolbar.getItems().filter(function (el) {
+          return el.closest('[' + mark + ']');
         });
         if (overflowed.length) {
           overflowed[0].focus();
         }
-        return;
-      }
-
-      if (key !== previousKey && key !== nextKey && key !== 'Home' && key !== 'End') return;
-
-      var items = getItems();
-      var index = items.indexOf(target);
-
-      if (index < 0 || (target !== more && target.getAttribute('aria-expanded') === 'true')) return;
-
-      if (isTextEntry(target)) {
-        if (key === 'Home' || key === 'End') return;
-
-        var start = null;
-        var end = null;
-        try {
-          start = target.selectionStart;
-          end = target.selectionEnd;
-        } catch (ex) { }
-
-        if (typeof start !== 'number' || start !== end) return;
-        if (key === previousKey && start !== 0) return;
-        if (key === nextKey && end !== target.value.length) return;
-      }
-
-      var count = items.length;
-      var nextIndex = key === 'Home' ? 0
-        : key === 'End' ? count - 1
-        : key === previousKey ? (index - 1 + count) % count
-        : (index + 1) % count;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (nextIndex !== index) {
-        items[nextIndex].focus();
       }
     }, true);
-
-    ref.addEventListener('focusin', function (e) {
-      if (getItems().indexOf(e.target) >= 0) {
-        state.active = e.target;
-      }
-      sync();
-    });
 
     ref.addEventListener('click', function (e) {
       var more = getMore();
@@ -5318,7 +5343,7 @@ window.Radzen = {
 
     ref.addEventListener('focusout', function (e) {
       var to = e.relatedTarget;
-      if (to && isExpanded() && !ref.contains(to) && !to.closest(popups)) {
+      if (to && isExpanded() && !ref.contains(to) && !to.closest(toolbar.popups)) {
         collapse(false);
       }
     });
@@ -5327,7 +5352,7 @@ window.Radzen = {
       var relevant = records.some(function (record) {
         if (record.attributeName !== 'style') return true;
         var target = record.target;
-        return target.hasAttribute('data-rz-toolbar-overflow') && isExpanded() && !target.style.getPropertyValue('--rz-toolbar-item-x');
+        return target.hasAttribute(mark) && isExpanded() && !target.style.getPropertyValue('--rz-toolbar-item-x');
       });
       if (relevant) {
         refresh();
@@ -5338,7 +5363,7 @@ window.Radzen = {
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['tabindex', 'disabled', 'aria-disabled', 'hidden', 'style', 'data-rz-overflow-mode', 'data-rz-priority']
+      attributeFilter: ['hidden', 'style', 'data-rz-overflow-mode', 'data-rz-priority']
     });
 
     if (window.ResizeObserver) {

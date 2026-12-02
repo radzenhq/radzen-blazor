@@ -46,6 +46,7 @@ public partial class RadzenToolbar : RadzenComponentWithChildren
     bool HasOverflowMenu => OverflowMode == ToolbarOverflowMode.Menu && Orientation == Orientation.Horizontal;
 
     bool visibleChanged;
+    bool overflowChanged;
 
     /// <inheritdoc />
     public override async Task SetParametersAsync(ParameterView parameters)
@@ -55,7 +56,14 @@ public partial class RadzenToolbar : RadzenComponentWithChildren
             visibleChanged = true;
         }
 
+        var hadOverflowMenu = HasOverflowMenu;
+
         await base.SetParametersAsync(parameters);
+
+        if (hadOverflowMenu != HasOverflowMenu)
+        {
+            overflowChanged = true;
+        }
     }
 
     /// <inheritdoc />
@@ -63,13 +71,22 @@ public partial class RadzenToolbar : RadzenComponentWithChildren
     {
         await base.OnAfterRenderAsync(firstRender);
 
-        if (firstRender || visibleChanged)
-        {
-            visibleChanged = false;
+        var create = firstRender || visibleChanged;
+        var createOverflow = (create || overflowChanged) && HasOverflowMenu;
 
-            if (Visible && JSRuntime != null)
+        visibleChanged = false;
+        overflowChanged = false;
+
+        if (Visible && JSRuntime != null)
+        {
+            if (create)
             {
                 await JSRuntime.InvokeVoidAsync("Radzen.createToolbar", Element);
+            }
+
+            if (createOverflow)
+            {
+                await JSRuntime.InvokeVoidAsync("Radzen.createToolbarOverflow", Element);
             }
         }
     }
