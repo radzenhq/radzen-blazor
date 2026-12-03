@@ -540,7 +540,7 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
 
         if (arrayArguments is null)
         {
-            value = function.Evaluate(functionArguments);
+            value = Invoke(function, functionArguments);
             return;
         }
 
@@ -583,7 +583,19 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
             functionArguments.Set(arrayArguments[i].Name, elements[i]);
         }
 
-        return function.Evaluate(functionArguments);
+        return Invoke(function, functionArguments);
+    }
+
+    private static CellData Invoke(FormulaFunction function, FunctionArguments arguments)
+    {
+        try
+        {
+            return function.Evaluate(arguments);
+        }
+        catch (Exception)
+        {
+            return CellData.FromError(CellError.Value);
+        }
     }
 
     private FunctionArguments? ProcessArguments(FormulaFunction function, List<FormulaSyntaxNode> argumentNodes, out List<(string Name, RangeList Values)>? arrayArguments)

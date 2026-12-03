@@ -403,7 +403,7 @@ class DependencyVisitor(Worksheet sheet) : IFormulaSyntaxNodeVisitor
             return;
         }
 
-        if (address.Row >= targetSheet.RowCount || address.Column >= targetSheet.ColumnCount)
+        if (address.Row < 0 || address.Column < 0 || address.Row >= targetSheet.RowCount || address.Column >= targetSheet.ColumnCount)
         {
             return;
         }
