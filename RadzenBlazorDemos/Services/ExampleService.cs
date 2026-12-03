@@ -2526,6 +2526,22 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "Toolbar with buttons, toggles and inputs", Anchor = "#toolbar" }, new () { Text = "Toolbar Variant", Anchor = "#toolbar-variant" }, new () { Text = "Overflow menu", Anchor = "#overflow" }, new () { Text = "Vertical Toolbar", Anchor = "#vertical" }, new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
+                    Name = "Toolbar",
+                    Title = "Blazor Toolbar Component | Free Radzen Blazor",
+                    Description = "The Blazor Toolbar groups buttons, toggle buttons, dropdowns and other controls in a single tab stop with arrow key navigation between them.",
+                    Path = "toolbar",
+                    Icon = "",
+                    Tags = new [] { "toolbar", "button", "command", "bar", "separator", "overflow", "variant" },
+                    Related = new [] { "button", "toggle-button", "selectbar" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I navigate the Blazor Toolbar with the keyboard?", Answer = "Tab moves focus into and out of the toolbar. The arrow keys move focus between the controls inside it, and Home and End jump to the first and last control." }
+                    }
+                },
+                new Example
+                {
                     Toc = [ new () { Text = "Get and Set the value of CheckBox", Anchor = "#get-set-value" }, new () { Text = "Get and Set the value of CheckBox using Value and Change event", Anchor = "#value-and-change-event" }, new () { Text = "TriState CheckBox", Anchor = "#tristate-checkbox" }, new () { Text = "Disabled CheckBox", Anchor = "#disabled-checkbox" }, new () { Text = "ReadOnly CheckBox", Anchor = "#readonly-checkbox" }, new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
                     Name = "CheckBox",
                     Title = "Blazor CheckBox Component | Free Radzen Blazor",

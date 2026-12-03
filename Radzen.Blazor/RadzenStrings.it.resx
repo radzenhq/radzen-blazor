@@ -2575,4 +2575,7 @@
   <data name="Chart_KeyboardNavigationHint" xml:space="preserve">
     <value>Usa i tasti freccia per spostarti tra i punti dati e le serie.</value>
   </data>
+  <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
+    <value>Altro</value>
+  </data>
 </root>

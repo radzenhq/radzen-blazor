@@ -1,0 +1,79 @@
+@page "/toolbar"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Toolbar
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor Toolbar groups buttons, toggle buttons, dropdowns and other controls in a single tab stop with arrow key navigation between them.
+</RadzenText>
+
+<RadzenText Anchor="toolbar#toolbar" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Toolbar with buttons, toggles and inputs
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Place any components inside <strong>RadzenToolbar</strong> and split them into groups with <code>RadzenToolbarSeparator</code>. <code>RadzenToolbarSpacer</code> pushes the controls after it to the end. Set <code>aria-label</code> to name the toolbar for assistive technologies.
+</RadzenText>
+<RadzenExample ComponentName="Toolbar" Example="ToolbarConfig">
+    <ToolbarConfig />
+</RadzenExample>
+
+<RadzenText Anchor="toolbar#toolbar-variant" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Toolbar Variant
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>Variant</code> property to fit the toolbar to the place it is used in. <code>Variant.Filled</code> is the default and has a background and a shadow, <code>Variant.Flat</code> has only a background,
+    <code>Variant.Outlined</code> has only a border, and <code>Variant.Text</code> shows only the controls, without a visible container. Use <code>Variant.Text</code> inside cards, panels and dialogs.
+</RadzenText>
+<RadzenExample ComponentName="Toolbar" Example="ToolbarVariants">
+    <ToolbarVariants />
+</RadzenExample>
+
+<RadzenText Anchor="toolbar#overflow" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Overflow menu
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    By default the controls wrap to the next row. Set <code>OverflowMode</code> to <code>ToolbarOverflowMode.Menu</code> to hide the controls that do not fit and show them, one per row, in a popup opened from a "more" button.
+    The controls stay the same components in the popup, so toggles and inputs keep working. Change the width to see it adapt.
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Wrap controls in <code>RadzenToolbarItem</code> to decide what moves first. <code>Overflow</code> keeps an item in the toolbar (<code>Never</code>) or in the menu (<code>Always</code>),
+    and items with a lower <code>OverflowOrder</code> move before the others. Controls wrapped in the same item move together. In this example Save never moves, Cut, Copy and Paste move first and Settings is always in the menu.
+</RadzenText>
+<RadzenExample ComponentName="Toolbar" Example="ToolbarOverflow">
+    <ToolbarOverflow />
+</RadzenExample>
+
+<RadzenText Anchor="toolbar#vertical" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Vertical Toolbar
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Orientation</code> to <code>Orientation.Vertical</code> to stack the controls. The Up and Down arrow keys move focus in a vertical toolbar.
+</RadzenText>
+<RadzenExample ComponentName="Toolbar" Example="ToolbarVertical">
+    <ToolbarVertical />
+</RadzenExample>
+
+<RadzenText Anchor="toolbar#keyboard-navigation" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Keyboard Navigation
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    The following keys or key combinations provide a way for users to navigate and interact with Radzen Blazor Toolbar component.
+    Controls that use the arrow keys themselves, such as SelectBar and DropDown, keep the arrows on the other axis - Up and Down in a horizontal toolbar.
+    In a text box the arrow keys move the caret and leave the box only from the start or the end of the text.
+</RadzenText>
+
+<KeyboardNavigationDataGrid Data="@shortcuts" />
+
+@code {
+    public List<KeyboardShortcut> shortcuts = new()
+    {
+        new KeyboardShortcut { Key = "Tab", Action = "Move focus into the Toolbar, to the control that was focused last, or out of it." },
+        new KeyboardShortcut { Key = "RightArrow / LeftArrow", Action = "Move focus to the next or previous control in a horizontal Toolbar." },
+        new KeyboardShortcut { Key = "DownArrow / UpArrow", Action = "Move focus to the next or previous control in a vertical Toolbar." },
+        new KeyboardShortcut { Key = "Home", Action = "Move focus to the first control." },
+        new KeyboardShortcut { Key = "End", Action = "Move focus to the last control." },
+        new KeyboardShortcut { Key = "Enter / Space", Action = "Activate the focused control. On the \"more\" button, show or hide the controls that do not fit." },
+        new KeyboardShortcut { Key = "DownArrow", Action = "On the \"more\" button, show the controls that do not fit and focus the first one." },
+        new KeyboardShortcut { Key = "Escape", Action = "Hide the controls that do not fit and focus the \"more\" button." }
+    };
+}

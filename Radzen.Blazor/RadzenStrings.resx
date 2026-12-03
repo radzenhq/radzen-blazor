@@ -2672,4 +2672,7 @@
   <data name="Chart_KeyboardNavigationHint" xml:space="preserve">
     <value>Use the arrow keys to move between data points and series.</value>
   </data>
+  <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
+    <value>More</value>
+  </data>
 </root>
