@@ -24,6 +24,12 @@ jobs:
     
     - name: Build
       run: dotnet build Radzen.Blazor/Radzen.Blazor.csproj
+    # Packed static web assets keep their fingerprint pattern, so consuming apps compress the fingerprinted routes too.
+    - name: Packed assets keep the fingerprint pattern
+      run: |
+        dotnet pack Radzen.Blazor/Radzen.Blazor.csproj -o "${{ runner.temp }}/pack"
+        unzip -p "${{ runner.temp }}"/pack/Radzen.Blazor.*.nupkg build/Microsoft.AspNetCore.StaticWebAssets.props \
+          | grep -F "<RelativePath>css/material-base#[.{fingerprint}]?.css</RelativePath>"
     - name: Test
       # Includes TrimmingContractTests (TRIMMING_AUDIT.md). These fail until the audit fixes land.
       run: dotnet test Radzen.Blazor.Tests/Radzen.Blazor.Tests.csproj

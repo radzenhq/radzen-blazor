@@ -166,7 +166,7 @@ These instructions assume the application layout which uses rendering modes and 
                 Open the <code>@(args.file)</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:
             </RadzenText>
 <pre class="rz-p-4">
-<code>&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+<code>&lt;script src="@@Assets["_content/Radzen.Blazor/Radzen.Blazor.min.js"]"&gt;&lt;/script&gt;
 </code>
 </pre>
         </text>;

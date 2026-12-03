@@ -60,6 +60,7 @@ namespace Radzen.Blazor
         {
             persistentComponentState = ServiceProvider.GetService<PersistentComponentState>();
 
+            ThemeService.SetAssets(Assets);
             ThemeService.SetCssPath(CssPath);
             theme = ThemeService.Theme ?? GetCurrentTheme();
             wcag = ThemeService.Wcag ?? Wcag;

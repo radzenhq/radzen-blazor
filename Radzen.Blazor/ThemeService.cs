@@ -559,9 +559,23 @@ namespace Radzen
         [UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.AssemblyMetadataPreserved)]
         private static readonly string? Version = typeof(ThemeService).Assembly.GetName().Version?.ToString();
 
-        internal string Href => $"{Path}/{Theme}-base.css?v={Version}";
+        private ResourceAssetCollection? assets;
 
-        internal string WcagHref => $"{Path}/{Theme}-wcag.css?v={Version}";
+        internal string Href => ResolveAsset($"{Path}/{Theme}-base.css");
+
+        internal string WcagHref => ResolveAsset($"{Path}/{Theme}-wcag.css");
+
+        internal void SetAssets(ResourceAssetCollection assets)
+        {
+            this.assets = assets;
+        }
+
+        private string ResolveAsset(string path)
+        {
+            var url = assets?[path];
+
+            return url != null && url != path ? url : $"{path}?v={Version}";
+        }
 
         private string Path => Embedded
             ? $"_content/Radzen.Blazor/css"

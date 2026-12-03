@@ -127,7 +127,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
     <p>Open the <code>App.razor</code> file of your application. Add this code after the last <code>&lt;script&gt;</code>:</p>
 <pre>
 <code>
-&lt;script src="_content/Radzen.Blazor/Radzen.Blazor.min.js?v=@(typeof(Radzen.Colors).Assembly.GetName().Version)"&gt;&lt;/script&gt;
+&lt;script src="@Assets["_content/Radzen.Blazor/Radzen.Blazor.min.js"]"&gt;&lt;/script&gt;
 </code>
 </pre>
   </div>
