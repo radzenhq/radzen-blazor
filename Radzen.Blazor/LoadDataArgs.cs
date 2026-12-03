@@ -76,7 +76,7 @@ public class LoadDataArgs
 
     /// <summary>
     /// Gets a token that is canceled when the data request is no longer needed. <see cref="Radzen.Blazor.RadzenDataGrid{TItem}" /> cancels it
-    /// when it starts the next load (paging, sorting, filtering), when it is disposed, when virtualization no longer needs the requested items
+    /// when it starts the next load (paging, sorting, filtering, scrolling with virtualization), when it is disposed
     /// and when an export is canceled through <see cref="DataGridExportOptions.CancellationToken" />. Components that do not support cancellation pass <see cref="CancellationToken.None" />.
     /// </summary>
     public CancellationToken CancellationToken { get; set; }

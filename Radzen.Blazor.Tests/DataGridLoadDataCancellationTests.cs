@@ -464,6 +464,112 @@ public class DataGridLoadDataCancellationTests
         Assert.False(component.Instance.IsLoading);
     }
 
+    [Fact]
+    public async Task ScrollingBackToCachedItemsCancelsTheLoadInFlight()
+    {
+        using var context = CreateContext();
+        var probe = new LoadProbe();
+        var component = RenderGrid(context, probe, virtualization: true);
+        var provider = component.FindComponent<Virtualize<Row>>().Instance.ItemsProvider;
+        probe.Behavior = args =>
+        {
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
+            return Task.CompletedTask;
+        };
+        await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(0, 2, CancellationToken.None))).WaitAsync(Timeout);
+        var started = NewSignal();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        probe.Behavior = async args =>
+        {
+            started.TrySetResult(args);
+            await gate.Task;
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
+        };
+
+        using var request = new CancellationTokenSource();
+        var away = component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, request.Token)));
+        var awayArgs = await started.Task.WaitAsync(Timeout);
+        request.Cancel();
+
+        var loads = probe.Loads.Count;
+        var back = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(0, 2, CancellationToken.None))).WaitAsync(Timeout);
+        Assert.Equal(loads, probe.Loads.Count);
+        Assert.Equal(new[] { 1, 2 }, back.Items.Select(row => row.Id));
+        Assert.True(awayArgs.CancellationToken.IsCancellationRequested);
+
+        gate.SetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => away.WaitAsync(Timeout));
+
+        probe.Behavior = args =>
+        {
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
+            return Task.CompletedTask;
+        };
+        var reloaded = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(0, 2, CancellationToken.None))).WaitAsync(Timeout);
+        Assert.Equal(loads + 1, probe.Loads.Count);
+        Assert.Equal(new[] { 1, 2 }, reloaded.Items.Select(row => row.Id));
+    }
+
+    [Fact]
+    public async Task ResetLoadDataDuringAVirtualizationLoadIsNotUndoneWhenTheLoadCompletes()
+    {
+        using var context = CreateContext();
+        var probe = new LoadProbe();
+        var component = RenderGrid(context, probe, virtualization: true);
+        var provider = component.FindComponent<Virtualize<Row>>().Instance.ItemsProvider;
+        var started = NewSignal();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        probe.Behavior = async args =>
+        {
+            started.TrySetResult(args);
+            await gate.Task;
+        };
+
+        var pending = component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None)));
+        await started.Task.WaitAsync(Timeout);
+        component.Instance.ResetLoadData();
+        gate.SetResult();
+        await pending.WaitAsync(Timeout);
+
+        var loads = probe.Loads.Count;
+        await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
+        Assert.Equal(loads + 1, probe.Loads.Count);
+    }
+
+    [Fact]
+    public async Task ExportDoesNotLetTheNextVirtualizationRequestJoinTheLoadItCanceled()
+    {
+        using var context = CreateContext();
+        var probe = new LoadProbe();
+        var component = RenderGrid(context, probe, virtualization: true);
+        var provider = component.FindComponent<Virtualize<Row>>().Instance.ItemsProvider;
+        var started = NewSignal();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        probe.Behavior = async args =>
+        {
+            started.TrySetResult(args);
+            await gate.Task;
+        };
+
+        var pending = component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None)));
+        var displayArgs = await started.Task.WaitAsync(Timeout);
+        probe.Behavior = args =>
+        {
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
+            return Task.CompletedTask;
+        };
+        await component.InvokeAsync(() => component.Instance.InvokeLoadData(0, 2, fromExport: true)).WaitAsync(Timeout);
+        Assert.True(displayArgs.CancellationToken.IsCancellationRequested);
+
+        var loads = probe.Loads.Count;
+        var result = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
+        Assert.Equal(loads + 1, probe.Loads.Count);
+        Assert.Equal(new[] { 5, 6 }, result.Items.Select(row => row.Id));
+
+        gate.SetResult();
+        await pending.WaitAsync(Timeout);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -471,6 +577,10 @@ public class DataGridLoadDataCancellationTests
     {
         using var context = CreateContext();
         var host = context.RenderComponent<VirtualizationHost>(parameters => parameters.Add(h => h.ObserveToken, observeToken));
+
+        host.WaitForAssertion(() => Assert.True(host.Instance.Started.Task.IsCompleted), Timeout);
+        host.WaitForAssertion(() => Assert.Empty(host.FindComponents<Virtualize<Row>>()), Timeout);
+        host.Instance.Gate.SetResult();
 
         host.WaitForAssertion(() =>
         {
@@ -489,14 +599,17 @@ public class DataGridLoadDataCancellationTests
         public IEnumerable<Row>? Data { get; private set; }
         public int Loads { get; private set; }
         public bool Canceled { get; private set; }
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int count;
 
         async Task Load(LoadDataArgs args)
         {
             Loads++;
+            Started.TrySetResult();
             try
             {
-                await Task.Delay(100, ObserveToken ? args.CancellationToken : CancellationToken.None);
+                await Gate.Task.WaitAsync(ObserveToken ? args.CancellationToken : CancellationToken.None);
             }
             catch (OperationCanceledException)
             {

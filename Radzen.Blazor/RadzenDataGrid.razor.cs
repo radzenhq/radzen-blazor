@@ -241,10 +241,12 @@ namespace Radzen.Blazor
         {
             lastLoadDataArgs = null;
             pendingLoadDataArgs = null;
+            loadDataResetVersion++;
         }
 
         string? lastLoadDataArgs;
         string? pendingLoadDataArgs;
+        int loadDataResetVersion;
         int lastLoadDataStart;
         int lastLoadDataTop;
         CancellationTokenSource? loadDataCancellation;
@@ -267,20 +269,30 @@ namespace Radzen.Blazor
 
             if (lastLoadDataArgs != loadDataArgs)
             {
-                if (pendingLoadDataArgs != loadDataArgs || lastLoadDataTask.IsCompleted)
+                var resetVersion = loadDataResetVersion;
+                var loadTask = lastLoadDataTask;
+
+                if (pendingLoadDataArgs != loadDataArgs || loadTask.IsCompleted)
                 {
-                    pendingLoadDataArgs = loadDataArgs;
-                    lastLoadDataTask = InvokeLoadData(request.StartIndex, top);
+                    lastLoadDataTask = loadTask = InvokeLoadData(request.StartIndex, top, loadDataArgs: loadDataArgs);
                 }
 
-                if (!await lastLoadDataTask)
+                if (!await loadTask)
                 {
                     lastLoadDataArgs = null;
                     request.CancellationToken.ThrowIfCancellationRequested();
                     return new Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<TItem>(virtualDataItems, Count + itemsToInsert.Count);
                 }
 
-                lastLoadDataArgs = loadDataArgs;
+                if (resetVersion == loadDataResetVersion)
+                {
+                    lastLoadDataArgs = loadDataArgs;
+                }
+            }
+            else if (pendingLoadDataArgs != null)
+            {
+                pendingLoadDataArgs = null;
+                CancelLoadData(Interlocked.Exchange(ref loadDataCancellation, null));
             }
 
             var totalItemsCount = (LoadData.HasDelegate ? Count : view.Count()) + itemsToInsert.Count;
@@ -2858,7 +2870,7 @@ namespace Radzen.Blazor
         IEnumerable<FilterDescriptor> filters = Enumerable.Empty<FilterDescriptor>();
 
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
-        internal async Task<bool> InvokeLoadData(int start, int top, bool fromExport = false, CancellationToken cancellationToken = default)
+        internal async Task<bool> InvokeLoadData(int start, int top, bool fromExport = false, CancellationToken cancellationToken = default, string? loadDataArgs = null)
         {
             if (disposed)
             {
@@ -2907,6 +2919,7 @@ namespace Radzen.Blazor
             {
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 var previous = Interlocked.Exchange(ref loadDataCancellation, cancellation);
+                pendingLoadDataArgs = loadDataArgs;
                 var token = cancellation.Token;
 
                 try
@@ -2945,7 +2958,10 @@ namespace Radzen.Blazor
                 }
                 finally
                 {
-                    Interlocked.CompareExchange(ref loadDataCancellation, null, cancellation);
+                    if (Interlocked.CompareExchange(ref loadDataCancellation, null, cancellation) == cancellation)
+                    {
+                        pendingLoadDataArgs = null;
+                    }
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
