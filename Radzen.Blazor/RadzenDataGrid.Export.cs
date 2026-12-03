@@ -172,7 +172,7 @@ namespace Radzen.Blazor
                 throw new InvalidOperationException("A DataGrid export is already in progress.");
             }
 
-            var wasLoading = IsLoading;
+            var wasLoading = IsLoading && loadDataCancellation == null;
             var restoreStart = lastLoadDataArgs != null ? lastLoadDataStart : skip;
             var restoreTop = lastLoadDataArgs != null && lastLoadDataTop > 0 ? lastLoadDataTop : PageSize;
             IsLoading = true;
@@ -185,7 +185,11 @@ namespace Radzen.Blazor
                 while (true)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    await InvokeLoadData(loaded, options.ChunkSize, true);
+                    if (!await InvokeLoadData(loaded, options.ChunkSize, true, cancellationToken))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        throw new OperationCanceledException();
+                    }
                     IsLoading = true;
                     var chunk = View.ToList();
                     if (chunk.Count == 0 || loaded > 0 && Equals(chunk[0], previousFirst))
@@ -211,18 +215,21 @@ namespace Radzen.Blazor
             {
                 try
                 {
-                    await InvokeLoadData(restoreStart, restoreTop, true);
+                    await InvokeLoadData(restoreStart, restoreTop, true, CancellationToken.None);
                 }
                 finally
                 {
                     exporting = false;
                     IsLoading = wasLoading;
-                    OnDataChanged();
-                    if (virtualize != null)
+                    if (!disposed)
                     {
-                        await virtualize.RefreshDataAsync();
+                        OnDataChanged();
+                        if (virtualize != null)
+                        {
+                            await virtualize.RefreshDataAsync();
+                        }
+                        await InvokeAsync(StateHasChanged);
                     }
-                    await InvokeAsync(StateHasChanged);
                 }
             }
         }

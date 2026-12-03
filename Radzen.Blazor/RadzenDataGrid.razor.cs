@@ -13,6 +13,7 @@ using System.Globalization;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Radzen.Blazor
@@ -218,6 +219,7 @@ namespace Radzen.Blazor
         /// <returns>A task representing the asynchronous refresh operation.</returns>
         public async Task RefreshDataAsync()
         {
+            reloadVersion++;
             ResetLoadData();
 
             if (Virtualize != null)
@@ -238,12 +240,18 @@ namespace Radzen.Blazor
         public void ResetLoadData()
         {
             lastLoadDataArgs = null;
+            pendingLoadDataArgs = null;
+            loadDataResetVersion++;
         }
 
         string? lastLoadDataArgs;
+        string? pendingLoadDataArgs;
+        int loadDataResetVersion;
         int lastLoadDataStart;
         int lastLoadDataTop;
-        Task lastLoadDataTask = Task.CompletedTask;
+        CancellationTokenSource? loadDataCancellation;
+        Task<bool> lastLoadDataTask = Task.FromResult(true);
+        int reloadVersion;
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
         private async ValueTask<Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<TItem>> LoadItems(Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderRequest request)
         {
@@ -261,9 +269,30 @@ namespace Radzen.Blazor
 
             if (lastLoadDataArgs != loadDataArgs)
             {
-                await (lastLoadDataTask = InvokeLoadData(request.StartIndex, top));
+                var resetVersion = loadDataResetVersion;
+                var loadTask = lastLoadDataTask;
 
-                lastLoadDataArgs = loadDataArgs;
+                if (pendingLoadDataArgs != loadDataArgs || loadTask.IsCompleted)
+                {
+                    lastLoadDataTask = loadTask = InvokeLoadData(request.StartIndex, top, loadDataArgs: loadDataArgs);
+                }
+
+                if (!await loadTask)
+                {
+                    lastLoadDataArgs = null;
+                    request.CancellationToken.ThrowIfCancellationRequested();
+                    return new Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<TItem>(virtualDataItems, Count + itemsToInsert.Count);
+                }
+
+                if (resetVersion == loadDataResetVersion)
+                {
+                    lastLoadDataArgs = loadDataArgs;
+                }
+            }
+            else if (pendingLoadDataArgs != null)
+            {
+                pendingLoadDataArgs = null;
+                CancelLoadData(Interlocked.Exchange(ref loadDataCancellation, null));
             }
 
             var totalItemsCount = (LoadData.HasDelegate ? Count : view.Count()) + itemsToInsert.Count;
@@ -2759,6 +2788,12 @@ namespace Radzen.Blazor
 
         internal async Task ReloadInternal()
         {
+            if (disposed)
+            {
+                return;
+            }
+
+            var version = ++reloadVersion;
             _groupedPagedView = null;
             _view = null;
 
@@ -2787,9 +2822,9 @@ namespace Radzen.Blazor
                 }
             }
 
-            if (!IsVirtualizationAllowed())
+            if (!IsVirtualizationAllowed() && !await InvokeLoadData(skip, PageSize))
             {
-                await InvokeLoadData(skip, PageSize);
+                return;
             }
 
             CalculatePager();
@@ -2814,6 +2849,11 @@ namespace Radzen.Blazor
                 }
             }
 
+            if (disposed || exporting || (AllowVirtualization && (version != reloadVersion || !lastLoadDataTask.IsCompletedSuccessfully || !lastLoadDataTask.Result)))
+            {
+                return;
+            }
+
             if (LoadData.HasDelegate && View.Count() == 0 && Count > 0)
             {
                 if (CurrentPage > 1)
@@ -2830,11 +2870,16 @@ namespace Radzen.Blazor
         IEnumerable<FilterDescriptor> filters = Enumerable.Empty<FilterDescriptor>();
 
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
-        internal async Task InvokeLoadData(int start, int top, bool fromExport = false)
+        internal async Task<bool> InvokeLoadData(int start, int top, bool fromExport = false, CancellationToken cancellationToken = default, string? loadDataArgs = null)
         {
+            if (disposed)
+            {
+                return false;
+            }
+
             if (exporting && !fromExport)
             {
-                return;
+                return false;
             }
 
             if (!exporting)
@@ -2872,15 +2917,69 @@ namespace Radzen.Blazor
             Query.Sorts = sorts;
             if (LoadData.HasDelegate)
             {
-                await LoadData.InvokeAsync(new Radzen.LoadDataArgs()
+                using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                var previous = Interlocked.Exchange(ref loadDataCancellation, cancellation);
+                pendingLoadDataArgs = loadDataArgs;
+                var token = cancellation.Token;
+
+                try
                 {
-                    Skip = start,
-                    Top = top,
-                    OrderBy = orderBy,
-                    GetFilter = () => IsOData() ? allColumns.ToList().ToODataFilterString<TItem>() : allColumns.ToList().ToFilterString<TItem>(),
-                    Filters = filters,
-                    Sorts = sorts
-                });
+                    CancelLoadData(previous);
+
+                    if (disposed)
+                    {
+                        return false;
+                    }
+
+                    await LoadData.InvokeAsync(new Radzen.LoadDataArgs()
+                    {
+                        Skip = start,
+                        Top = top,
+                        OrderBy = orderBy,
+                        GetFilter = () => IsOData() ? allColumns.ToList().ToODataFilterString<TItem>() : allColumns.ToList().ToFilterString<TItem>(),
+                        Filters = filters,
+                        Sorts = sorts,
+                        CancellationToken = token
+                    });
+                }
+                catch (OperationCanceledException ex) when (token.IsCancellationRequested)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        if (ex.CancellationToken == cancellationToken)
+                        {
+                            throw;
+                        }
+
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
+                    return false;
+                }
+                finally
+                {
+                    if (Interlocked.CompareExchange(ref loadDataCancellation, null, cancellation) == cancellation)
+                    {
+                        pendingLoadDataArgs = null;
+                    }
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                return !token.IsCancellationRequested && !disposed;
+            }
+
+            return !disposed;
+        }
+
+        static void CancelLoadData(CancellationTokenSource? cancellation)
+        {
+            try
+            {
+                cancellation?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
             }
         }
 
@@ -4576,6 +4675,8 @@ namespace Radzen.Blazor
             }
 
             GC.SuppressFinalize(this);
+
+            CancelLoadData(Interlocked.Exchange(ref loadDataCancellation, null));
         }
 
         internal int deepestChildColumnLevel;

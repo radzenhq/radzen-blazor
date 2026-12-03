@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace Radzen;
 
@@ -72,5 +73,12 @@ public class LoadDataArgs
     /// </summary>
     /// <value>The sorts.</value>
     public IEnumerable<SortDescriptor>? Sorts { get; set; }
+
+    /// <summary>
+    /// Gets a token that is canceled when the data request is no longer needed. <see cref="Radzen.Blazor.RadzenDataGrid{TItem}" /> cancels it
+    /// when it starts the next load (paging, sorting, filtering, scrolling with virtualization), when it is disposed
+    /// and when an export is canceled through <see cref="DataGridExportOptions.CancellationToken" />. Components that do not support cancellation pass <see cref="CancellationToken.None" />.
+    /// </summary>
+    public CancellationToken CancellationToken { get; set; }
 }
 
