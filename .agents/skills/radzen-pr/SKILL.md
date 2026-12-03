@@ -2,8 +2,7 @@
 name: radzen-pr
 description: >-
   Prepares a Radzen.Blazor pull request from a fork: records a branded before/after video of the change (released
-  package vs. the branch, dark and light theme, cursor, captions, zooms), writes the body and opens the PR with the
-  video as an inline player. Use when asked to create a PR for Radzen.Blazor, or to record a demo or repro video of a
+  package vs. the branch, dark and light theme, cursor, captions, zooms), writes the body and opens the PR. Use when asked to create a PR for Radzen.Blazor, or to record a demo or repro video of a
   Radzen component.
 ---
 
@@ -18,8 +17,8 @@ pure performance) gets no video; use benchmark numbers for performance.
 
 ## Prerequisites
 
-Node 22+, ffmpeg with libx264, .NET SDK 11 (Radzen.Blazor compiles its themes only for net11.0). For the PR, `gh` whose
-`gh pr create --help` lists `--attach` (step 7 has a fallback). If another one is missing, say so rather than working around it.
+Node 22+, ffmpeg with libx264, .NET SDK 11 (Radzen.Blazor compiles its themes only for net11.0). For the PR, `gh`.
+If one is missing, say so rather than working around it.
 
 ## 1. Workspace, outside the repository
 
@@ -94,26 +93,32 @@ Show the videos to the user before publishing.
 ## 6. Body
 
 Write `$W/pr-body.md` from `references/pr-body.md`, the video first, so reviewers see the change before reading.
-Each video reference is alone in its paragraph: `gh` replaces it with the uploaded URL, which GitHub shows as a player.
+Each video reference is alone in its paragraph, so that the uploaded URL shows as a player.
 
 ## 7. Open it
 
-Attachments are public and can't be deleted. Show the user the title, body and videos, and get their approval before
-pushing and opening, unless they already said to go ahead.
+Show the user the title, body and videos, and get their approval before pushing, opening or uploading, unless they
+already said to go ahead. Attachments are public and can't be deleted.
 
 ```bash
 git push -u origin <branch>
-cd "$W" && gh pr create -R radzenhq/radzen-blazor --base master --head <fork owner>:<branch> --title "<Component>: <what changes>" \
-  --body-file pr-body.md --attach ./out/<name>-standard-dark.mp4 --attach ./out/<name>-standard.mp4
+cd "$W" && gh pr create -R radzenhq/radzen-blazor --base master --head <fork owner>:<branch> --title "<Component>: <what changes>"   --body-file pr-body.md
 ```
 
-For an existing PR, read its body first, keep the rest of it, and use
-`gh pr edit <number> -R radzenhq/radzen-blazor --body-file pr-body.md --attach …`. Afterwards check with
-`gh pr view <number> -R radzenhq/radzen-blazor --json body` that each video is a bare `https://github.com/user-attachments/assets/…`
-line. If an attachment failed, the PR still exists: retry with `gh pr edit`, don't create another.
+The videos, in this order of preference:
 
-If `--attach` isn't available, make a GIF (`node tools/video.mjs gif out/<name>.mp4`) and ask the user before
-uploading both to a fork release (`repro-videos-<date>`), embedded as a GIF with an MP4 link.
+1. **With write access** to radzenhq/radzen-blazor: add `--attach ./out/<file>.mp4` per video. `gh` uploads them and
+   replaces the references in the body. From a fork it fails with "attaching files requires write access to the
+   repository", and creates nothing.
+2. **From a fork, as players**: open the PR with the video lines left out of the body, and give the user the absolute
+   paths. They edit the description on GitHub and drop the files at the top.
+3. **From a fork, as GIFs**: make them with `node tools/video.mjs gif out/<file>.mp4`. After the user agrees, upload
+   GIF and MP4 to a prerelease of their fork (`gh release create repro-videos-<date> --prerelease -R <fork> …`), and
+   put the GIF with an MP4 link in the body.
+
+Never leave a local path such as `./out/…` in a published body. For an existing PR, read its body first, keep the
+rest of it, and use `gh pr edit <number> -R radzenhq/radzen-blazor --body-file pr-body.md`. Afterwards check it with
+`gh pr view <number> -R radzenhq/radzen-blazor --json body`.
 
 ## 8. Clean up
 
