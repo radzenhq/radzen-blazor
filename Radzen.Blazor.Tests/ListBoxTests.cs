@@ -548,5 +548,32 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("First", options[0].GetAttribute("aria-label"));
             Assert.Equal("Second", options[1].GetAttribute("aria-label"));
         }
+
+        [Fact]
+        public void ListBox_Multiple_LoadData_SelectAll_KeepsSelectedItemsNotInData()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var component = ctx.RenderComponent<RadzenListBox<IEnumerable<int>>>(parameters => parameters
+                .Add(p => p.Data, new List<Item> { new Item { Id = 1, Name = "First" } })
+                .Add(p => p.TextProperty, nameof(Item.Name))
+                .Add(p => p.ValueProperty, nameof(Item.Id))
+                .Add(p => p.Multiple, true)
+                .Add(p => p.AllowSelectAll, true)
+                .Add(p => p.LoadData, (LoadDataArgs args) => { })
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, (IEnumerable<int> values) => value = values.ToList()));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Data, new List<Item> { new Item { Id = 2, Name = "Second" } }));
+
+            component.Find(".rz-listbox-header [role=checkbox]").Click();
+            Assert.Equal(new[] { 1, 2 }, value.OrderBy(v => v));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, value));
+            component.Find(".rz-listbox-header [role=checkbox]").Click();
+            Assert.Equal(new[] { 1 }, value);
+        }
     }
 }

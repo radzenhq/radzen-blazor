@@ -878,5 +878,31 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal(1, value);
         }
+
+        [Fact]
+        public void DropDownDataGrid_Multiple_LoadData_CtrlA_KeepsSelectedItemsNotInData()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var component = ctx.RenderComponent<RadzenDropDownDataGrid<IEnumerable<int>>>(parameters => parameters
+                .Add(p => p.Multiple, true)
+                .Add(p => p.Data, new List<Customer> { new Customer { Id = 1, CompanyName = "Acme Corp" } })
+                .Add(p => p.TextProperty, "CompanyName")
+                .Add(p => p.ValueProperty, "Id")
+                .Add(p => p.LoadData, (LoadDataArgs args) => { })
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, (IEnumerable<int> values) => value = values.ToList()));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Data, new List<Customer> { new Customer { Id = 2, CompanyName = "Tech Inc" }, new Customer { Id = 3, CompanyName = "Data Ltd" } }));
+
+            component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
+            Assert.Equal(new[] { 1, 2, 3 }, value.OrderBy(v => v));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, value));
+            component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
+            Assert.Equal(new[] { 1 }, value);
+        }
     }
 }
