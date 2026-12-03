@@ -142,17 +142,19 @@ public class DataGridLoadDataCancellationTests
     }
 
     [Fact]
-    public async Task CanceledVirtualizationRequestCancelsTheLoadDataTokenAndIsNotCached()
+    public async Task CanceledVirtualizationRequestDoesNotCancelTheLoadDataTokenAndIsCached()
     {
         using var context = CreateContext();
         var probe = new LoadProbe();
         var component = RenderGrid(context, probe, virtualization: true);
         var provider = component.FindComponent<Virtualize<Row>>().Instance.ItemsProvider;
         var started = NewSignal();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         probe.Behavior = async args =>
         {
             started.TrySetResult(args);
-            await Task.Delay(System.Threading.Timeout.Infinite, args.CancellationToken);
+            await gate.Task.WaitAsync(args.CancellationToken);
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
         };
 
         using var request = new CancellationTokenSource();
@@ -160,15 +162,16 @@ public class DataGridLoadDataCancellationTests
         var args = await started.Task.WaitAsync(Timeout);
         request.Cancel();
 
-        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(Timeout));
-        Assert.Equal(request.Token, exception.CancellationToken);
-        Assert.True(args.CancellationToken.IsCancellationRequested);
+        Assert.False(args.CancellationToken.IsCancellationRequested);
+        gate.SetResult();
+        var result = await pending.WaitAsync(Timeout);
+        Assert.Equal(new[] { 5, 6 }, result.Items.Select(row => row.Id));
 
-        probe.Behavior = _ => Task.CompletedTask;
         var loads = probe.Loads.Count;
-        await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
+        var cached = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
 
-        Assert.Equal(loads + 1, probe.Loads.Count);
+        Assert.Equal(loads, probe.Loads.Count);
+        Assert.Equal(new[] { 5, 6 }, cached.Items.Select(row => row.Id));
     }
 
     [Fact]
@@ -459,6 +462,67 @@ public class DataGridLoadDataCancellationTests
         Assert.True(displayArgs.CancellationToken.IsCancellationRequested);
         Assert.Equal(Source.Length + 1, workbook.Sheets[0].RowCount);
         Assert.False(component.Instance.IsLoading);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VirtualizationWithoutInitialDataLoadsOnceWhenTheParentRerendersDuringTheLoad(bool observeToken)
+    {
+        using var context = CreateContext();
+        var host = context.RenderComponent<VirtualizationHost>(parameters => parameters.Add(h => h.ObserveToken, observeToken));
+
+        host.WaitForAssertion(() =>
+        {
+            Assert.NotNull(host.Instance.Data);
+            Assert.Contains(host.FindAll("tbody td"), cell => cell.TextContent.Trim() == "1");
+        }, Timeout);
+
+        Assert.Equal(1, host.Instance.Loads);
+        Assert.False(host.Instance.Canceled);
+    }
+
+    private sealed class VirtualizationHost : ComponentBase
+    {
+        [Parameter] public bool ObserveToken { get; set; }
+
+        public IEnumerable<Row>? Data { get; private set; }
+        public int Loads { get; private set; }
+        public bool Canceled { get; private set; }
+        int count;
+
+        async Task Load(LoadDataArgs args)
+        {
+            Loads++;
+            try
+            {
+                await Task.Delay(100, ObserveToken ? args.CancellationToken : CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+                Canceled = true;
+                throw;
+            }
+
+            Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? Source.Length).ToArray();
+            count = Source.Length;
+        }
+
+        protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<RadzenDataGrid<Row>>(0);
+            builder.AddAttribute(1, nameof(RadzenDataGrid<Row>.Data), Data);
+            builder.AddAttribute(2, nameof(RadzenDataGrid<Row>.Count), count);
+            builder.AddAttribute(3, nameof(RadzenDataGrid<Row>.AllowVirtualization), true);
+            builder.AddAttribute(4, nameof(RadzenDataGrid<Row>.LoadData), EventCallback.Factory.Create<LoadDataArgs>(this, Load));
+            builder.AddAttribute(5, nameof(RadzenDataGrid<Row>.Columns), (RenderFragment)(columns =>
+            {
+                columns.OpenComponent<RadzenDataGridColumn<Row>>(0);
+                columns.AddAttribute(1, "Property", nameof(Row.Id));
+                columns.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
     }
 
     private sealed class LoadProbe

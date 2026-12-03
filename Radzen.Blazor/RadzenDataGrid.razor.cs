@@ -240,9 +240,11 @@ namespace Radzen.Blazor
         public void ResetLoadData()
         {
             lastLoadDataArgs = null;
+            pendingLoadDataArgs = null;
         }
 
         string? lastLoadDataArgs;
+        string? pendingLoadDataArgs;
         int lastLoadDataStart;
         int lastLoadDataTop;
         CancellationTokenSource? loadDataCancellation;
@@ -265,21 +267,13 @@ namespace Radzen.Blazor
 
             if (lastLoadDataArgs != loadDataArgs)
             {
-                var loadTask = InvokeLoadData(request.StartIndex, top, cancellationToken: request.CancellationToken);
-                lastLoadDataTask = loadTask;
-
-                bool loaded;
-                try
+                if (pendingLoadDataArgs != loadDataArgs || lastLoadDataTask.IsCompleted)
                 {
-                    loaded = await loadTask;
-                }
-                catch (OperationCanceledException)
-                {
-                    lastLoadDataArgs = null;
-                    throw;
+                    pendingLoadDataArgs = loadDataArgs;
+                    lastLoadDataTask = InvokeLoadData(request.StartIndex, top);
                 }
 
-                if (!loaded)
+                if (!await lastLoadDataTask)
                 {
                     lastLoadDataArgs = null;
                     request.CancellationToken.ThrowIfCancellationRequested();
