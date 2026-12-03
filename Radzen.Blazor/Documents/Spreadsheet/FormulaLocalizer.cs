@@ -173,21 +173,9 @@ internal static class FormulaLocalizer
     // Depth-counted: Table[[Col1],[Col2]] must skip to the outer close bracket.
     private static int SkipBrackets(string formula, int start)
     {
-        var depth = 0;
+        var end = StructuredReference.FindClosingBracket(formula, start);
 
-        for (var i = start; i < formula.Length; i++)
-        {
-            if (formula[i] == '[')
-            {
-                depth++;
-            }
-            else if (formula[i] == ']' && --depth == 0)
-            {
-                return i + 1;
-            }
-        }
-
-        return formula.Length;
+        return end < 0 ? formula.Length : end + 1;
     }
 
     // Decimal context: digit on the right, and a pure numeric run or formula boundary on the left.

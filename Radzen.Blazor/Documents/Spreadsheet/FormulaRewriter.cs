@@ -57,6 +57,11 @@ internal class FormulaRewriter : FormulaSyntaxNodeVisitorBase
         builder.Append(token.Value);
     }
 
+    public override void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
+    {
+        builder.Append(structuredReferenceSyntaxNode.Token.Value);
+    }
+
     public override void VisitName(NameSyntaxNode nameSyntaxNode)
     {
         builder.Append(nameSyntaxNode.Name);

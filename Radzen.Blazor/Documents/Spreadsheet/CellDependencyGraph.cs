@@ -15,6 +15,10 @@ internal class CellDependencyGraph
 
     public IReadOnlyCollection<Cell> VolatileCells => volatileCells;
 
+    private readonly HashSet<Cell> tableDependentCells = [];
+
+    public IReadOnlyCollection<Cell> TableDependentCells => tableDependentCells;
+
     public bool HasDependents(Cell cell)
     {
         if (dependents.TryGetValue(cell, out var cells) && cells.Count > 0)
@@ -144,6 +148,7 @@ internal class CellDependencyGraph
     public void Remove(Cell cell)
     {
         volatileCells.Remove(cell);
+        tableDependentCells.Remove(cell);
 
         if (rangeDependencies.Remove(cell, out var oldRanges))
         {
@@ -183,12 +188,17 @@ internal class CellDependencyGraph
         }
 
         var tree = cell.FormulaSyntaxTree ?? FormulaParser.Parse(cell.Formula);
-        var visitor = new DependencyVisitor(cell.Worksheet);
+        var visitor = new DependencyVisitor(cell);
         tree.Root.Accept(visitor);
 
         if (visitor.IsVolatile)
         {
             volatileCells.Add(cell);
+        }
+
+        if (visitor.UsesTables)
+        {
+            tableDependentCells.Add(cell);
         }
 
         var newDependencies = visitor.Dependencies;
@@ -329,9 +339,9 @@ internal sealed class RangeIndex
     private static (int First, int Last) Blocks(RangeArea area) => (area.StartRow / BlockSize, area.EndRow / BlockSize);
 }
 
-class DependencyVisitor(Worksheet sheet) : IFormulaSyntaxNodeVisitor
+class DependencyVisitor(Cell formulaCell) : IFormulaSyntaxNodeVisitor
 {
-    private readonly Worksheet sheet = sheet;
+    private readonly Worksheet sheet = formulaCell.Worksheet;
 
     public HashSet<Cell> Dependencies { get; } = [];
 
@@ -339,13 +349,28 @@ class DependencyVisitor(Worksheet sheet) : IFormulaSyntaxNodeVisitor
 
     public bool IsVolatile { get; private set; }
 
+    public bool UsesTables { get; private set; }
+
+    public void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
+    {
+        UsesTables = true;
+        structuredReferenceSyntaxNode.Reference.Resolve(formulaCell).Accept(this);
+    }
+
     private readonly HashSet<string> nameStack = new(StringComparer.OrdinalIgnoreCase);
 
     public void VisitName(NameSyntaxNode nameSyntaxNode)
     {
         var tree = sheet.Workbook.ResolveDefinedName(nameSyntaxNode.Name, sheet);
 
-        if (tree is null || tree.Errors.Count > 0 || !nameStack.Add(nameSyntaxNode.Name))
+        if (tree is null)
+        {
+            UsesTables = true;
+            StructuredReference.ForTable(nameSyntaxNode.Name).Resolve(formulaCell).Accept(this);
+            return;
+        }
+
+        if (tree.Errors.Count > 0 || !nameStack.Add(nameSyntaxNode.Name))
         {
             return;
         }

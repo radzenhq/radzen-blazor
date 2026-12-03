@@ -502,6 +502,12 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
     {
         var tree = sheet.Workbook.ResolveDefinedName(nameSyntaxNode.Name, sheet);
 
+        if (tree is null && sheet.Workbook.FindTable(nameSyntaxNode.Name, sheet) is not null)
+        {
+            StructuredReference.ForTable(nameSyntaxNode.Name).Resolve(formulaCell).Accept(this);
+            return;
+        }
+
         if (tree is null || tree.Errors.Count > 0)
         {
             value = CellData.FromError(CellError.Name);
@@ -516,6 +522,11 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
 
         tree.Root.Accept(this);
         nameStack.Remove(nameSyntaxNode.Name);
+    }
+
+    public void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
+    {
+        structuredReferenceSyntaxNode.Reference.Resolve(formulaCell).Accept(this);
     }
 
     public CellData Evaluate(FormulaSyntaxNode node)
@@ -747,9 +758,11 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
                     
                     if (paramDef.Type == ParameterType.Collection)
                     {
-                        if (argumentNodes[argumentIndex] is CellSyntaxNode cellNode)
+                        if (AsCellNode(argumentNodes[argumentIndex]) is { } cellNode)
                         {
-                            argument = new RangeList(1, 1, cellNode.Token.Address.Row, cellNode.Token.Address.Column, sheet) { argument[0] };
+                            var address = cellNode.Token.Address;
+                            var cellSheet = address.Worksheet is { } sheetName && sheet.Workbook.GetSheet(sheetName) is { } target ? target : sheet;
+                            argument = new RangeList(1, 1, address.Row, address.Column, cellSheet) { argument[0] };
                         }
                         functionArguments.Set(paramDef.Name, argument);
                     }
@@ -781,6 +794,13 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
 
         return functionArguments;
     }
+
+    private CellSyntaxNode? AsCellNode(FormulaSyntaxNode node) => node switch
+    {
+        CellSyntaxNode cell => cell,
+        StructuredReferenceSyntaxNode reference => reference.Reference.Resolve(formulaCell) as CellSyntaxNode,
+        _ => null
+    };
 
     private RangeReference? EvaluateReference(FormulaSyntaxNode argumentNode)
     {

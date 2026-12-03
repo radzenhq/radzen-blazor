@@ -93,7 +93,13 @@ public class Table
                 throw new ArgumentException("Table name cannot be empty.", nameof(value));
             }
 
+            if (Worksheet.Workbook.FindTable(value, Worksheet) is { } existing && existing != this)
+            {
+                throw new ArgumentException($"A table named '{value}' already exists in the workbook.", nameof(value));
+            }
+
             name = value;
+            Worksheet.OnTablesChanged();
         }
     }
 
@@ -101,7 +107,11 @@ public class Table
     public string DisplayName
     {
         get => displayName ?? name;
-        set => displayName = value;
+        set
+        {
+            displayName = value;
+            Worksheet.OnTablesChanged();
+        }
     }
 
     /// <summary>
@@ -124,21 +134,29 @@ public class Table
                 return;
             }
 
-            if (value)
+            Worksheet.Batch(() =>
             {
-                ExpandToIncludeHeaderRow();
-            }
-            else
-            {
-                ShrinkToExcludeHeaderRow();
-            }
-            showHeaderRow = value;
-            Worksheet.OnChromeChanged();
+                if (value)
+                {
+                    ExpandToIncludeHeaderRow();
+                }
+                else
+                {
+                    ShrinkToExcludeHeaderRow();
+                }
+                showHeaderRow = value;
+                Worksheet.OnTablesChanged();
+            });
         }
     }
 
     private void ShrinkToExcludeHeaderRow()
     {
+        foreach (var column in columns)
+        {
+            column.KeepHeaderName();
+        }
+
         var topRow = range.Start.Row;
         for (var c = range.Start.Column; c <= range.End.Column; c++)
         {
@@ -182,6 +200,11 @@ public class Table
         {
             var sheetCol = range.Start.Column + i;
             Worksheet.Cells[headerRow, sheetCol].SetValueInvariant(columns[i].Name);
+
+            if (Worksheet.Cells[headerRow, sheetCol].Value is string header && header == columns[i].Name)
+            {
+                columns[i].UseHeaderName();
+            }
         }
 
         showFilterButton = true;
@@ -219,7 +242,7 @@ public class Table
                 showTotals = false;
             }
 
-            Worksheet.OnChromeChanged();
+            Worksheet.OnTablesChanged();
         }
     }
 
@@ -305,6 +328,19 @@ public class Table
     /// <summary>The columns of the table, in left-to-right order.</summary>
     public IReadOnlyList<TableColumn> Columns => columns;
 
+    internal int IndexOfColumn(string name)
+    {
+        for (var i = 0; i < columns.Count; i++)
+        {
+            if (string.Equals(columns[i].Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>The range of the header row, or null if <see cref="ShowHeaderRow"/> is false.</summary>
     public RangeRef? HeaderRowRange =>
         showHeaderRow
@@ -374,7 +410,7 @@ public class Table
 
         range = newRange;
         Filter = new AutoFilter(Worksheet, range);
-        Worksheet.OnChromeChanged();
+        Worksheet.OnTablesChanged();
     }
 
     /// <summary>
@@ -517,6 +553,7 @@ public class Table
         columns.AddRange(state.Columns);
         Reindex();
         Filter.Range = range;
+        Worksheet.OnTablesChanged();
     }
 
     private void Reindex()
@@ -646,8 +683,16 @@ public class TableColumn
             }
             return $"Column{index + 1}";
         }
-        set => customName = value;
+        set
+        {
+            customName = value;
+            table.Worksheet.OnTablesChanged();
+        }
     }
+
+    internal void KeepHeaderName() => customName ??= Name;
+
+    internal void UseHeaderName() => customName = null;
 
     /// <summary>Aggregation displayed in this column's totals-row cell.</summary>
     public TotalsCalculation TotalsCalculation
