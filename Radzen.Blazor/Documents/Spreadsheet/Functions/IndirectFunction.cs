@@ -25,7 +25,7 @@ partial class IndirectFunction : ReferenceFunction
         var a1 = arguments.GetSingle("a1");
         var isA1 = true;
 
-        if (a1 is not null && !a1.IsEmpty)
+        if (a1 is not null)
         {
             if (a1.Type == CellDataType.Boolean)
             {

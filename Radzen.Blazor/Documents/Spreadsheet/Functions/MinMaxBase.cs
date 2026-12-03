@@ -9,7 +9,7 @@ abstract class MinMaxBase : FormulaFunction
 
     public override FunctionParameter[] Parameters =>
     [
-        new ("number", ParameterType.Sequence, isRequired: true)
+        new ("number", ParameterType.Sequence, isRequired: true) { EmptyArgument = EmptyArgument.Zero }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)
@@ -28,6 +28,11 @@ abstract class MinMaxBase : FormulaFunction
             if (value.IsError)
             {
                 return value;
+            }
+
+            if (value.IsEmpty)
+            {
+                continue;
             }
 
             if (value.TryCoerceToNumber(out var num, allowBooleans: false, nonNumericTextAsZero: false))

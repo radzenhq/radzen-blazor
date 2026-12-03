@@ -12,7 +12,7 @@ class WeeknumFunction : FormulaFunction
     public override FunctionParameter[] Parameters =>
     [
         new("serial_number", ParameterType.Single, isRequired: true),
-        new("return_type", ParameterType.Single, isRequired: false)
+        new("return_type", ParameterType.Single, isRequired: false) { EmptyArgument = EmptyArgument.Omitted }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

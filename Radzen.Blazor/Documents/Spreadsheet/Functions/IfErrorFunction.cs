@@ -32,9 +32,9 @@ class IfErrorFunction : FormulaFunction
                 return CellData.FromError(CellError.Value);
             }
 
-            return valueIfError.IsEmpty ? CellData.FromString("") : valueIfError;
+            return valueIfError;
         }
 
-        return value.IsEmpty ? CellData.FromString("") : value;
+        return value;
     }
 }

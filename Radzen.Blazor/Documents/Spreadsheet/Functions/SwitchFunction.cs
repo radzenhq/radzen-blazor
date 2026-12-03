@@ -11,7 +11,7 @@ class SwitchFunction : FormulaFunction
     public override FunctionParameter[] Parameters =>
     [
         new("expression", ParameterType.Single, isRequired: true),
-        new("args", ParameterType.Group, isRequired: true) { IsLazy = true }
+        new("args", ParameterType.Group, isRequired: true) { IsLazy = true, EmptyArgument = EmptyArgument.Zero }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

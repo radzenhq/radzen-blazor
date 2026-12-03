@@ -32,9 +32,9 @@ class IfNaFunction : FormulaFunction
                 return CellData.FromError(CellError.Value);
             }
 
-            return valueIfNa.IsEmpty ? CellData.FromString("") : valueIfNa;
+            return valueIfNa;
         }
 
-        return value.IsEmpty ? CellData.FromString("") : value;
+        return value;
     }
 }

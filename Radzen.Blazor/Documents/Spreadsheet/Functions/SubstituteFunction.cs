@@ -31,9 +31,14 @@ class SubstituteFunction : FormulaFunction
             return error!;
         }
 
-        if (!TryGetInteger(arguments, "instance_num", isRequired: false, defaultValue: 0, out var instanceNum, out error))
+        if (!TryGetInteger(arguments, "instance_num", isRequired: false, defaultValue: null, out var instanceNum, out error))
         {
             return error!;
+        }
+
+        if (arguments.GetSingle("instance_num") is not null && instanceNum < 1)
+        {
+            return CellData.FromError(CellError.Value);
         }
 
         if (oldText.Length == 0)
