@@ -291,7 +291,14 @@ $multiselect-checkbox-margin-inline: 0 0.5rem !default;
 }
 
 .rz-dropdown-chips {
+    --rz-chip-font-size: var(--rz-chip-sm-font-size);
+    --rz-chip-gap: var(--rz-chip-sm-gap);
+    --rz-chip-icon-size: var(--rz-chip-sm-icon-size);
+    --rz-chip-padding-block: 0rem;
+    --rz-chip-padding-inline: var(--rz-chip-sm-padding-inline);
     height: inherit;
+    min-height: var(--rz-input-height);
+    justify-content: center;
     padding-block: var(--rz-dropdown-chips-padding-block);
     padding-inline: var(--rz-dropdown-chips-padding-inline);
 
@@ -302,6 +309,29 @@ $multiselect-checkbox-margin-inline: 0 0.5rem !default;
         margin-inline-end: 3rem;
     }
 
+    .rz-chip > .rz-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: calc(var(--rz-chip-icon-size) + 0.125rem);
+        width: calc(var(--rz-chip-icon-size) + 0.125rem);
+        min-height: calc(var(--rz-chip-icon-size) + 0.125rem);
+        height: calc(var(--rz-chip-icon-size) + 0.125rem);
+
+        .rzi {
+            width: var(--rz-chip-icon-size);
+            height: var(--rz-chip-icon-size);
+            font-size: var(--rz-chip-icon-size);
+            line-height: var(--rz-chip-icon-size);
+        }
+    }
+
+    &.rz-input-xs {
+        --rz-chip-font-size: var(--rz-chip-xs-font-size);
+        --rz-chip-gap: var(--rz-chip-xs-gap);
+        --rz-chip-icon-size: var(--rz-chip-xs-icon-size);
+        --rz-chip-padding-inline: var(--rz-chip-xs-padding-inline);
+    }
 }
 
 .rz-clear {
@@ -314,14 +344,17 @@ $multiselect-checkbox-margin-inline: 0 0.5rem !default;
 .rz-input-xs {
   --rz-dropdown-item-padding: var(--rz-input-padding-block-sm) var(--rz-input-padding-inline-xs);
   --rz-dropdown-item-font-size: var(--rz-input-font-size-xs);
+  --rz-dropdown-chips-padding-block: var(--rz-input-padding-block-xs);
 }
 
 .rz-input-sm {
   --rz-dropdown-item-padding: var(--rz-input-padding-block-sm) var(--rz-input-padding-inline-sm);
   --rz-dropdown-item-font-size: var(--rz-input-font-size-sm);
+  --rz-dropdown-chips-padding-block: var(--rz-input-padding-block-sm);
 }
 
 .rz-input-lg {
   --rz-dropdown-item-padding: var(--rz-input-padding-block-lg) var(--rz-input-padding-inline-lg);
   --rz-dropdown-item-font-size: var(--rz-input-font-size-lg);
+  --rz-dropdown-chips-padding-block: var(--rz-input-padding-block-lg);
 }
