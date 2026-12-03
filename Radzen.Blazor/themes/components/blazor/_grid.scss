@@ -320,10 +320,16 @@ $column-draggable-shadow: 0 8px 10px 0 rgba(0, 0, 0, 0.1) !default;
       }
     }
 
-    &.rz-text-align-right {
-      .rz-column-title {
-        justify-content: right;
-      }
+    &.rz-text-align-right .rz-column-title {
+      justify-content: right;
+    }
+
+    &.rz-text-align-end .rz-column-title {
+      justify-content: flex-end;
+    }
+
+    &.rz-text-align-right,
+    &.rz-text-align-end {
       &:not(.rz-sortable-column) {
         .rz-column-title {
           padding-inline: var(--rz-grid-header-title-padding-inline-reverse, var(--rz-grid-header-title-padding-inline));
