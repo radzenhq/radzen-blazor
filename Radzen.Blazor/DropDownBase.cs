@@ -334,42 +334,32 @@ namespace Radzen
                 .Where(i => disabledPropertyGetter == null || disabledPropertyGetter(i) as bool? != true)
                 .ToList();
 
-            if (LoadData.HasDelegate)
+            if (enabledItems.Count == 0)
             {
-                if (enabledItems.Count == 0)
-                {
-                    return;
-                }
+                return;
+            }
 
-                // Data holds only the loaded items, so toggle those and keep the other selected items.
-                var selectedValues = GetSelectedItemValues();
-                var unselectedItems = enabledItems.Where(i => !selectedValues.Contains(GetItemValue(i))).ToList();
+            var comparer = GetItemValueComparer();
+            var selectedValues = GetSelectedItemValues();
+            var enabledValues = enabledItems.Select(GetItemValue).ToHashSet(comparer);
+            var selectAll = enabledValues.Any(v => !selectedValues.Contains(v));
 
-                if (unselectedItems.Count > 0)
+            var newSelectedItems = new HashSet<object>(selectedItems.Where(i => !enabledValues.Contains(GetItemValue(i))), ItemComparer);
+
+            if (selectAll)
+            {
+                var addedValues = new HashSet<object?>(comparer);
+
+                foreach (var item in enabledItems)
                 {
-                    foreach (var item in unselectedItems)
+                    if (addedValues.Add(GetItemValue(item)))
                     {
-                        if (selectedValues.Add(GetItemValue(item)))
-                        {
-                            selectedItems.Add(item);
-                        }
+                        newSelectedItems.Add(item);
                     }
                 }
-                else
-                {
-                    var values = enabledItems.Select(GetItemValue).ToHashSet(GetItemValueComparer());
-                    selectedItems.ExceptWith(selectedItems.Where(i => values.Contains(GetItemValue(i))).ToList());
-                }
             }
-            else if (selectedItems.Count != enabledItems.Count)
-            {
-                selectedItems.Clear();
-                selectedItems = enabledItems.ToHashSet(ItemComparer);
-            }
-            else
-            {
-                selectedItems.Clear();
-            }
+
+            selectedItems = newSelectedItems;
 
             if (!string.IsNullOrEmpty(ValueProperty) && Data != null)
             {
@@ -410,13 +400,13 @@ namespace Radzen
                 .Where(i => disabledPropertyGetter == null || disabledPropertyGetter(i) as bool? != true)
                 .ToList() : new List<object>();
 
-            if (LoadData.HasDelegate)
+            if (notDisabledItemsInList.Count == 0)
             {
-                var selectedValues = GetSelectedItemValues();
-                return notDisabledItemsInList.Count > 0 && notDisabledItemsInList.All(i => selectedValues.Contains(GetItemValue(i)));
+                return false;
             }
 
-            return View != null && notDisabledItemsInList.Count > 0 && selectedItems.Count == notDisabledItemsInList.Count;
+            var selectedValues = GetSelectedItemValues();
+            return notDisabledItemsInList.All(i => selectedValues.Contains(GetItemValue(i)));
         }
 
         object? GetItemValue(object? item)
@@ -1358,7 +1348,6 @@ namespace Radzen
                 {
                     if (LoadData.HasDelegate)
                     {
-                        // Data holds only the loaded items, so keep the selected items that are still bound.
                         var itemValueType = string.IsNullOrEmpty(ValueProperty) ? null : selectedItems.Select(GetItemValue).FirstOrDefault(v => v != null)?.GetType();
                         var values = valueAsEnumerable.Cast<object?>()
                             .Select(v => v != null ? CoerceValue(v, itemValueType) ?? v : null)

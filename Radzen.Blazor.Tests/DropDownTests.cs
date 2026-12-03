@@ -882,6 +882,173 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("false", SelectAllChecked(component));
         }
 
+        private static IRenderedComponent<RadzenDropDown<IEnumerable<int>>> FilteredMultipleDropDown(TestContext ctx, IEnumerable<int> value, Action<IEnumerable<int>> valueChanged, Action<ComponentParameterCollectionBuilder<RadzenDropDown<IEnumerable<int>>>> configure = null, IEnumerable data = null)
+        {
+            return ctx.RenderComponent<RadzenDropDown<IEnumerable<int>>>(parameters =>
+            {
+                parameters
+                    .Add(p => p.Data, data ?? new List<DataItem>
+                    {
+                        new DataItem { Text = "Apple", Id = 1 },
+                        new DataItem { Text = "Banana", Id = 2 },
+                        new DataItem { Text = "Blueberry", Id = 3 },
+                    })
+                    .Add(p => p.TextProperty, nameof(DataItem.Text))
+                    .Add(p => p.ValueProperty, nameof(DataItem.Id))
+                    .Add(p => p.Multiple, true)
+                    .Add(p => p.AllowFiltering, true)
+                    .Add(p => p.Value, value)
+                    .Add(p => p.ValueChanged, (IEnumerable<int> values) => valueChanged(values));
+
+                configure?.Invoke(parameters);
+            });
+        }
+
+        [Fact]
+        public void DropDown_Multiple_Filtered_SelectAll_KeepsSelectedItemsHiddenByFilter()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var component = FilteredMultipleDropDown(ctx, value, values => value = values.ToList());
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "B"));
+            Assert.Equal(2, component.FindAll("li.rz-multiselect-item").Count);
+            Assert.Equal("false", SelectAllChecked(component));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 1, 2, 3 }, value);
+            Assert.Equal("true", SelectAllChecked(component));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 1 }, value);
+            Assert.Equal("false", SelectAllChecked(component));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_Filtered_SelectAll_SelectsWhenSelectedCountMatchesVisibleCount()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 2 };
+            var component = FilteredMultipleDropDown(ctx, value, values => value = values.ToList());
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "Apple"));
+            Assert.Single(component.FindAll("li.rz-multiselect-item"));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 1, 2 }, value.OrderBy(v => v));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_Filtered_SelectAll_NoMatches_KeepsSelection()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var changed = false;
+            var component = FilteredMultipleDropDown(ctx, value, values => { value = values.ToList(); changed = true; });
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "zzz"));
+            Assert.Empty(component.FindAll("li.rz-multiselect-item"));
+
+            ClickSelectAll(component, () => value);
+            Assert.False(changed);
+            Assert.Equal(new[] { 1 }, value);
+        }
+
+        [Fact]
+        public void DropDown_Multiple_SelectAll_Unfiltered_SelectsInDataOrderAndClears()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 3 };
+            var component = FilteredMultipleDropDown(ctx, value, values => value = values.ToList());
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 1, 2, 3 }, value);
+            Assert.Equal("true", SelectAllChecked(component));
+
+            ClickSelectAll(component, () => value);
+            Assert.Empty(value);
+            Assert.Equal("false", SelectAllChecked(component));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_Filtered_SelectAll_NothingHiddenSelected_SelectsFilteredItemsAndClears()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int>();
+            var component = FilteredMultipleDropDown(ctx, value, values => value = values.ToList());
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "B"));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 2, 3 }, value);
+            Assert.Equal("true", SelectAllChecked(component));
+
+            ClickSelectAll(component, () => value);
+            Assert.Empty(value);
+            Assert.Equal("false", SelectAllChecked(component));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_SelectAll_Unfiltered_WholeObjectValues_SelectsInDataOrderAndClears()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var data = new List<DataItem>
+            {
+                new DataItem { Text = "Apple", Id = 1 },
+                new DataItem { Text = "Banana", Id = 2 },
+                new DataItem { Text = "Blueberry", Id = 3 },
+            };
+            IEnumerable<DataItem> value = new List<DataItem> { data[2] };
+            var component = ctx.RenderComponent<RadzenDropDown<IEnumerable<DataItem>>>(parameters => parameters
+                .Add(p => p.Data, data)
+                .Add(p => p.TextProperty, nameof(DataItem.Text))
+                .Add(p => p.Multiple, true)
+                .Add(p => p.AllowFiltering, true)
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, (IEnumerable<DataItem> values) => value = values.ToList()));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(data, value);
+            Assert.Equal("true", SelectAllChecked(component));
+
+            ClickSelectAll(component, () => value);
+            Assert.Empty(value);
+            Assert.Equal("false", SelectAllChecked(component));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_SelectAll_KeepsSelectedDisabledItem()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 2 };
+            var component = FilteredMultipleDropDown(ctx, value, values => value = values.ToList(), parameters => parameters.Add(p => p.DisabledProperty, nameof(DataItem.Disabled)), new List<DataItem>
+            {
+                new DataItem { Text = "Apple", Id = 1 },
+                new DataItem { Text = "Banana", Id = 2, Disabled = true },
+                new DataItem { Text = "Blueberry", Id = 3 },
+            });
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 1, 2, 3 }, value.OrderBy(v => v));
+
+            ClickSelectAll(component, () => value);
+            Assert.Equal(new[] { 2 }, value);
+        }
+
         [Fact]
         public void DropDown_ItemText_UpdatesWhenItemMutatedInPlace()
         {

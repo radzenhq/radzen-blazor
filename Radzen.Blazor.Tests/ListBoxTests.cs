@@ -575,5 +575,34 @@ namespace Radzen.Blazor.Tests
             component.Find(".rz-listbox-header [role=checkbox]").Click();
             Assert.Equal(new[] { 1 }, value);
         }
+
+        [Fact]
+        public void ListBox_Multiple_Filtered_SelectAll_KeepsSelectedItemsHiddenByFilter()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var component = ctx.RenderComponent<RadzenListBox<IEnumerable<int>>>(parameters => parameters
+                .Add(p => p.Data, new List<Item> { new Item { Id = 1, Name = "Apple" }, new Item { Id = 2, Name = "Banana" }, new Item { Id = 3, Name = "Blueberry" } })
+                .Add(p => p.TextProperty, nameof(Item.Name))
+                .Add(p => p.ValueProperty, nameof(Item.Id))
+                .Add(p => p.Multiple, true)
+                .Add(p => p.AllowSelectAll, true)
+                .Add(p => p.AllowFiltering, true)
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, (IEnumerable<int> values) => value = values.ToList()));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "B"));
+
+            component.Find(".rz-listbox-header [role=checkbox]").Click();
+            Assert.Equal(new[] { 1, 2, 3 }, value);
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, value));
+            Assert.Equal("true", component.Find(".rz-listbox-header [role=checkbox]").GetAttribute("aria-checked"));
+
+            component.Find(".rz-listbox-header [role=checkbox]").Click();
+            Assert.Equal(new[] { 1 }, value);
+        }
     }
 }

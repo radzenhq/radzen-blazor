@@ -904,5 +904,36 @@ namespace Radzen.Blazor.Tests
             component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
             Assert.Equal(new[] { 1 }, value);
         }
+
+        [Fact]
+        public void DropDownDataGrid_Multiple_Filtered_CtrlA_KeepsSelectedItemsHiddenByFilter()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            IEnumerable<int> value = new List<int> { 1 };
+            var component = ctx.RenderComponent<RadzenDropDownDataGrid<IEnumerable<int>>>(parameters => parameters
+                .Add(p => p.Multiple, true)
+                .Add(p => p.AllowFiltering, true)
+                .Add(p => p.Data, new List<Customer>
+                {
+                    new Customer { Id = 1, CompanyName = "Acme Corp" },
+                    new Customer { Id = 2, CompanyName = "Tech Inc" },
+                    new Customer { Id = 3, CompanyName = "Tech Ltd" },
+                })
+                .Add(p => p.TextProperty, "CompanyName")
+                .Add(p => p.ValueProperty, "Id")
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, (IEnumerable<int> values) => value = values.ToList()));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "Tech"));
+
+            component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
+            Assert.Equal(new[] { 1, 2, 3 }, value);
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, value));
+            component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
+            Assert.Equal(new[] { 1 }, value);
+        }
     }
 }
