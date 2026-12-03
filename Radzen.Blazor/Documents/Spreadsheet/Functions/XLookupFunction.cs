@@ -186,7 +186,7 @@ class XLookupFunction : FormulaFunction
                 continue;
             }
 
-            var cmp = RangeSearch.CompareAcrossTypes(cell, lookupValue);
+            var cmp = CellData.CompareAcrossTypes(cell, lookupValue);
 
             if (ascending)
             {

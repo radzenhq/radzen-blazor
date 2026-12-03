@@ -43,7 +43,7 @@ static class RangeSearch
 
     public static bool IsBetterCandidate(CellData cell, CellData lookup, CellData? best, int matchMode, bool acrossTypes)
     {
-        int Compare(CellData left, CellData right) => acrossTypes ? CompareAcrossTypes(left, right) : left.CompareTo(right);
+        int Compare(CellData left, CellData right) => acrossTypes ? CellData.CompareAcrossTypes(left, right) : left.CompareTo(right);
 
         return matchMode switch
         {
@@ -52,27 +52,6 @@ static class RangeSearch
             _ => false
         };
     }
-
-    public static int CompareAcrossTypes(CellData left, CellData right)
-    {
-        var rank = TypeRank(left).CompareTo(TypeRank(right));
-
-        if (rank != 0 || left.IsEmpty || left.Type == CellDataType.Boolean)
-        {
-            return rank;
-        }
-
-        return left.CompareTo(right);
-    }
-
-    private static int TypeRank(CellData value) => value.Type switch
-    {
-        CellDataType.Number or CellDataType.Date => 0,
-        CellDataType.String => 1,
-        CellDataType.Boolean => value.GetValueOrDefault<bool>() ? 3 : 2,
-        CellDataType.Empty => 4,
-        _ => 5
-    };
 
     public static bool IsSameKind(CellData cell, CellData lookup)
     {

@@ -523,6 +523,27 @@ public class CellData : IComparable, IComparable<CellData>
         return ((IComparable)left!).CompareTo(right);
     }
 
+    internal static int CompareAcrossTypes(CellData left, CellData right)
+    {
+        var rank = TypeRank(left).CompareTo(TypeRank(right));
+
+        if (rank != 0 || left.IsEmpty || left.Type == CellDataType.Boolean)
+        {
+            return rank;
+        }
+
+        return left.CompareTo(right);
+    }
+
+    private static int TypeRank(CellData value) => value.Type switch
+    {
+        CellDataType.Number or CellDataType.Date => 0,
+        CellDataType.String => 1,
+        CellDataType.Boolean => value.GetValueOrDefault<bool>() ? 3 : 2,
+        CellDataType.Empty => 4,
+        _ => 5
+    };
+
     internal bool IsEqualTo(CellData other)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -534,7 +555,7 @@ public class CellData : IComparable, IComparable<CellData>
 
         if (Type != other.Type)
         {
-            return false;
+            return RangeSearch.IsSameKind(this, other) && CompareTo(other) == 0;
         }
 
         if (Type == CellDataType.Empty || other.Type == CellDataType.Empty)
@@ -553,8 +574,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult < 0;
+        return CompareAcrossTypes(this, other) < 0;
     }
 
     internal bool IsGreaterThan(CellData other)
@@ -565,8 +585,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult > 0;
+        return CompareAcrossTypes(this, other) > 0;
     }
 
     internal bool IsLessThanOrEqualTo(CellData other)
@@ -577,8 +596,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult <= 0;
+        return CompareAcrossTypes(this, other) <= 0;
     }
 
     internal bool IsGreaterThanOrEqualTo(CellData other)
@@ -589,8 +607,7 @@ public class CellData : IComparable, IComparable<CellData>
             return false;
         }
 
-        var compareResult = CompareValues(Value, other.Value);
-        return compareResult >= 0;
+        return CompareAcrossTypes(this, other) >= 0;
     }
 
     /// <inheritdoc />
