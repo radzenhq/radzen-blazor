@@ -172,6 +172,45 @@ public class DataGridLoadDataCancellationTests
     }
 
     [Fact]
+    public async Task LateCanceledVirtualizationLoadThatIgnoresTheTokenIsNotServedFromCache()
+    {
+        using var context = CreateContext();
+        var probe = new LoadProbe();
+        var component = RenderGrid(context, probe, virtualization: true);
+        var provider = component.FindComponent<Virtualize<Row>>().Instance.ItemsProvider;
+        var started = NewSignal();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        probe.Behavior = async args =>
+        {
+            if (args.Skip == 2)
+            {
+                started.TrySetResult(args);
+                await gate.Task;
+            }
+
+            component.Instance.Data = Source.Skip(args.Skip ?? 0).Take(args.Top ?? 2).ToArray();
+        };
+
+        using var request = new CancellationTokenSource();
+        var canceled = component.InvokeAsync(async () => await provider(new ItemsProviderRequest(2, 2, request.Token)));
+        await started.Task.WaitAsync(Timeout);
+        request.Cancel();
+
+        var newer = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
+        Assert.Equal(new[] { 5, 6 }, newer.Items.Select(row => row.Id));
+
+        gate.SetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled.WaitAsync(Timeout));
+        Assert.Equal(new[] { 3, 4 }, component.Instance.Data.Select(row => row.Id));
+
+        var loads = probe.Loads.Count;
+        var result = await component.InvokeAsync(async () => await provider(new ItemsProviderRequest(4, 2, CancellationToken.None))).WaitAsync(Timeout);
+
+        Assert.Equal(loads + 1, probe.Loads.Count);
+        Assert.Equal(new[] { 5, 6 }, result.Items.Select(row => row.Id));
+    }
+
+    [Fact]
     public async Task VirtualizationRequestSupersededByTheGridKeepsTheCurrentItems()
     {
         using var context = CreateContext();

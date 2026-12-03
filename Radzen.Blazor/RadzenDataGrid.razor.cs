@@ -268,8 +268,20 @@ namespace Radzen.Blazor
                 var loadTask = InvokeLoadData(request.StartIndex, top, cancellationToken: request.CancellationToken);
                 lastLoadDataTask = loadTask;
 
-                if (!await loadTask)
+                bool loaded;
+                try
                 {
+                    loaded = await loadTask;
+                }
+                catch (OperationCanceledException)
+                {
+                    lastLoadDataArgs = null;
+                    throw;
+                }
+
+                if (!loaded)
+                {
+                    lastLoadDataArgs = null;
                     request.CancellationToken.ThrowIfCancellationRequested();
                     return new Microsoft.AspNetCore.Components.Web.Virtualization.ItemsProviderResult<TItem>(virtualDataItems, Count + itemsToInsert.Count);
                 }
