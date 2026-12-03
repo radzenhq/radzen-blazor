@@ -35,7 +35,7 @@
         var startMonth = realstart;
 
         <div class="rz-year-month rz-display-flex rz-flex-column rz-col-12 rz-col-sm-6 rz-col-md-4 rz-col-lg-3"
-                 tabindex="0" @onkeydown="@(args => OnKeyPress(args))" @onkeydown:preventDefault="@preventKeyPress" @onkeydown:stopPropagation="stopKeydownPropagation"
+                 tabindex="0" @onkeydown="@(args => OnKeyPress(args, currentDate, currentMonth))" @onkeydown:preventDefault="@preventKeyPress" @onkeydown:stopPropagation="stopKeydownPropagation"
                  @onfocus=@(args => {CurrentDate = currentDate; CurrentMonth = currentMonth; })>
 
             <div class="rz-slot-header rz-pb-2" role="button" tabindex="0" @onclick=@(args => OnMonthClick(startMonth)) @onkeydown="@(args => OnMonthHeaderKeyDown(args, startMonth))">
@@ -203,8 +203,14 @@
     bool preventKeyPress;
     bool stopKeydownPropagation;
 
-    async Task OnKeyPress(KeyboardEventArgs args)
+    async Task OnKeyPress(KeyboardEventArgs args, DateTime monthStartDate, int month)
     {
+        if (CurrentDate == default(DateTime) || CurrentMonth != month)
+        {
+            CurrentDate = monthStartDate;
+            CurrentMonth = month;
+        }
+
         var key = args.Code != null ? args.Code : args.Key;
 
         if (key == "ArrowLeft" || key == "ArrowRight" || key == "ArrowUp" || key == "ArrowDown")
