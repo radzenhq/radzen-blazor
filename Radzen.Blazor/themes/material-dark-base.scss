@@ -465,6 +465,14 @@ $card-flat-background-color: var(--rz-base-background-color) !default;
 $card-shadow: var(--rz-shadow-1) !default;
 $card-border: var(--rz-border-base-500) !default;
 
+$toolbar-flat-background-color: var(--rz-base-700) !default;
+$toolbar-shadow: var(--rz-shadow-1) !default;
+$toolbar-border: var(--rz-border-base-500) !default;
+$toolbar-separator-color: var(--rz-base-400) !default;
+$toolbar-popup-background-color: var(--rz-base-600) !default;
+$toolbar-popup-border: none !default;
+$toolbar-popup-shadow: var(--rz-shadow-4) !default;
+
 // Carousel
 $rz-carousel-pager-gap: 0.5rem !default;
 $rz-carousel-pager-button-border: none !default;

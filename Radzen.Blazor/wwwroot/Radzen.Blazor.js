@@ -5251,9 +5251,19 @@ window.Radzen = {
         setPosition(el, 0, 0);
       });
 
-      var rects = items.map(function (el) {
-        return el.getBoundingClientRect();
-      });
+      var measure = function () {
+        return items.map(function (el) {
+          return el.getBoundingClientRect();
+        });
+      };
+
+      wrapper.style.removeProperty('--rz-toolbar-popup-item-width');
+      var itemWidth = measure().reduce(function (max, rect) {
+        return Math.max(max, rect.width);
+      }, 0);
+      wrapper.style.setProperty('--rz-toolbar-popup-item-width', Math.ceil(itemWidth) + 'px');
+
+      var rects = measure();
       var originX = rects[0].left;
       var originY = rects[0].top;
       var viewportWidth = document.documentElement.clientWidth;

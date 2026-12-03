@@ -1509,6 +1509,18 @@
   --rz-upload-cancel-color: #{$upload-cancel-color};
   --rz-upload-button-background-color: #{$upload-button-background-color};
 
+  --rz-toolbar-padding: #{$toolbar-padding};
+  --rz-toolbar-background-color: #{$toolbar-background-color};
+  --rz-toolbar-flat-background-color: #{$toolbar-flat-background-color};
+  --rz-toolbar-shadow: #{$toolbar-shadow};
+  --rz-toolbar-border: #{$toolbar-border};
+  --rz-toolbar-border-radius: #{$toolbar-border-radius};
+  --rz-toolbar-separator-color: #{$toolbar-separator-color};
+  --rz-toolbar-popup-background-color: #{$toolbar-popup-background-color};
+  --rz-toolbar-popup-border: #{$toolbar-popup-border};
+  --rz-toolbar-popup-border-radius: #{$toolbar-popup-border-radius};
+  --rz-toolbar-popup-shadow: #{$toolbar-popup-shadow};
+
   /* Spreadsheet */
   --rz-spreadsheet-tab-font-size: #{$spreadsheet-tab-font-size};
   --rz-spreadsheet-cell-border: #{$spreadsheet-cell-border};

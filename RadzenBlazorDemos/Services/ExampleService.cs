@@ -2527,13 +2527,13 @@ namespace RadzenBlazorDemos
                 new Example
                 {
                     New = true,
-                    Toc = [ new () { Text = "Toolbar with buttons, toggles and inputs", Anchor = "#toolbar" }, new () { Text = "Overflow menu", Anchor = "#overflow" }, new () { Text = "Vertical Toolbar", Anchor = "#vertical" }, new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
+                    Toc = [ new () { Text = "Toolbar with buttons, toggles and inputs", Anchor = "#toolbar" }, new () { Text = "Toolbar Variant", Anchor = "#toolbar-variant" }, new () { Text = "Overflow menu", Anchor = "#overflow" }, new () { Text = "Vertical Toolbar", Anchor = "#vertical" }, new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
                     Name = "Toolbar",
                     Title = "Blazor Toolbar Component | Free Radzen Blazor",
                     Description = "The Blazor Toolbar groups buttons, toggle buttons, dropdowns and other controls in a single tab stop with arrow key navigation between them.",
                     Path = "toolbar",
                     Icon = "",
-                    Tags = new [] { "toolbar", "button", "command", "bar", "separator", "overflow" },
+                    Tags = new [] { "toolbar", "button", "command", "bar", "separator", "overflow", "variant" },
                     Related = new [] { "button", "toggle-button", "selectbar" },
                     Faq = new []
                     {

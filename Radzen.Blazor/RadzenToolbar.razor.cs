@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Radzen.Blazor.Rendering;
 
 namespace Radzen.Blazor;
 
@@ -9,6 +10,7 @@ namespace Radzen.Blazor;
 /// RadzenToolbar renders <c>role="toolbar"</c> and is a single tab stop: Tab moves focus in and out of the toolbar,
 /// the arrow keys move focus between the controls inside it, Home and End move to the first and last control.
 /// Any content can be placed inside. Use <see cref="RadzenToolbarSeparator" /> to split the controls into groups and <see cref="RadzenToolbarSpacer" /> to push controls to the end.
+/// Set <see cref="Variant" /> to change how the toolbar container looks.
 /// Set <see cref="OverflowMode" /> to <see cref="ToolbarOverflowMode.Menu" /> to move the controls that do not fit behind a "more" button.
 /// </summary>
 /// <example>
@@ -29,6 +31,15 @@ public partial class RadzenToolbar : RadzenComponentWithChildren
     /// <value>The orientation. Default is <see cref="Orientation.Horizontal"/>.</value>
     [Parameter]
     public Orientation Orientation { get; set; } = Orientation.Horizontal;
+
+    /// <summary>
+    /// Gets or sets the visual design variant of the toolbar.
+    /// Controls the appearance of the toolbar container: Filled (solid background with elevation), Flat (subtle background),
+    /// Outlined (border only), or Text (no visible container).
+    /// </summary>
+    /// <value>The toolbar variant. Default is <see cref="Variant.Filled"/>.</value>
+    [Parameter]
+    public Variant Variant { get; set; } = Variant.Filled;
 
     /// <summary>
     /// Gets or sets what happens with the controls that do not fit in a single row of a horizontal toolbar.
@@ -92,13 +103,10 @@ public partial class RadzenToolbar : RadzenComponentWithChildren
     }
 
     /// <inheritdoc />
-    protected override string GetComponentCssClass()
-    {
-        if (Orientation == Orientation.Vertical)
-        {
-            return "rz-toolbar rz-toolbar-vertical";
-        }
-
-        return HasOverflowMenu ? "rz-toolbar rz-toolbar-overflow-menu" : "rz-toolbar";
-    }
+    protected override string GetComponentCssClass() => ClassList.Create("rz-toolbar")
+                                                                 .Add("rz-toolbar-root")
+                                                                 .AddVariant(Variant)
+                                                                 .Add("rz-toolbar-vertical", Orientation == Orientation.Vertical)
+                                                                 .Add("rz-toolbar-overflow-menu", HasOverflowMenu)
+                                                                 .ToString();
 }

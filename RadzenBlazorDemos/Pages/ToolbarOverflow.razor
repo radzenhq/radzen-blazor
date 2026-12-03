@@ -5,29 +5,27 @@
         <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">@width%</RadzenText>
     </RadzenStack>
 
-    <RadzenCard Variant="Variant.Outlined" class="rz-p-2" Style="@($"width: {width}%")">
-        <RadzenToolbar OverflowMode="ToolbarOverflowMode.Menu" aria-label="Document">
-            <RadzenButton Text="New" Icon="add" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("New")) />
-            <RadzenButton Text="Open" Icon="folder_open" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Open")) />
-            <RadzenToolbarItem Overflow="ToolbarItemOverflow.Never">
-                <RadzenButton Text="Save" Icon="save" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Save")) />
-            </RadzenToolbarItem>
-            <RadzenToolbarSeparator />
-            <RadzenToolbarItem OverflowOrder="-1">
-                <RadzenButton Text="Cut" Icon="content_cut" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Cut")) />
-                <RadzenButton Text="Copy" Icon="content_copy" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Copy")) />
-                <RadzenButton Text="Paste" Icon="content_paste" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Paste")) />
-            </RadzenToolbarItem>
-            <RadzenToolbarSeparator />
-            <RadzenToggleButton @bind-Value=@pinned Text="Pin" Icon="keep" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" />
-            <RadzenButton Text="Print" Icon="print" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Print")) />
-            <RadzenButton Text="Share" Icon="share" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Share")) />
-            <RadzenTextBox @bind-Value=@search Placeholder="Search..." Style="width: 10rem" aria-label="Search" />
-            <RadzenToolbarItem Overflow="ToolbarItemOverflow.Always">
-                <RadzenButton Text="Settings" Icon="settings" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Settings")) />
-            </RadzenToolbarItem>
-        </RadzenToolbar>
-    </RadzenCard>
+    <RadzenToolbar OverflowMode="ToolbarOverflowMode.Menu" aria-label="Document" Style="@($"width: {width}%")">
+        <RadzenButton Text="New" Icon="add" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("New")) />
+        <RadzenButton Text="Open" Icon="folder_open" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Open")) />
+        <RadzenToolbarItem Overflow="ToolbarItemOverflow.Never">
+            <RadzenButton Text="Save" Icon="save" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Save")) />
+        </RadzenToolbarItem>
+        <RadzenToolbarSeparator />
+        <RadzenToolbarItem OverflowOrder="-1">
+            <RadzenButton Text="Cut" Icon="content_cut" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Cut")) />
+            <RadzenButton Text="Copy" Icon="content_copy" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Copy")) />
+            <RadzenButton Text="Paste" Icon="content_paste" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Paste")) />
+        </RadzenToolbarItem>
+        <RadzenToolbarSeparator />
+        <RadzenToggleButton @bind-Value=@pinned Text="Pin" Icon="keep" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" />
+        <RadzenButton Text="Print" Icon="print" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Print")) />
+        <RadzenButton Text="Share" Icon="share" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Share")) />
+        <RadzenTextBox @bind-Value=@search Placeholder="Search..." InputSize="InputSize.Small" Style="width: 10rem" aria-label="Search" />
+        <RadzenToolbarItem Overflow="ToolbarItemOverflow.Always">
+            <RadzenButton Text="Settings" Icon="settings" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" Click=@(() => Log("Settings")) />
+        </RadzenToolbarItem>
+    </RadzenToolbar>
 </RadzenStack>
 
 <EventConsole @ref=@console />

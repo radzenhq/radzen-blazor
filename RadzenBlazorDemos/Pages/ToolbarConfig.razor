@@ -1,26 +1,24 @@
 <RadzenStack AlignItems="AlignItems.Center" Gap="1.5rem" class="rz-p-12">
-    <RadzenCard Variant="Variant.Outlined" class="rz-p-2" Style="width: 100%">
-        <RadzenToolbar aria-label="Text formatting">
-            <RadzenButton Icon="undo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Undo" Click=@(() => Log("Undo")) />
-            <RadzenButton Icon="redo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Redo" Click=@(() => Log("Redo")) />
-            <RadzenToolbarSeparator />
-            <RadzenToggleButton @bind-Value=@bold Icon="format_bold" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Bold" />
-            <RadzenToggleButton @bind-Value=@italic Icon="format_italic" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Italic" />
-            <RadzenToggleButton @bind-Value=@underline Icon="format_underlined" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Underline" />
-            <RadzenToolbarSeparator />
-            <RadzenSelectBar @bind-Value=@align TValue="string" Size="ButtonSize.Small" AriaLabel="Alignment">
-                <Items>
-                    <RadzenSelectBarItem Icon="format_align_left" Value="@("left")" AriaLabel="Align left" />
-                    <RadzenSelectBarItem Icon="format_align_center" Value="@("center")" AriaLabel="Align center" />
-                    <RadzenSelectBarItem Icon="format_align_right" Value="@("right")" AriaLabel="Align right" />
-                </Items>
-            </RadzenSelectBar>
-            <RadzenToolbarSeparator />
-            <RadzenDropDown @bind-Value=@font Data=@fonts Style="width: 9rem" aria-label="Font" />
-            <RadzenToolbarSpacer />
-            <RadzenButton Text="Save" Icon="save" Variant="Variant.Flat" Size="ButtonSize.Small" Click=@(() => Log("Save")) />
-        </RadzenToolbar>
-    </RadzenCard>
+    <RadzenToolbar Variant="Variant.Outlined" aria-label="Text formatting" Style="width: 100%">
+        <RadzenButton Icon="undo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Undo" Click=@(() => Log("Undo")) />
+        <RadzenButton Icon="redo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Redo" Click=@(() => Log("Redo")) />
+        <RadzenToolbarSeparator />
+        <RadzenToggleButton @bind-Value=@bold Icon="format_bold" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Bold" />
+        <RadzenToggleButton @bind-Value=@italic Icon="format_italic" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Italic" />
+        <RadzenToggleButton @bind-Value=@underline Icon="format_underlined" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" ToggleShade="Shade.Default" Size="ButtonSize.Small" AriaLabel="Underline" />
+        <RadzenToolbarSeparator />
+        <RadzenSelectBar @bind-Value=@align TValue="string" Size="ButtonSize.Small" AriaLabel="Alignment">
+            <Items>
+                <RadzenSelectBarItem Icon="format_align_left" Value="@("left")" AriaLabel="Align left" />
+                <RadzenSelectBarItem Icon="format_align_center" Value="@("center")" AriaLabel="Align center" />
+                <RadzenSelectBarItem Icon="format_align_right" Value="@("right")" AriaLabel="Align right" />
+            </Items>
+        </RadzenSelectBar>
+        <RadzenToolbarSeparator />
+        <RadzenDropDown @bind-Value=@font Data=@fonts InputSize="InputSize.Small" Style="width: 9rem" aria-label="Font" />
+        <RadzenToolbarSpacer />
+        <RadzenButton Text="Save" Icon="save" Variant="Variant.Flat" Size="ButtonSize.Small" Click=@(() => Log("Save")) />
+    </RadzenToolbar>
 
     <RadzenText TextStyle="TextStyle.Body1" Style="@PreviewStyle" class="rz-m-0">
         The quick brown fox jumps over the lazy dog.

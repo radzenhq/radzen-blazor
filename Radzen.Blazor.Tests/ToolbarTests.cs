@@ -29,7 +29,19 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("toolbar", element.GetAttribute("role"));
             Assert.Equal("horizontal", element.GetAttribute("aria-orientation"));
             Assert.Contains("rz-toolbar", element.ClassList);
+            Assert.Contains("rz-toolbar-root", element.ClassList);
             Assert.DoesNotContain("rz-toolbar-vertical", element.ClassList);
+        }
+
+        [Fact]
+        public void Toolbar_RootClass_IsNotRenderedByEditors()
+        {
+            using var ctx = CreateContext();
+            ctx.Services.AddRadzenComponents();
+
+            Assert.Empty(ctx.RenderComponent<RadzenHtmlEditor>().FindAll(".rz-toolbar-root"));
+            Assert.Empty(ctx.RenderComponent<RadzenMarkdownEditor>().FindAll(".rz-toolbar-root"));
+            Assert.Empty(ctx.RenderComponent<RadzenSpreadsheet>().FindAll(".rz-toolbar-root"));
         }
 
         [Fact]
@@ -54,6 +66,73 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("vertical", element.GetAttribute("aria-orientation"));
             Assert.Contains("rz-toolbar-vertical", element.ClassList);
+        }
+
+        [Fact]
+        public void Toolbar_DefaultVariant_IsFilled()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>();
+
+            Assert.Equal(Variant.Filled, component.Instance.Variant);
+            Assert.Contains("rz-variant-filled", component.Find("div").ClassList);
+        }
+
+        [Theory]
+        [InlineData(Variant.Filled, "rz-variant-filled")]
+        [InlineData(Variant.Flat, "rz-variant-flat")]
+        [InlineData(Variant.Outlined, "rz-variant-outlined")]
+        [InlineData(Variant.Text, "rz-variant-text")]
+        public void Toolbar_Renders_Variant(Variant variant, string expected)
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>(parameters => parameters
+                .Add(p => p.Variant, variant));
+
+            Assert.Equal(expected, Assert.Single(component.Find("div").ClassList, c => c.StartsWith("rz-variant-")));
+        }
+
+        [Fact]
+        public void Toolbar_Variant_CanChange()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>();
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Variant, Variant.Text));
+
+            Assert.Contains("rz-variant-text", component.Find("div").ClassList);
+            Assert.DoesNotContain("rz-variant-filled", component.Find("div").ClassList);
+        }
+
+        [Fact]
+        public void Toolbar_Renders_Variant_WithVerticalOrientation()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>(parameters => parameters
+                .Add(p => p.Variant, Variant.Outlined)
+                .Add(p => p.Orientation, Orientation.Vertical));
+            var element = component.Find("div");
+
+            Assert.Contains("rz-variant-outlined", element.ClassList);
+            Assert.Contains("rz-toolbar-vertical", element.ClassList);
+        }
+
+        [Fact]
+        public void Toolbar_Renders_Variant_WithOverflowMenu()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenToolbar>(parameters => parameters
+                .Add(p => p.Variant, Variant.Flat)
+                .Add(p => p.OverflowMode, ToolbarOverflowMode.Menu));
+            var element = component.Find("div");
+
+            Assert.Contains("rz-variant-flat", element.ClassList);
+            Assert.Contains("rz-toolbar-overflow-menu", element.ClassList);
         }
 
         [Fact]

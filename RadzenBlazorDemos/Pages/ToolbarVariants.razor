@@ -1,0 +1,38 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" class="rz-p-4 rz-mb-6 rz-border-radius-1" Style="border: var(--rz-grid-cell-border);">
+        <RadzenLabel Text="Variant:" />
+        <RadzenSelectBar @bind-Value="@variant" TextProperty="Text" ValueProperty="Value" Data="@(Enum.GetValues(typeof(Variant)).Cast<Variant>().Select(t => new { Text = $"{t}", Value = t }))" Size="ButtonSize.Small" />
+    </RadzenStack>
+
+    <RadzenStack AlignItems="AlignItems.Center" class="rz-my-12">
+        <RadzenToolbar Variant="@variant" aria-label="Text formatting">
+            <RadzenButton Icon="undo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Undo" />
+            <RadzenButton Icon="redo" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Redo" />
+            <RadzenToolbarSeparator />
+            <RadzenButton Icon="format_bold" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Bold" />
+            <RadzenButton Icon="format_italic" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Italic" />
+            <RadzenButton Icon="format_underlined" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Underline" />
+            <RadzenToolbarSeparator />
+            <RadzenButton Icon="format_list_bulleted" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Bulleted list" />
+            <RadzenButton Icon="format_list_numbered" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Numbered list" />
+            <RadzenButton Icon="link" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Insert link" />
+        </RadzenToolbar>
+    </RadzenStack>
+
+    <RadzenCard class="rz-mx-auto" Style="max-width: 420px">
+        <RadzenToolbar Variant="Variant.Text" aria-label="Message">
+            <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-m-0">Message</RadzenText>
+            <RadzenToolbarSpacer />
+            <RadzenButton Icon="reply" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Reply" />
+            <RadzenButton Icon="forward" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Forward" />
+            <RadzenToolbarSeparator />
+            <RadzenButton Icon="archive" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Archive" />
+            <RadzenButton Icon="delete" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Size="ButtonSize.Small" aria-label="Delete" />
+        </RadzenToolbar>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-mt-4 rz-mb-0">A Text toolbar has no container of its own, so it blends into the card around it.</RadzenText>
+    </RadzenCard>
+</div>
+
+@code {
+    Variant variant = Variant.Filled;
+}
