@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Released package: -p:RadzenVersion=13.4.1. Branch: -p:RadzenProject=<worktree>/Radzen.Blazor/Radzen.Blazor.csproj
+       net11.0, because Radzen.Blazor compiles its themes only for that target. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RadzenProject)' == ''">
+    <PackageReference Include="Radzen.Blazor" Version="$(RadzenVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RadzenProject)' != ''">
+    <ProjectReference Include="$(RadzenProject)" />
+  </ItemGroup>
+</Project>

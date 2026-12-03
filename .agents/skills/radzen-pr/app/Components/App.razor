@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <base href="/" />
+    <link rel="icon" href="data:," />
+    <RadzenTheme Theme="@Theme" />
+    <style>body { margin: 0; color: var(--rz-text-color); font-family: var(--rz-text-font-family); background: var(--rz-body-background-color, var(--rz-base-background-color)); }</style>
+    <HeadOutlet />
+</head>
+<body>
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="route"><RouteView RouteData="route" /></Found>
+    </Router>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+@code {
+    [Inject] IHttpContextAccessor Http { get; set; } = default!;
+
+    string Theme => Http.HttpContext?.Request.Query["theme"].FirstOrDefault() is { Length: > 0 } t ? t : "standard";
+}

@@ -1,0 +1,17 @@
+@page "/"
+@rendermode InteractiveServer
+
+@* Replace with the smallest markup that shows the change. Keep <Ready />. *@
+<Ready />
+<RadzenStack Gap="1rem" Style="max-width: 900px; margin: 3rem auto">
+    <RadzenText TextStyle="TextStyle.H4">Multiple DropDown with filtering</RadzenText>
+    <RadzenDropDown @bind-Value="@values" Data="@fruits.Where(f => f.Value != null)" TextProperty="Text" ValueProperty="Value"
+                    Multiple="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Style="width: 100%" id="fruit" />
+    <RadzenText id="state" TextStyle="TextStyle.Body1">Bound value: [@string.Join(", ", values ?? [])]</RadzenText>
+</RadzenStack>
+
+@code {
+    record Fruit(string Text, string Value);
+    Fruit[] fruits = [new("Apple", "apple"), new("Banana", "banana"), new("Cherry", "cherry"), new("Grape", "grape")];
+    IEnumerable<string>? values = [];
+}
