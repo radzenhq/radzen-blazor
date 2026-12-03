@@ -2039,7 +2039,7 @@ static class XlsxReader
             // totalsRowShown is supplied to the constructor so the structural setter
             // doesn't try to expand the range — the saved range already contains
             // the totals row when totalsRowCount=1.
-            var table = sheet.AddTable(name, range, hasHeaders, totalsShown);
+            var table = sheet.AddLoadedTable(name, range, hasHeaders, totalsShown);
             if (displayName is not null && displayName != name)
             {
                 table.DisplayName = displayName;
@@ -2071,7 +2071,7 @@ static class XlsxReader
                     }
 
                     var colName = colElem.Attribute("name")?.Value;
-                    if (colName is not null)
+                    if (colName is not null && colName != table.Columns[i].Name)
                     {
                         table.Columns[i].Name = colName;
                     }
@@ -2085,7 +2085,7 @@ static class XlsxReader
                     var calcFormula = colElem.Element(tNs + "calculatedColumnFormula")?.Value;
                     if (!string.IsNullOrEmpty(calcFormula))
                     {
-                        table.Columns[i].Formula = calcFormula;
+                        table.Columns[i].Formula = calcFormula.StartsWith('=', StringComparison.Ordinal) ? calcFormula : "=" + calcFormula;
                     }
                     i++;
                 }

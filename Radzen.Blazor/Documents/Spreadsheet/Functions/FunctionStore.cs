@@ -180,7 +180,20 @@ public class FunctionStore
     /// <returns>The formula function or an ErrorFunction if not found.</returns>
     public FormulaFunction Get(string functionName)
     {
-        return functions.TryGetValue(functionName, out var function) ? function : new ErrorFunction();
+        return functions.TryGetValue(StripFuturePrefixes(functionName), out var function) ? function : new ErrorFunction();
+    }
+
+    private static string StripFuturePrefixes(string functionName)
+    {
+        foreach (var prefix in (ReadOnlySpan<string>)["_xlfn.", "_xlws."])
+        {
+            if (functionName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                functionName = functionName[prefix.Length..];
+            }
+        }
+
+        return functionName;
     }
 
     internal FunctionHintData? CreateFunctionHint(string text, int position)

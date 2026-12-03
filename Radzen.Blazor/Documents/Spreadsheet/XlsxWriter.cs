@@ -267,7 +267,7 @@ class XlsxWriter(Workbook sourceWorkbook)
 
             if (col.Formula is not null)
             {
-                columnElement.Add(new XElement(ns + "calculatedColumnFormula", col.Formula));
+                columnElement.Add(new XElement(ns + "calculatedColumnFormula", col.Formula.StartsWith('=', StringComparison.Ordinal) ? col.Formula[1..] : col.Formula));
             }
 
             tableColumnsElement.Add(columnElement);
@@ -1481,9 +1481,10 @@ class XlsxWriter(Workbook sourceWorkbook)
         return widths;
     }
 
-    // Excel refuses to open a workbook with a shared formula that references a sheet by name, which ECMA-376 allows.
-    private static bool ReferencesSheetByName(Cell cell) =>
-        cell.FormulaSyntaxTree?.Find(node => node is CellSyntaxNode reference && !string.IsNullOrEmpty(reference.Token.Address.Worksheet)).Count > 0;
+    // Excel refuses to open a workbook with a shared formula that references a sheet by name or contains a structured reference, which ECMA-376 allows.
+    private static bool ExcelRejectsAsShared(Cell cell) =>
+        cell.FormulaSyntaxTree?.Find(node => node is StructuredReferenceSyntaxNode
+            || node is CellSyntaxNode reference && !string.IsNullOrEmpty(reference.Token.Address.Worksheet)).Count > 0;
 
     // ECMA-376 part 1, 18.3.1.40 (shared formulas)
     private static Dictionary<CellRef, (int Si, string? Ref)> BuildSharedFormulaGroups(Worksheet sheet)
@@ -1492,7 +1493,7 @@ class XlsxWriter(Workbook sourceWorkbook)
 
         foreach (var cell in sheet.Cells.GetPopulatedCells())
         {
-            if (!string.IsNullOrEmpty(cell.Formula) && !ReferencesSheetByName(cell))
+            if (!string.IsNullOrEmpty(cell.Formula) && !ExcelRejectsAsShared(cell))
             {
                 formulas[cell.Address] = cell.Formula;
             }

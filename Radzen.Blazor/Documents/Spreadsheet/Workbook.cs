@@ -53,6 +53,33 @@ public class Workbook
 
     internal HashSet<string> HiddenDefinedNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    internal Table? FindTable(string name, Worksheet preferred) =>
+        FindTable(name, preferred, table => table.DisplayName) ?? FindTable(name, preferred, table => table.Name);
+
+    private Table? FindTable(string name, Worksheet preferred, Func<Table, string> nameOf)
+    {
+        foreach (var table in preferred.Tables)
+        {
+            if (string.Equals(nameOf(table), name, StringComparison.OrdinalIgnoreCase))
+            {
+                return table;
+            }
+        }
+
+        foreach (var sheet in sheets)
+        {
+            foreach (var table in sheet.Tables)
+            {
+                if (string.Equals(nameOf(table), name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return table;
+                }
+            }
+        }
+
+        return null;
+    }
+
     internal FormulaSyntaxTree? ResolveDefinedName(string name, Worksheet sheet)
     {
         if (!sheet.DefinedNames.TryGetValue(name, out var refersTo) && !DefinedNames.TryGetValue(name, out refersTo))
@@ -115,6 +142,7 @@ public class Workbook
         sheets.Add(sheet);
         sheet.Workbook = this;
         RefreshReferencesTo(sheet.Name, GetFormulaCells(sheet));
+        tablesChanged |= sheet.Tables.Count > 0;
         RecalculateIfIdle();
     }
 
@@ -170,6 +198,7 @@ public class Workbook
         }
 
         RefreshReferencesTo(sheet.Name, []);
+        tablesChanged |= sheet.Tables.Count > 0;
         RecalculateIfIdle();
     }
 
@@ -192,6 +221,8 @@ public class Workbook
     private readonly HashSet<Cell> pendingFormulaCells = [];
 
     private readonly HashSet<string> pendingSheetNames = new(StringComparer.OrdinalIgnoreCase);
+
+    private bool tablesChanged;
 
     internal bool IsUpdating
     {
@@ -420,8 +451,37 @@ public class Workbook
             token => IsOldSheet(token.Address) ? token.Address with { Worksheet = newName } : token.Address);
     }
 
+    internal void OnTablesChanged()
+    {
+        tablesChanged = true;
+        RecalculateIfIdle();
+    }
+
+    private static bool IsTableHeader(Cell cell)
+    {
+        var tables = cell.Worksheet.Tables;
+
+        for (var i = 0; i < tables.Count; i++)
+        {
+            var table = tables[i];
+
+            if (table.ShowHeaderRow && cell.Address.Row == table.Range.Start.Row
+                && cell.Address.Column >= table.Range.Start.Column && cell.Address.Column <= table.Range.End.Column)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     internal void OnCellValueChanged(Cell cell)
     {
+        if (IsTableHeader(cell))
+        {
+            OnTablesChanged();
+        }
+
         if (!Graph.HasDependents(cell) && Graph.VolatileCells.Count == 0)
         {
             return;
@@ -461,6 +521,12 @@ public class Workbook
     private void Recalculate()
     {
         QueueFormulasReferencingPendingSheetNames();
+
+        if (tablesChanged)
+        {
+            pendingFormulaCells.UnionWith(Graph.TableDependentCells);
+            tablesChanged = false;
+        }
 
         foreach (var cell in pendingFormulaCells)
         {

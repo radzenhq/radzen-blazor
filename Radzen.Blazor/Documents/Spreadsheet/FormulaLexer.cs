@@ -58,6 +58,7 @@ internal enum FormulaTokenType
     RowIdentifier,
     ErrorLiteral,
     Whitespace,
+    StructuredReference,
 }
 
 internal enum FormulaTokenTriviaKind
@@ -89,6 +90,7 @@ internal class FormulaToken(FormulaTokenType type, string  value)
     public ulong UlongValue { get; set; }
     public CellRef Address { get; set; }
     public CellError ErrorValue { get; set; }
+    public StructuredReference? StructuredReference { get; set; }
 
 
     private List<FormulaTokenTrivia>? leadingTrivia;
@@ -981,7 +983,6 @@ internal class FormulaLexer(string expression, bool strict = true)
                 case '=':
                 case '>':
                 case '?':
-                case '[':
                 case ']':
                 case '^':
                 case '{':
@@ -1018,6 +1019,10 @@ internal class FormulaLexer(string expression, bool strict = true)
                 case '$':
                     Advance(1);
                     continue;
+                case '[':
+                    return position > startOffset
+                        ? ScanStructuredReference(startOffset)
+                        : CreateIdentifierToken(expression[startOffset..position], hasLetters, hasNumbers);
 
                 default:
                     if (Rune.TryGetRuneAt(expression, position, out var rune) && Rune.IsLetterOrDigit(rune))
@@ -1030,6 +1035,29 @@ internal class FormulaLexer(string expression, bool strict = true)
                     throw new InvalidOperationException($"Unexpected character '{Peek()}' at position {position}.");
             }
         }
+    }
+
+    private FormulaToken ScanStructuredReference(int startOffset)
+    {
+        var close = StructuredReference.FindClosingBracket(expression, position);
+
+        if (close < 0)
+        {
+            position = expression.Length;
+            return new FormulaToken(FormulaTokenType.Unknown, expression[startOffset..]);
+        }
+
+        var tableName = expression[startOffset..position];
+        var body = expression[(position + 1)..close];
+        position = close + 1;
+        var text = expression[startOffset..position];
+
+        if (!StructuredReference.TryParse(tableName, body, out var reference))
+        {
+            return new FormulaToken(FormulaTokenType.Unknown, text);
+        }
+
+        return new FormulaToken(FormulaTokenType.StructuredReference, text) { StructuredReference = reference };
     }
 
     private FormulaToken ScanQuotedSheetReference()

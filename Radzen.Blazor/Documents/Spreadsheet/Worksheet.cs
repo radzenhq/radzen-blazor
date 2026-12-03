@@ -289,20 +289,26 @@ public partial class Worksheet
     /// <exception cref="ArgumentException">Thrown when <paramref name="range"/> is invalid or the name is already in use.</exception>
     public Table AddTable(string name, RangeRef range, bool hasHeaders = true, bool totalsRowShown = false)
     {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+
+        if (Workbook.FindTable(name, this) is not null)
+        {
+            throw new ArgumentException($"A table named '{name}' already exists in the workbook.", nameof(name));
+        }
+
+        return AddLoadedTable(name, range, hasHeaders, totalsRowShown);
+    }
+
+    internal Table AddLoadedTable(string name, RangeRef range, bool hasHeaders, bool totalsRowShown)
+    {
         if (range == RangeRef.Invalid || range.Rows == 0 || range.Columns == 0)
         {
             throw new ArgumentException("Invalid range for Table.");
         }
-        ArgumentException.ThrowIfNullOrEmpty(name);
-
-        if (tables.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new ArgumentException($"A table named '{name}' already exists on this sheet.", nameof(name));
-        }
 
         var table = new Table(this, name, range, hasHeaders, totalsRowShown);
         tables.Add(table);
-        OnChromeChanged();
+        OnTablesChanged();
         return table;
     }
 
@@ -313,7 +319,7 @@ public partial class Worksheet
     {
         ArgumentNullException.ThrowIfNull(table);
         var removed = tables.Remove(table);
-        OnChromeChanged();
+        OnTablesChanged();
         return removed;
     }
 
@@ -500,7 +506,7 @@ public partial class Worksheet
         }
 
         tables.Add(table);
-        OnChromeChanged();
+        OnTablesChanged();
     }
 
     private void ShiftTables(Func<Table, TableShift> shift)
@@ -521,7 +527,7 @@ public partial class Worksheet
 
         if (changed)
         {
-            OnChromeChanged();
+            OnTablesChanged();
         }
     }
 
@@ -568,6 +574,12 @@ public partial class Worksheet
     /// changes and dependent cell views must refresh.
     /// </summary>
     public event Action? ChromeChanged;
+
+    internal void OnTablesChanged()
+    {
+        Workbook.OnTablesChanged();
+        OnChromeChanged();
+    }
 
     internal void OnChromeChanged()
     {

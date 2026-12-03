@@ -17,6 +17,7 @@ internal interface IFormulaSyntaxNodeVisitor
     void VisitRange(RangeSyntaxNode rangeSyntaxNode);
     void VisitName(NameSyntaxNode nameSyntaxNode);
     void VisitEmptyArgument(EmptyArgumentSyntaxNode emptyArgumentSyntaxNode);
+    void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode);
 }
 
 internal class FormulaSyntaxTree(FormulaSyntaxNode root, List<string> errors)
@@ -111,6 +112,11 @@ abstract class FormulaSyntaxNodeVisitorBase : IFormulaSyntaxNodeVisitor
         rangeSyntaxNode.End.Accept(this);
 
         Visit(rangeSyntaxNode);
+    }
+
+    public virtual void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
+    {
+        Visit(structuredReferenceSyntaxNode);
     }
 
     public virtual void VisitName(NameSyntaxNode nameSyntaxNode)
@@ -310,6 +316,16 @@ internal class NameSyntaxNode(FormulaToken token) : FormulaSyntaxNode(token)
     public override void Accept(IFormulaSyntaxNodeVisitor visitor)
     {
         visitor.VisitName(this);
+    }
+}
+
+internal class StructuredReferenceSyntaxNode(FormulaToken token) : FormulaSyntaxNode(token)
+{
+    public StructuredReference Reference { get; } = token.StructuredReference!;
+
+    public override void Accept(IFormulaSyntaxNodeVisitor visitor)
+    {
+        visitor.VisitStructuredReference(this);
     }
 }
 
@@ -517,6 +533,12 @@ internal class FormulaParser
         if (token.Type == FormulaTokenType.Identifier)
         {
             return ParseFunctionCallOrName();
+        }
+
+        if (token.Type == FormulaTokenType.StructuredReference)
+        {
+            Advance(1);
+            return new StructuredReferenceSyntaxNode(token);
         }
 
         if (token.Type == FormulaTokenType.BooleanLiteral)
