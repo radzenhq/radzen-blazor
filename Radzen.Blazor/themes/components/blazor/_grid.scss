@@ -1291,6 +1291,11 @@ $column-draggable-shadow: 0 8px 10px 0 rgba(0, 0, 0, 0.1) !default;
   padding: var(--rz-grid-group-header-padding);
   background-color: var(--rz-grid-header-background-color);
   border-bottom: var(--rz-grid-bottom-cell-border);
+
+  > .rz-custom-header:only-child {
+    flex: auto;
+    min-width: 0;
+  }
 }
 
 .rz-group-header-items {
