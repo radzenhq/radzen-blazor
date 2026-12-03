@@ -459,8 +459,12 @@ public class Workbook
 
     private static bool IsTableHeader(Cell cell)
     {
-        foreach (var table in cell.Worksheet.Tables)
+        var tables = cell.Worksheet.Tables;
+
+        for (var i = 0; i < tables.Count; i++)
         {
+            var table = tables[i];
+
             if (table.ShowHeaderRow && cell.Address.Row == table.Range.Start.Row
                 && cell.Address.Column >= table.Range.Start.Column && cell.Address.Column <= table.Range.End.Column)
             {
