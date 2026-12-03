@@ -11,7 +11,7 @@ class EdateFunction : FormulaFunction
     public override FunctionParameter[] Parameters =>
     [
         new("start_date", ParameterType.Single, isRequired: true),
-        new("months", ParameterType.Single, isRequired: true)
+        new("months", ParameterType.Single, isRequired: true) { EmptyArgument = EmptyArgument.NotAvailable }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

@@ -12,7 +12,7 @@ abstract class StatisticalAggregateFunctionBase : FormulaFunction
 
     public override FunctionParameter[] Parameters =>
     [
-        new("number", ParameterType.Sequence, isRequired: true)
+        new("number", ParameterType.Sequence, isRequired: true) { EmptyArgument = EmptyArgument.Zero }
     ];
 
     protected abstract CellData Compute(List<double> numbers);

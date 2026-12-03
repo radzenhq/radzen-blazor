@@ -10,7 +10,7 @@ class IfsFunction : FormulaFunction
 
     public override FunctionParameter[] Parameters =>
     [
-        new("args", ParameterType.Group, isRequired: true) { IsLazy = true }
+        new("args", ParameterType.Group, isRequired: true) { IsLazy = true, EmptyArgument = EmptyArgument.Zero }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

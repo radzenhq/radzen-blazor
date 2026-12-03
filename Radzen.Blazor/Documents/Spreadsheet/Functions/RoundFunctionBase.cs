@@ -58,16 +58,9 @@ abstract class RoundFunctionBase : FormulaFunction
                 return CellData.FromError(CellError.Value);
             }
         }
-        else if (digitsArg.Type == CellDataType.Number)
+        else if (digitsArg.TryCoerceToNumber(out var dn, allowBooleans: false, nonNumericTextAsZero: false))
         {
-            digits = digitsArg.GetValueOrDefault<double?>();
-        }
-        else if (digitsArg.Type == CellDataType.String)
-        {
-            if (digitsArg.TryCoerceToNumber(out var dn, allowBooleans: false, nonNumericTextAsZero: false))
-            {
-                digits = dn;
-            }
+            digits = dn;
         }
 
         if (digits is null)

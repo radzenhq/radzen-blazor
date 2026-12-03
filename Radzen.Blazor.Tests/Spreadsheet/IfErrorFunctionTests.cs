@@ -62,7 +62,7 @@ public class IfErrorFunctionTests
         sheet.Cells["A2"].Value = 0;
         sheet.Cells["A3"].Formula = "=IFERROR(A1/A2, A4)";
 
-        Assert.Equal("", sheet.Cells["A3"].Value);
+        Assert.Equal(0d, sheet.Cells["A3"].Value);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class IfErrorFunctionTests
     {
         sheet.Cells["A1"].Formula = "=IFERROR(A2, \"Empty cell\")";
 
-        Assert.Equal("", sheet.Cells["A1"].Value);
+        Assert.Equal(0d, sheet.Cells["A1"].Value);
     }
 
     [Fact]

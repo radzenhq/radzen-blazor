@@ -13,7 +13,7 @@ class XMatchFunction : FormulaFunction
         new("match_mode", ParameterType.Single, isRequired: false),
         // search_mode is accepted for signature compatibility; the engine always searches first-to-last,
         // which matches Excel on the sorted input that approximate modes assume.
-        new("search_mode", ParameterType.Single, isRequired: false)
+        new("search_mode", ParameterType.Single, isRequired: false) { EmptyArgument = EmptyArgument.Omitted }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)
@@ -34,6 +34,16 @@ class XMatchFunction : FormulaFunction
         if (!TryGetInteger(arguments, "match_mode", isRequired: false, defaultValue: 0, out var matchMode, out var matchError))
         {
             return matchError!;
+        }
+
+        if (!TryGetInteger(arguments, "search_mode", isRequired: false, defaultValue: 1, out var searchMode, out var searchModeError))
+        {
+            return searchModeError!;
+        }
+
+        if (searchMode is not (1 or -1 or 2 or -2))
+        {
+            return CellData.FromError(CellError.Value);
         }
 
         var (mode, wildcards) = matchMode switch

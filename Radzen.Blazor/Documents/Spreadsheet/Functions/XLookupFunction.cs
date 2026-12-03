@@ -11,9 +11,9 @@ class XLookupFunction : FormulaFunction
         new("lookup_value", ParameterType.Single, isRequired: false),
         new("lookup_array", ParameterType.Collection, isRequired: true),
         new("return_array", ParameterType.Collection, isRequired: true) { IsReference = true },
-        new("if_not_found", ParameterType.Single, isRequired: false),
+        new("if_not_found", ParameterType.Single, isRequired: false) { EmptyArgument = EmptyArgument.Omitted },
         new("match_mode", ParameterType.Single, isRequired: false),
-        new("search_mode", ParameterType.Single, isRequired: false)
+        new("search_mode", ParameterType.Single, isRequired: false) { EmptyArgument = EmptyArgument.Omitted }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)
@@ -24,7 +24,6 @@ class XLookupFunction : FormulaFunction
         var returnArray = returnReference is null ? arguments.GetRange("return_array") : null;
         var ifNotFound = arguments.GetSingle("if_not_found");
         var matchModeArg = arguments.GetSingle("match_mode");
-        var searchModeArg = arguments.GetSingle("search_mode");
 
         if (lookupArray is null || (returnReference is null && returnArray is null))
         {
@@ -78,7 +77,16 @@ class XLookupFunction : FormulaFunction
         }
 
         var matchMode = matchModeArg?.GetValueOrDefault<int?>() ?? 0; // 0 default
-        var searchMode = searchModeArg?.GetValueOrDefault<int?>() ?? 1; // 1 default
+
+        if (!TryGetInteger(arguments, "search_mode", isRequired: false, defaultValue: 1, out var searchMode, out var searchModeError))
+        {
+            return searchModeError!;
+        }
+
+        if (searchMode is not (1 or -1 or 2 or -2))
+        {
+            return CellData.FromError(CellError.Value);
+        }
 
         // Wildcard matching only applies when match_mode == 2 and lookup_value is string
         bool useWildcard = matchMode == 2 && lookupValue.Type == CellDataType.String;

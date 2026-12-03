@@ -32,7 +32,7 @@ class ConcatFunction : FormulaFunction
                 return v;
             }
 
-            var s = v.GetValueOrDefault<string?>() ?? string.Empty;
+            var s = v.Type == CellDataType.Boolean ? v.ToString() : v.GetValueOrDefault<string?>() ?? string.Empty;
             sb.Append(s);
         }
 

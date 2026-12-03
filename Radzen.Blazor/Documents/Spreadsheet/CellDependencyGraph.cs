@@ -375,6 +375,10 @@ class DependencyVisitor(Worksheet sheet) : IFormulaSyntaxNodeVisitor
     {
     }
 
+    public void VisitEmptyArgument(EmptyArgumentSyntaxNode emptyArgumentSyntaxNode)
+    {
+    }
+
     public void VisitBinaryExpression(BinaryExpressionSyntaxNode binaryExpressionSyntaxNode)
     {
         binaryExpressionSyntaxNode.Left.Accept(this);

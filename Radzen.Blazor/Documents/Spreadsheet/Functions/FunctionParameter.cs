@@ -61,4 +61,15 @@ public class FunctionParameter(string name, ParameterType type, bool isRequired 
     internal bool IsLazy { get; init; }
 
     internal bool AcceptsErrors { get; init; }
+
+    internal EmptyArgument EmptyArgument { get; init; }
+}
+
+internal enum EmptyArgument
+{
+    Blank,
+    Zero,
+    False,
+    Omitted,
+    NotAvailable
 }

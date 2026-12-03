@@ -8,7 +8,7 @@ abstract class MinMaxAllBase : FormulaFunction
 
     public override FunctionParameter[] Parameters =>
     [
-        new ("value", ParameterType.Sequence, isRequired: true)
+        new ("value", ParameterType.Sequence, isRequired: true) { EmptyArgument = EmptyArgument.Zero }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

@@ -8,7 +8,7 @@ class OrFunction : FormulaFunction
 
     public override FunctionParameter[] Parameters =>
     [
-        new ("logical", ParameterType.Sequence, isRequired: true)
+        new ("logical", ParameterType.Sequence, isRequired: true) { EmptyArgument = EmptyArgument.False }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

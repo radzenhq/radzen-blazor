@@ -90,6 +90,11 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
         value = CellData.FromError(errorLiteralSyntaxNode.Token.ErrorValue);
     }
 
+    public void VisitEmptyArgument(EmptyArgumentSyntaxNode emptyArgumentSyntaxNode)
+    {
+        value = CellData.Empty;
+    }
+
     public void VisitBinaryExpression(BinaryExpressionSyntaxNode binaryExpressionSyntaxNode)
     {
         binaryExpressionSyntaxNode.Left.Accept(this);
@@ -704,6 +709,12 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
                 {
                     var argumentNode = argumentNodes[argumentIndex];
 
+                    if (argumentNode is EmptyArgumentSyntaxNode && paramDef.EmptyArgument == EmptyArgument.Omitted)
+                    {
+                        argumentIndex++;
+                        continue;
+                    }
+
                     if (paramDef.IsLazy && lazy)
                     {
                         functionArguments.Set(paramDef.Name, new LazyArgument(() => EvaluateLazyArgument(argumentNode, function, paramDef)));
@@ -788,6 +799,19 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
 
     private List<CellData>? ProcessArgument(FormulaSyntaxNode argumentNode, FormulaFunction function, FunctionParameter parameter)
     {
+        if (argumentNode is EmptyArgumentSyntaxNode)
+        {
+            switch (parameter.EmptyArgument)
+            {
+                case EmptyArgument.Zero:
+                    return [CellData.FromNumber(0d)];
+                case EmptyArgument.False:
+                    return [CellData.FromBoolean(false)];
+                case EmptyArgument.NotAvailable:
+                    return [CellData.FromError(CellError.NA)];
+            }
+        }
+
         var outerArrayContext = arrayContext;
         arrayContext = outerArrayContext || parameter.Type != ParameterType.Single;
         argumentNode.Accept(this);

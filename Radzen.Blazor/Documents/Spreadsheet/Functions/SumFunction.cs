@@ -8,7 +8,7 @@ class SumFunction : FormulaFunction
     public override bool CoerceLiteralBooleans => true;
     public override FunctionParameter[] Parameters =>
     [
-        new ("number", ParameterType.Sequence, isRequired: true)
+        new ("number", ParameterType.Sequence, isRequired: true) { EmptyArgument = EmptyArgument.Zero }
     ];
 
     public override CellData Evaluate(FunctionArguments arguments)

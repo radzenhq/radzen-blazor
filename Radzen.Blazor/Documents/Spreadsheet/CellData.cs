@@ -291,6 +291,8 @@ public class CellData : IComparable, IComparable<CellData>
             case CellDataType.Number:
                 number = GetValueOrDefault<double>();
                 return true;
+            case CellDataType.Empty:
+                return true;
             case CellDataType.String:
                 if (TryConvertFromString(GetValueOrDefault<string>(), out var converted, out var valueType))
                 {
@@ -655,10 +657,9 @@ public class CellData : IComparable, IComparable<CellData>
             return IsError && GetValueOrDefault<CellError>() == criteria.GetValueOrDefault<CellError>();
         }
 
-        // Empty criteria only matches empty cells.
         if (criteria.IsEmpty)
         {
-            return IsEmpty;
+            return IsEqualTo(FromNumber(0d));
         }
 
         // String criteria carries Excel's operator/wildcard syntax; other types are direct equality.
