@@ -84,7 +84,7 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
-        public async Task Appointment_DisposedWhileCreatingDraggable_DoesNotUseDisposedReference()
+        public void Appointment_DisposedWhileCreatingDraggable_DoesNotUseDisposedReference()
         {
             using var ctx = new TestContext();
             var js = new FakeJSRuntime();
@@ -118,7 +118,7 @@ namespace Radzen.Blazor.Tests
             var draggable = new FakeJSObjectReference();
             js.Draggable.SetResult(draggable);
 
-            await Task.Delay(100);
+            cut.WaitForAssertion(() => Assert.True(draggable.Disposed));
 
             Assert.False(ctx.Renderer.UnhandledException.IsCompleted, ctx.Renderer.UnhandledException.IsCompleted ? ctx.Renderer.UnhandledException.Result.ToString() : null);
             Assert.DoesNotContain("Radzen.createSchedulerResizable", js.Invocations);

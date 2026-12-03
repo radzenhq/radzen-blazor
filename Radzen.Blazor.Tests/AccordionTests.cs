@@ -719,9 +719,12 @@ namespace Radzen.Blazor.Tests
             Assert.Contains(module.Invocations, i => i.Identifier == "setMultiple" && Equals(i.Arguments[0], true));
 
             host.FindAll(".rz-accordion-header button")[1].Click();
-            var buttons = host.FindAll(".rz-accordion-header button");
-            Assert.Equal("true", buttons[0].GetAttribute("aria-expanded"));
-            Assert.Equal("true", buttons[1].GetAttribute("aria-expanded"));
+            host.WaitForAssertion(() =>
+            {
+                var buttons = host.FindAll(".rz-accordion-header button");
+                Assert.Equal("true", buttons[0].GetAttribute("aria-expanded"));
+                Assert.Equal("true", buttons[1].GetAttribute("aria-expanded"));
+            });
         }
     }
 }

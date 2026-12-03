@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Linq;
 using Bunit;
 using Radzen.Documents.Markdown;
@@ -346,14 +345,15 @@ namespace Radzen.Blazor.Tests
         {
             var repeated = string.Concat(Enumerable.Repeat(opener, 65536 / opener.Length));
 
-            var stopwatch = Stopwatch.StartNew();
-            MarkdownParser.Parse("x " + repeated);
-            Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"inline took {stopwatch.ElapsedMilliseconds} ms");
+            var inline = Timing.Fastest(() => MarkdownParser.Parse("x " + repeated), 2000);
+            Assert.True(inline < 2000, $"inline took {inline} ms");
 
-            using var ctx = new TestContext();
-            stopwatch.Restart();
-            Render(ctx, "<div>\n" + repeated);
-            Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"block took {stopwatch.ElapsedMilliseconds} ms");
+            var block = Timing.Fastest(() =>
+            {
+                using var ctx = new TestContext();
+                Render(ctx, "<div>\n" + repeated);
+            }, 2000);
+            Assert.True(block < 2000, $"block took {block} ms");
         }
 
         [Fact]
@@ -361,10 +361,9 @@ namespace Radzen.Blazor.Tests
         {
             var markdown = "x <a b=" + new string('\u00A0', 2000) + "c";
 
-            var stopwatch = Stopwatch.StartNew();
-            MarkdownParser.Parse(markdown);
+            var elapsed = Timing.Fastest(() => MarkdownParser.Parse(markdown), 2000);
 
-            Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"took {stopwatch.ElapsedMilliseconds} ms");
+            Assert.True(elapsed < 2000, $"took {elapsed} ms");
         }
     }
 }

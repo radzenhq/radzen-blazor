@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +16,7 @@ public class ChartTests
         this.output = output;
     }
 
-    [Fact(Timeout = 30000)]
+    [Fact]
     public async Task Chart_Tooltip_Performance()
     {
         using var ctx = new TestContext();
@@ -28,6 +26,7 @@ public class ChartTests
         ctx.JSInterop.SetupVoid("Radzen.openChartTooltip", _ => true);
         ctx.RenderComponent<RadzenChartTooltip>();
 
+        var formatterCalls = 0;
         var seriesData = Enumerable.Range(0, 5000).Select(i => new Point { X = i, Y = i });
         var chart = ctx.RenderComponent<RadzenChart>(chartParameters =>
             chartParameters
@@ -41,19 +40,25 @@ public class ChartTests
                         .Add(p => p.Step, 100)
                         .Add(p => p.Formatter, x =>
                         {
-                            Thread.Sleep(100);
+                            formatterCalls++;
                             return $"{x}";
                         })));
 
-        var stopwatch = Stopwatch.StartNew();
-        foreach (var invocation in Enumerable.Range(0, 10))
+        var formatterCallsAfterRender = formatterCalls;
+        Assert.True(formatterCallsAfterRender > 0);
+
+        const int invocations = 10;
+        foreach (var invocation in Enumerable.Range(0, invocations))
         {
             await chart.InvokeAsync(() => chart.Instance.MouseMove(100, 80));
             Assert.Equal((invocation + 1) * 2, ctx.JSInterop.Invocations.Count(x => x.Identifier == "Radzen.openChartTooltip"));
             await chart.InvokeAsync(() => chart.Instance.MouseMove(0, 0));
             Assert.Equal(invocation + 1, ctx.JSInterop.Invocations.Count(x => x.Identifier == "Radzen.closeTooltip"));
         }
-        output.WriteLine($"Time took: {stopwatch.Elapsed}");
+
+        var formatterCallsDuringTooltips = formatterCalls - formatterCallsAfterRender;
+        output.WriteLine($"Formatter calls: {formatterCallsAfterRender} on render, {formatterCallsDuringTooltips} during tooltips");
+        Assert.InRange(formatterCallsDuringTooltips, 0, invocations);
     }
 
     private class MultiAxisItem

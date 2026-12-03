@@ -71,6 +71,11 @@ namespace Radzen.Blazor.Tests
             return ctx;
         }
 
+        static void WaitForLoad(IRenderedComponent<Host> cut)
+        {
+            cut.WaitForState(() => cut.Instance.Loads.Count > 0 && cut.Instance.InFlight == 0, TimeSpan.FromSeconds(10));
+        }
+
         static async Task<IRenderedComponent<Host>> RenderHost(TestContext ctx)
         {
             var cut = ctx.RenderComponent<Host>();
@@ -150,6 +155,7 @@ namespace Radzen.Blazor.Tests
                 host.From = new DateTime(2024, 3, 1);
                 host.Rerender();
             });
+            WaitForLoad(cut);
             await Task.Delay(100);
 
             var filter = Assert.Single(host.Loads.Last());
@@ -170,6 +176,7 @@ namespace Radzen.Blazor.Tests
                 host.To = null;
                 host.Rerender();
             });
+            WaitForLoad(cut);
             await Task.Delay(100);
 
             var column = host.Grid.ColumnsCollection.First();

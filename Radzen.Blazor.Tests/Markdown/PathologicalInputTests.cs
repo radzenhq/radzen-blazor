@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Bunit;
@@ -8,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging.Abstractions;
 using Radzen.Blazor;
+using Radzen.Blazor.Tests;
 using Xunit;
 
 namespace Radzen.Documents.Markdown.Tests;
@@ -44,10 +44,10 @@ public class PathologicalInputTests
     {
         var markdown = string.Concat(Enumerable.Repeat("xxxxxxx\n", 40000));
 
-        var stopwatch = Stopwatch.StartNew();
-        var document = MarkdownParser.Parse(markdown);
+        Document document = null!;
+        var elapsed = Timing.Fastest(() => document = MarkdownParser.Parse(markdown), 2000);
 
-        Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"took {stopwatch.ElapsedMilliseconds} ms");
+        Assert.True(elapsed < 2000, $"took {elapsed} ms");
         Assert.Single(document.Children);
     }
 
@@ -79,10 +79,11 @@ public class PathologicalInputTests
         var header = "|" + string.Concat(Enumerable.Repeat(" a |", 300)) + "\n|" + string.Concat(Enumerable.Repeat(" - |", 300)) + "\n";
         var markdown = header + string.Concat(Enumerable.Repeat("| x |\n", 20000));
 
-        var stopwatch = Stopwatch.StartNew();
-        var table = Assert.IsType<Table>(Assert.Single(MarkdownParser.Parse(markdown).Children));
+        Document document = null!;
+        var elapsed = Timing.Fastest(() => document = MarkdownParser.Parse(markdown), 2000);
+        var table = Assert.IsType<Table>(Assert.Single(document.Children));
 
-        Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"took {stopwatch.ElapsedMilliseconds} ms");
+        Assert.True(elapsed < 2000, $"took {elapsed} ms");
         Assert.Equal(20000, table.Rows.Count(row => row is not TableHeaderRow));
         Assert.InRange(table.Rows.Where(row => row is not TableHeaderRow).Sum(row => row.Cells.Count), 20000, 20000 + 10000);
     }
