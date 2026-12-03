@@ -183,6 +183,16 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
 
         if (isComparisonOperator)
         {
+            // Coerce Date to Excel serial number when compared against Number
+            if (left.Type == CellDataType.Date && right.Type == CellDataType.Number)
+            {
+                left = CellData.FromNumber(left.GetValueOrDefault<DateTime>().ToNumber());
+            }
+            else if (left.Type == CellDataType.Number && right.Type == CellDataType.Date)
+            {
+                right = CellData.FromNumber(right.GetValueOrDefault<DateTime>().ToNumber());
+            }
+
             switch (op)
             {
                 case BinaryOperator.Equals:
