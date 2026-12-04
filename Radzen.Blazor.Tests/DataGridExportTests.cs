@@ -321,6 +321,33 @@ public class DataGridExportTests
     }
 
     [Fact]
+    public async Task ToWorkbookAsync_BlendsTranslucentThemeColorsOverWhite()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[]
+        {
+            "rgba(255, 255, 255, 0.55)",
+            "rgb(16, 24, 32)",
+            "rgba(255, 255, 255, 0.45)",
+            "rgb(16, 24, 32)",
+            "rgba(0, 0, 0, 0.025)",
+            null,
+            null,
+            null,
+            "ltr"
+        });
+        var rows = Enumerable.Range(1, 2).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var component = RenderGrid(context, rows);
+
+        var workbook = await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+        var sheet = workbook.Sheets[0];
+
+        Assert.Equal("#FFFFFF", sheet.Cells[0, 0].Format.BackgroundColor);
+        Assert.Equal("#FFFFFF", sheet.Cells[1, 0].Format.BackgroundColor);
+        Assert.Equal("#F9F9F9", sheet.Cells[2, 0].Format.BackgroundColor);
+    }
+
+    [Fact]
     public async Task ToWorkbookAsync_KeepsDefaultFormattingWhenThemeDisabled()
     {
         using var context = CreateContext();
