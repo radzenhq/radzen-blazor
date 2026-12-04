@@ -615,7 +615,23 @@ namespace Radzen.Blazor
 
         private static string? ToHexColor(string? value)
         {
-            return value != null && RGB.Parse(value) is { Alpha: > 0 } color ? "#" + color.ToHex() : null;
+            if (value == null || RGB.Parse(value) is not { Alpha: > 0 } color)
+            {
+                return null;
+            }
+
+            if (color.Alpha < 1)
+            {
+                // Excel fills are opaque - blend translucent theme colors over white instead of dropping the alpha.
+                color = new RGB
+                {
+                    Red = color.Red * color.Alpha + 255 * (1 - color.Alpha),
+                    Green = color.Green * color.Alpha + 255 * (1 - color.Alpha),
+                    Blue = color.Blue * color.Alpha + 255 * (1 - color.Alpha)
+                };
+            }
+
+            return "#" + color.ToHex();
         }
 
         private bool IsFormulaLike(string value)
