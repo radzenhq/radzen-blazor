@@ -2923,7 +2923,15 @@ namespace Radzen.Blazor
             var fitsRight = anchorX + gap + estTooltipWidth <= MarginLeft + plotWidth;
             var fitsLeft = anchorX - gap - estTooltipWidth >= MarginLeft;
             var rightSide = IsRTL ? !fitsLeft : fitsRight;
-            var top = Math.Max(MarginTop, Math.Min(MarginTop + plotHeight - estTooltipHeight, anchorY - estTooltipHeight / 2));
+
+            // The real height depends on the content (a shared tooltip has a row per series), so clamp the box to the
+            // plot area in CSS, where translate percentages resolve against the rendered height. The whole vertical
+            // position lives in translate (top stays 0), so it moves as one value. The estimate is kept as a lower
+            // bound: short tooltips are placed as before and taller ones no longer spill past the plot.
+            var plotBottom = MarginTop + plotHeight;
+            var translate = $"translate: 0 clamp({MarginTop.ToInvariantString()}px, " +
+                $"calc({anchorY.ToInvariantString()}px - max(50%, {(estTooltipHeight / 2).ToInvariantString()}px)), " +
+                $"calc({plotBottom.ToInvariantString()}px - max(100%, {estTooltipHeight.ToInvariantString()}px)));";
 
             string positionStyle;
             if (rightSide)
@@ -2935,7 +2943,6 @@ namespace Radzen.Blazor
                 positionStyle = $"right: {(Width!.Value - (anchorX - gap)).ToInvariantString()}px;";
             }
 
-            var borderSide = rightSide ? "border-left" : "border-right";
             var entering = !(TooltipOverlay?.BoxWasVisible ?? false);
 
             builder.OpenElement(0, "div");
@@ -2945,8 +2952,7 @@ namespace Radzen.Blazor
             builder.OpenElement(3, "div");
             builder.AddAttribute(4, "class", $"rz-chart-category-tooltip{(rightSide ? "" : " rz-chart-tooltip-left")}{(entering ? " rz-chart-tooltip-appear" : "")}");
             builder.AddAttribute(5, "style",
-                $"position: absolute; top: {top.ToInvariantString()}px; {positionStyle} " +
-                $"{borderSide}: 3px solid {series.Color}; pointer-events: none;");
+                $"position: absolute; top: 0; {translate} {positionStyle} pointer-events: none;");
 
             builder.AddContent(6, series.RenderTooltip(data));
 
