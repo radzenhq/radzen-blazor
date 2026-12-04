@@ -389,13 +389,19 @@ namespace Radzen.Blazor
             var delta = PageNumbersCount - (endPage - startPage + 1);
             startPage = Math.Max(0, startPage - delta);
 
-            if (skip == Count)
+            // GoToPage runs before LoadData returns the Count of the new data, so the old Count must not limit it.
+            if (goToPageCount != Count)
+            {
+                goToPageCount = null;
+            }
+
+            if (skip == Count && goToPageCount == null)
             {
                 skip = pageSize * (numberOfPages - 1);
-                //InvokeAsync(Reload);
-                //PageChanged.InvokeAsync(new PagerEventArgs() { Skip = skip, Top = PageSize, PageIndex = CurrentPage });
             }
         }
+
+        int? goToPageCount;
 
         /// <summary>
         /// Gets the page.
@@ -416,6 +422,7 @@ namespace Radzen.Blazor
             if (CurrentPage != page || forceReload)
             {
                 skip = page * PageSize;
+                goToPageCount = Count;
                 await InvokeAsync(Reload);
                 await PageChanged.InvokeAsync(new PagerEventArgs() { Skip = skip, Top = PageSize, PageIndex = CurrentPage });
                 StateHasChanged();
