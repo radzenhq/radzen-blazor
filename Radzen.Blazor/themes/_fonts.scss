@@ -6,6 +6,7 @@ $fonts-path: '../fonts';
          url('#{$fonts-path}/MaterialSymbolsOutlined.woff2') format('woff2-variations');
   font-style: normal;
   font-weight: 100 700;
+  font-display: block;
 }
 
 @if $material == false and $fluent == false {
