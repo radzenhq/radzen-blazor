@@ -248,6 +248,15 @@ namespace Radzen.Blazor
                 SetFilterOperator(FilterOperator.Contains);
             }
 
+            if (FilterMultiple
+                && _filterPropertyType != null
+                && (PropertyAccess.IsEnum(_filterPropertyType) || PropertyAccess.IsNullableEnum(_filterPropertyType))
+                && _filterOperator == null
+                && (filterOperator == null || filterOperator == FilterOperator.Equals))
+            {
+                filterOperator = FilterOperator.In;
+            }
+
             if (!string.IsNullOrEmpty(Property) && !string.IsNullOrEmpty(FilterProperty))
             {
                 UniqueID = $"{Property}.{FilterProperty}"; // To be sure the column uniqueID is unique even when filtering on sub property.
@@ -614,6 +623,15 @@ namespace Radzen.Blazor
         /// <value><c>true</c> if filterable; otherwise, <c>false</c>.</value>
         [Parameter]
         public bool Filterable { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets whether an enum column's simple filter accepts more than one value.
+        /// When <c>true</c>, <see cref="FilterMode.Simple"/> and <see cref="FilterMode.SimpleWithMenu"/> render a
+        /// multi-select dropdown of every enum value and apply <see cref="FilterOperator.In"/>.
+        /// The default single-value dropdown is unchanged.
+        /// </summary>
+        [Parameter]
+        public bool FilterMultiple { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether this <see cref="RadzenDataGridColumn{TItem}"/> is sortable.
@@ -1654,6 +1672,51 @@ namespace Radzen.Blazor
                 && value != FilterOperator.IsNotNull
                 && value != FilterOperator.IsEmpty
                 && value != FilterOperator.IsNotEmpty;
+        }
+
+        /// <summary>
+        /// Values currently selected in an enum column whose <see cref="FilterMultiple"/> filter is active.
+        /// </summary>
+        internal IEnumerable<object> GetEnumMultipleFilterValues()
+        {
+            if (GetFilterValue() is IEnumerable enumerable and not string)
+            {
+                return enumerable.Cast<object>().Where(value => value != null).ToList();
+            }
+
+            return Array.Empty<object>();
+        }
+
+        /// <summary>
+        /// Applies a multi-value enum filter from the simple-filter dropdown.
+        /// An empty selection clears the filter. Selected values use <see cref="FilterOperator.In"/>.
+        /// </summary>
+        internal async Task ApplyEnumMultipleFilterAsync(object? selected)
+        {
+            var values = new List<object>();
+            if (selected is IEnumerable enumerable and not string)
+            {
+                foreach (var item in enumerable)
+                {
+                    if (item != null)
+                    {
+                        values.Add(item);
+                    }
+                }
+            }
+
+            if (values.Count == 0)
+            {
+                await Grid.ClearFilter(this);
+                return;
+            }
+
+            SetFilterValue(values);
+            SetFilterOperator(FilterOperator.In);
+            secondFilterValue = null;
+            secondFilterValueCleared = true;
+            SetSecondFilterOperator(null);
+            await Grid.ApplyFilter(this);
         }
 
         /// <summary>
