@@ -1376,6 +1376,41 @@ namespace Radzen
             return "";
         }
 
+        static string? FormatEnumListODataFilter(Type propertyType, string property, object? filterValue, FilterOperator columnFilterOperator)
+        {
+            if (!PropertyAccess.IsEnum(propertyType) && !PropertyAccess.IsNullableEnum(propertyType))
+            {
+                return null;
+            }
+
+            if (filterValue is not IEnumerable values || filterValue is string
+                || (columnFilterOperator != FilterOperator.In && columnFilterOperator != FilterOperator.NotIn))
+            {
+                return null;
+            }
+
+            var quoted = new List<string>();
+            foreach (var item in values)
+            {
+                if (item == null)
+                {
+                    continue;
+                }
+
+                quoted.Add("'" + Convert.ChangeType(item, typeof(string), CultureInfo.InvariantCulture) + "'");
+            }
+
+            if (quoted.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var list = "(" + string.Join(",", quoted) + ")";
+            return columnFilterOperator == FilterOperator.NotIn
+                ? $"not({property} in {list})"
+                : $"{property} in {list}";
+        }
+
         /// <summary>
         /// Gets the column o data filter.
         /// </summary>
@@ -1397,6 +1432,20 @@ namespace Radzen
 
             var odataFilterOperator = ODataFilterOperators[columnFilterOperator];
 
+            if (column.Grid.FilterCaseSensitivity == FilterCaseSensitivity.CaseInsensitive && column.FilterPropertyType == typeof(string))
+            {
+                property = $"tolower({property})";
+            }
+
+            if (column.FilterPropertyType != null)
+            {
+                var enumListFilter = FormatEnumListODataFilter(column.FilterPropertyType, property, filterValue, columnFilterOperator);
+                if (enumListFilter != null)
+                {
+                    return enumListFilter;
+                }
+            }
+
             var value = column.FilterPropertyType != null && IsEnumerable(column.FilterPropertyType) && column.FilterPropertyType != typeof(string)
                 ? null
                 : (string)Convert.ChangeType(filterValue is DateTimeOffset ?
@@ -1404,11 +1453,6 @@ namespace Radzen
                                 ((DateOnly)filterValue).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) :
                                     filterValue is Guid ? ((Guid)filterValue).ToString() : 
                                         filterValue!, typeof(string), CultureInfo.InvariantCulture);
-
-            if (column.Grid.FilterCaseSensitivity == FilterCaseSensitivity.CaseInsensitive && column.FilterPropertyType == typeof(string))
-            {
-                property = $"tolower({property})";
-            }
 
             if (column.FilterPropertyType != null && (PropertyAccess.IsEnum(column.FilterPropertyType) || PropertyAccess.IsNullableEnum(column.FilterPropertyType)))
             {

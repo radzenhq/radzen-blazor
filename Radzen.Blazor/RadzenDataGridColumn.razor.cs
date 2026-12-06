@@ -248,14 +248,7 @@ namespace Radzen.Blazor
                 SetFilterOperator(FilterOperator.Contains);
             }
 
-            if (FilterMultiple
-                && _filterPropertyType != null
-                && (PropertyAccess.IsEnum(_filterPropertyType) || PropertyAccess.IsNullableEnum(_filterPropertyType))
-                && _filterOperator == null
-                && (filterOperator == null || filterOperator == FilterOperator.Equals))
-            {
-                filterOperator = FilterOperator.In;
-            }
+            ApplyEnumMultipleFilterOperator();
 
             if (!string.IsNullOrEmpty(Property) && !string.IsNullOrEmpty(FilterProperty))
             {
@@ -628,6 +621,8 @@ namespace Radzen.Blazor
         /// Gets or sets whether an enum column's simple filter accepts more than one value.
         /// When <c>true</c>, <see cref="FilterMode.Simple"/> and <see cref="FilterMode.SimpleWithMenu"/> render a
         /// multi-select dropdown of every enum value and apply <see cref="FilterOperator.In"/>.
+        /// A nullable enum lists only its members. The empty <see cref="RadzenDataGrid{TItem}.EnumNullFilterText"/> item stays on the single-value dropdown.
+        /// <see cref="FilterMode.Advanced"/> and <see cref="FilterMode.CheckBoxList"/> keep their existing filter UI.
         /// The default single-value dropdown is unchanged.
         /// </summary>
         [Parameter]
@@ -1478,6 +1473,11 @@ namespace Radzen.Blazor
             {
                 logicalFilterOperator = newLogicalFilterOperator;
             }
+
+            if (_filterPropertyType != null)
+            {
+                ApplyEnumMultipleFilterOperator();
+            }
         }
 
         /// <summary>
@@ -1674,17 +1674,62 @@ namespace Radzen.Blazor
                 && value != FilterOperator.IsNotEmpty;
         }
 
+        IEnumerable<object>? _enumFilterItems;
+        Type? _enumFilterItemsType;
+        Func<Enum, string?>? _enumValueTranslation;
+        Func<string, string>? _enumTextTranslation;
+        object? _enumMultipleValuesSource;
+        List<object>? _enumMultipleValues;
+
+        /// <summary>
+        /// Enum members shown by the simple filter, cached for this column until the enum type or translation hooks change.
+        /// </summary>
+        [UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2072, Justification = TrimMessages.EnumTypePreserved)]
+        internal IEnumerable<object> GetEnumFilterItems()
+        {
+            var propertyType = FilterPropertyType;
+            var enumType = propertyType == null ? null : Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+            if (enumType == null || !enumType.IsEnum)
+            {
+                return Array.Empty<object>();
+            }
+
+            var valueTranslation = Grid?.EnumTranslationFunc;
+            var textTranslation = Grid?.EnumFilterTranslationFunc;
+            if (_enumFilterItems != null
+                && _enumFilterItemsType == enumType
+                && Equals(_enumValueTranslation, valueTranslation)
+                && Equals(_enumTextTranslation, textTranslation))
+            {
+                return _enumFilterItems;
+            }
+
+            // List<DropDownItem<object>>, not List<object>. The dropdown reads ValueProperty from Data's element type.
+            var items = EnumExtensions.EnumAsKeyValuePair(enumType, valueTranslation, textTranslation)
+                .Cast<DropDownItem<object>>()
+                .ToList();
+            _enumFilterItems = items;
+            _enumFilterItemsType = enumType;
+            _enumValueTranslation = valueTranslation;
+            _enumTextTranslation = textTranslation;
+            return items;
+        }
+
         /// <summary>
         /// Values currently selected in an enum column whose <see cref="FilterMultiple"/> filter is active.
+        /// Enum instances are normalized to <see cref="Enum.GetUnderlyingType"/> so they match the dropdown items.
         /// </summary>
         internal IEnumerable<object> GetEnumMultipleFilterValues()
         {
-            if (GetFilterValue() is IEnumerable enumerable and not string)
+            var current = GetFilterValue();
+            if (ReferenceEquals(current, _enumMultipleValuesSource) && _enumMultipleValues != null)
             {
-                return enumerable.Cast<object>().Where(value => value != null).ToList();
+                return _enumMultipleValues;
             }
 
-            return Array.Empty<object>();
+            _enumMultipleValuesSource = current;
+            _enumMultipleValues = NormalizeEnumMultipleValues(current);
+            return _enumMultipleValues;
         }
 
         /// <summary>
@@ -1693,30 +1738,83 @@ namespace Radzen.Blazor
         /// </summary>
         internal async Task ApplyEnumMultipleFilterAsync(object? selected)
         {
-            var values = new List<object>();
-            if (selected is IEnumerable enumerable and not string)
-            {
-                foreach (var item in enumerable)
-                {
-                    if (item != null)
-                    {
-                        values.Add(item);
-                    }
-                }
-            }
-
+            var values = NormalizeEnumMultipleValues(selected);
             if (values.Count == 0)
             {
                 await Grid.ClearFilter(this);
                 return;
             }
 
-            SetFilterValue(values);
             SetFilterOperator(FilterOperator.In);
+            SetFilterValue(values);
             secondFilterValue = null;
             secondFilterValueCleared = true;
             SetSecondFilterOperator(null);
             await Grid.ApplyFilter(this);
+        }
+
+        void ApplyEnumMultipleFilterOperator()
+        {
+            if (_filterOperator != null || Grid == null)
+            {
+                return;
+            }
+
+            var propertyType = _filterPropertyType;
+            var isEnum = propertyType != null && (PropertyAccess.IsEnum(propertyType) || PropertyAccess.IsNullableEnum(propertyType));
+            var simple = (FilterMode ?? Grid.FilterMode) is Radzen.FilterMode.Simple or Radzen.FilterMode.SimpleWithMenu;
+            var allowsIn = FilterOperators == null || FilterOperators.Contains(FilterOperator.In);
+            var useIn = FilterMultiple && isEnum && simple && allowsIn;
+
+            if (useIn && (filterOperator == null || filterOperator == FilterOperator.Equals))
+            {
+                filterOperator = FilterOperator.In;
+            }
+            else if (filterOperator == FilterOperator.In && !useIn)
+            {
+                filterOperator = FilterOperator.Equals;
+            }
+        }
+
+        List<object> NormalizeEnumMultipleValues(object? current)
+        {
+            if (current is not IEnumerable enumerable || current is string)
+            {
+                return new List<object>();
+            }
+
+            var propertyType = FilterPropertyType;
+            var enumType = propertyType == null ? null : Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+            var underlying = enumType != null && enumType.IsEnum ? Enum.GetUnderlyingType(enumType) : null;
+            if (underlying != null
+                && current is List<object> existing
+                && existing.All(value => value != null && value.GetType() == underlying))
+            {
+                return existing;
+            }
+
+            var values = new List<object>();
+            foreach (var item in enumerable)
+            {
+                if (item == null)
+                {
+                    continue;
+                }
+
+                if (underlying == null || item.GetType() == underlying)
+                {
+                    values.Add(item);
+                    continue;
+                }
+
+                var converted = Convert.ChangeType(item, underlying, CultureInfo.InvariantCulture);
+                if (converted != null)
+                {
+                    values.Add(converted);
+                }
+            }
+
+            return values;
         }
 
         /// <summary>

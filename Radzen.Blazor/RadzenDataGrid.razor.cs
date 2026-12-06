@@ -5057,6 +5057,26 @@ namespace Radzen.Blazor
                 }
                 else if (type?.IsEnum == true || type != null && Nullable.GetUnderlyingType(type)?.IsEnum == true)
                 {
+                    if (element.ValueKind == JsonValueKind.Array)
+                    {
+                        var values = new List<object>();
+                        foreach (var item in element.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.Null)
+                            {
+                                continue;
+                            }
+
+                            var converted = GetFilterValue(item, type);
+                            if (converted != null)
+                            {
+                                values.Add(converted);
+                            }
+                        }
+
+                        return values;
+                    }
+
                     return element.GetInt32();
                 }
                 else if (!typeof(string).IsAssignableFrom(type) && (typeof(IEnumerable<>).IsAssignableFrom(type) || typeof(IEnumerable).IsAssignableFrom(type)))
