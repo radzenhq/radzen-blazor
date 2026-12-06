@@ -566,7 +566,7 @@
                                         }
                                         else
                                         {
-                                            @if (column.FilterMultiple)
+                                            @if (column.IsEnumMultipleFilter())
                                             {
                                                 <RadzenDropDown Style="width:100%" AllowClear="true" AllowFiltering="false" TValue="IEnumerable<object>"
                                                                 Value=@column.GetEnumMultipleFilterValues() Multiple="true" Placeholder="@EnumFilterSelectText" TextProperty="Text" ValueProperty="Value"

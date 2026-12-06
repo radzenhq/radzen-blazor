@@ -54,6 +54,12 @@ namespace Radzen.Blazor.Tests
             public LabelKind Kind { get; set; }
         }
 
+        class TaggedRow
+        {
+            public string Name { get; set; }
+            public List<string> Tags { get; set; }
+        }
+
         static readonly Row[] Rows =
         {
             new Row { Name = "A", Status = WorkState.Pending },
@@ -394,6 +400,7 @@ namespace Radzen.Blazor.Tests
         public void FilterOperatorsCanRefuseTheInOperator()
         {
             using var ctx = CreateContext();
+            var operators = new[] { FilterOperator.Equals, FilterOperator.NotEquals };
             var refused = ctx.RenderComponent<RadzenDataGrid<Row>>(parameters => parameters
                 .Add(grid => grid.AllowFiltering, true)
                 .Add(grid => grid.FilterMode, FilterMode.Simple)
@@ -403,10 +410,17 @@ namespace Radzen.Blazor.Tests
                     builder.OpenComponent<RadzenDataGridColumn<Row>>(0);
                     builder.AddAttribute(1, nameof(RadzenDataGridColumn<Row>.Property), nameof(Row.Status));
                     builder.AddAttribute(2, nameof(RadzenDataGridColumn<Row>.FilterMultiple), true);
-                    builder.AddAttribute(3, nameof(RadzenDataGridColumn<Row>.FilterOperators), new[] { FilterOperator.Equals, FilterOperator.NotEquals });
+                    builder.AddAttribute(3, nameof(RadzenDataGridColumn<Row>.FilterOperators), operators);
                     builder.CloseComponent();
                 })));
 
+            Assert.Equal(FilterOperator.Equals, refused.FindComponent<RadzenDataGridColumn<Row>>().Instance.GetFilterOperator());
+            var options = OpenItemTexts(refused);
+            Assert.Contains("Finished", options);
+            Assert.Empty(refused.FindAll(".rz-multiselect-item"));
+            refused.FindAll(".rz-dropdown-item").Single(item => item.TextContent.Contains("Finished")).Click();
+            Assert.Single(RowTexts(refused));
+            Assert.Contains("Finished", RowTexts(refused)[0]);
             Assert.Equal(FilterOperator.Equals, refused.FindComponent<RadzenDataGridColumn<Row>>().Instance.GetFilterOperator());
 
             var allowed = ctx.RenderComponent<RadzenDataGrid<Row>>(parameters => parameters
@@ -571,6 +585,115 @@ namespace Radzen.Blazor.Tests
             });
 
             Assert.Equal("Status eq '2'", singleColumn.GetColumnODataFilter());
+        }
+
+        [Fact]
+        public void FilterMultipleOnATextColumnLeavesTheOperatorAlone()
+        {
+            using var ctx = CreateContext();
+            var cut = ctx.RenderComponent<RadzenDataGrid<TaggedRow>>(parameters => parameters
+                .Add(grid => grid.AllowFiltering, true)
+                .Add(grid => grid.FilterMode, FilterMode.Simple)
+                .Add(grid => grid.Data, new[] { new TaggedRow { Name = "A", Tags = new List<string> { "x" } } })
+                .Add(grid => grid.Columns, (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<RadzenDataGridColumn<TaggedRow>>(0);
+                    builder.AddAttribute(1, nameof(RadzenDataGridColumn<TaggedRow>.Property), nameof(TaggedRow.Name));
+                    builder.AddAttribute(2, nameof(RadzenDataGridColumn<TaggedRow>.FilterMultiple), true);
+                    builder.CloseComponent();
+                })));
+
+            var column = cut.FindComponent<RadzenDataGridColumn<TaggedRow>>().Instance;
+            Assert.Equal(FilterOperator.Contains, column.GetFilterOperator());
+            Assert.Empty(cut.FindAll(".rz-multiselect-item"));
+
+            column.SetFilterOperator(FilterOperator.In);
+            cut.Render();
+            Assert.Equal(FilterOperator.In, column.GetFilterOperator());
+        }
+
+        [Fact]
+        public void EnumerableFilterKeepsTheInOperatorAcrossClearAndRender()
+        {
+            using var ctx = CreateContext();
+            var cut = ctx.RenderComponent<RadzenDataGrid<TaggedRow>>(parameters => parameters
+                .Add(grid => grid.AllowFiltering, true)
+                .Add(grid => grid.FilterMode, FilterMode.Simple)
+                .Add(grid => grid.Data, new[] { new TaggedRow { Name = "A", Tags = new List<string> { "x" } } })
+                .Add(grid => grid.Columns, (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<RadzenDataGridColumn<TaggedRow>>(0);
+                    builder.AddAttribute(1, nameof(RadzenDataGridColumn<TaggedRow>.Property), nameof(TaggedRow.Name));
+                    builder.AddAttribute(2, nameof(RadzenDataGridColumn<TaggedRow>.FilterProperty), nameof(TaggedRow.Tags));
+                    builder.CloseComponent();
+                })));
+
+            var column = cut.FindComponent<RadzenDataGridColumn<TaggedRow>>().Instance;
+            column.ClearFilters();
+            Assert.Equal(FilterOperator.In, column.GetFilterOperator());
+
+            cut.Render();
+            Assert.Equal(FilterOperator.In, column.GetFilterOperator());
+        }
+
+        [Fact]
+        public void RuntimeInOperatorStaysOnAnAdvancedEnumColumn()
+        {
+            using var ctx = CreateContext();
+            var cut = ctx.RenderComponent<RadzenDataGrid<Row>>(parameters => parameters
+                .Add(grid => grid.AllowFiltering, true)
+                .Add(grid => grid.Data, Rows)
+                .Add(grid => grid.Columns, StatusColumn(true)));
+
+            var column = cut.FindComponent<RadzenDataGridColumn<Row>>().Instance;
+            Assert.Equal(FilterOperator.Equals, column.GetFilterOperator());
+
+            column.SetFilterOperator(FilterOperator.In);
+            cut.Render();
+            Assert.Equal(FilterOperator.In, column.GetFilterOperator());
+        }
+
+        [Fact]
+        public async Task TogglingFilterMultipleClearsAnIncompatibleValue()
+        {
+            using var ctx = CreateContext();
+            var multiple = true;
+            var cut = ctx.RenderComponent<RadzenDataGrid<Row>>(parameters => parameters
+                .Add(grid => grid.AllowFiltering, true)
+                .Add(grid => grid.FilterMode, FilterMode.Simple)
+                .Add(grid => grid.Data, Rows)
+                .Add(grid => grid.Columns, (RenderFragment)(builder =>
+                {
+                    builder.OpenComponent<RadzenDataGridColumn<Row>>(0);
+                    builder.AddAttribute(1, nameof(RadzenDataGridColumn<Row>.Property), nameof(Row.Status));
+                    builder.AddAttribute(2, nameof(RadzenDataGridColumn<Row>.FilterMultiple), multiple);
+                    builder.CloseComponent();
+                })));
+
+            var column = cut.FindComponent<RadzenDataGridColumn<Row>>().Instance;
+            await cut.InvokeAsync(() => column.ApplyEnumMultipleFilterAsync(new object[] { (int)WorkState.Done, (int)WorkState.Failed }));
+            Assert.Equal(2, RowTexts(cut).Length);
+
+            multiple = false;
+            cut.Render();
+            await cut.InvokeAsync(() => cut.Instance.Reload());
+            Assert.Equal(FilterOperator.Equals, column.GetFilterOperator());
+            Assert.Null(column.GetFilterValue());
+            Assert.Equal(3, RowTexts(cut).Length);
+
+            await cut.InvokeAsync(() =>
+            {
+                column.SetFilterValue((int)WorkState.Done);
+                return cut.Instance.ApplyFilter(column, false);
+            });
+            Assert.Single(RowTexts(cut));
+
+            multiple = true;
+            cut.Render();
+            await cut.InvokeAsync(() => cut.Instance.Reload());
+            Assert.Equal(FilterOperator.In, column.GetFilterOperator());
+            Assert.Null(column.GetFilterValue());
+            Assert.Equal(3, RowTexts(cut).Length);
         }
     }
 }

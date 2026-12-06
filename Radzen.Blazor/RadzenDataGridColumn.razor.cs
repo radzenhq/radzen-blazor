@@ -622,6 +622,7 @@ namespace Radzen.Blazor
         /// When <c>true</c>, <see cref="FilterMode.Simple"/> and <see cref="FilterMode.SimpleWithMenu"/> render a
         /// multi-select dropdown of every enum value and apply <see cref="FilterOperator.In"/>.
         /// A nullable enum lists only its members. The empty <see cref="RadzenDataGrid{TItem}.EnumNullFilterText"/> item stays on the single-value dropdown.
+        /// When <see cref="FilterOperators"/> excludes <see cref="FilterOperator.In"/>, the single-value dropdown is used.
         /// <see cref="FilterMode.Advanced"/> and <see cref="FilterMode.CheckBoxList"/> keep their existing filter UI.
         /// The default single-value dropdown is unchanged.
         /// </summary>
@@ -1680,6 +1681,7 @@ namespace Radzen.Blazor
         Func<string, string>? _enumTextTranslation;
         object? _enumMultipleValuesSource;
         List<object>? _enumMultipleValues;
+        bool _enumMultipleOperatorApplied;
 
         /// <summary>
         /// Enum members shown by the simple filter, cached for this column until the enum type or translation hooks change.
@@ -1746,11 +1748,22 @@ namespace Radzen.Blazor
             }
 
             SetFilterOperator(FilterOperator.In);
+            _enumMultipleOperatorApplied = true;
             SetFilterValue(values);
             secondFilterValue = null;
             secondFilterValueCleared = true;
             SetSecondFilterOperator(null);
             await Grid.ApplyFilter(this);
+        }
+
+        /// <summary>
+        /// <c>true</c> when the simple filter should render the enum multi-select dropdown.
+        /// </summary>
+        internal bool IsEnumMultipleFilter()
+        {
+            var propertyType = FilterPropertyType;
+            var isEnum = propertyType != null && (PropertyAccess.IsEnum(propertyType) || PropertyAccess.IsNullableEnum(propertyType));
+            return FilterMultiple && isEnum && (FilterOperators == null || FilterOperators.Contains(FilterOperator.In));
         }
 
         void ApplyEnumMultipleFilterOperator()
@@ -1762,18 +1775,58 @@ namespace Radzen.Blazor
 
             var propertyType = _filterPropertyType;
             var isEnum = propertyType != null && (PropertyAccess.IsEnum(propertyType) || PropertyAccess.IsNullableEnum(propertyType));
+            if (!isEnum)
+            {
+                return;
+            }
+
             var simple = (FilterMode ?? Grid.FilterMode) is Radzen.FilterMode.Simple or Radzen.FilterMode.SimpleWithMenu;
             var allowsIn = FilterOperators == null || FilterOperators.Contains(FilterOperator.In);
-            var useIn = FilterMultiple && isEnum && simple && allowsIn;
+            var useIn = FilterMultiple && simple && allowsIn;
+
+            if (useIn && _enumMultipleOperatorApplied && filterOperator == FilterOperator.In)
+            {
+                return;
+            }
 
             if (useIn && (filterOperator == null || filterOperator == FilterOperator.Equals))
             {
                 filterOperator = FilterOperator.In;
+                _enumMultipleOperatorApplied = true;
+                ClearScalarEnumFilterValue();
+                return;
             }
-            else if (filterOperator == FilterOperator.In && !useIn)
+
+            if (_enumMultipleOperatorApplied && filterOperator == FilterOperator.In && !useIn)
             {
                 filterOperator = FilterOperator.Equals;
+                _enumMultipleOperatorApplied = false;
+                ClearListedEnumFilterValue();
             }
+        }
+
+        void ClearScalarEnumFilterValue()
+        {
+            if (filterValue == null || filterValue is string || filterValue is IEnumerable)
+            {
+                return;
+            }
+
+            filterValue = null;
+            _enumMultipleValues = null;
+            _enumMultipleValuesSource = null;
+        }
+
+        void ClearListedEnumFilterValue()
+        {
+            if (filterValue is not IEnumerable || filterValue is string)
+            {
+                return;
+            }
+
+            filterValue = null;
+            _enumMultipleValues = null;
+            _enumMultipleValuesSource = null;
         }
 
         List<object> NormalizeEnumMultipleValues(object? current)
@@ -1977,6 +2030,7 @@ namespace Radzen.Blazor
             }
 
             filterOperator = value;
+            _enumMultipleOperatorApplied = false;
         }
 
         /// <summary>
