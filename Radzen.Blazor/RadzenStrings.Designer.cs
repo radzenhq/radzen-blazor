@@ -300,6 +300,10 @@ namespace Radzen.Blazor {
         public static string AIChat_UserAvatarText { get { return ResourceManager.GetString("AIChat_UserAvatarText", resourceCulture); } }
         public static string AIChat_AssistantAvatarText { get { return ResourceManager.GetString("AIChat_AssistantAvatarText", resourceCulture); } }
         public static string Alert_CloseAriaLabel { get { return ResourceManager.GetString("Alert_CloseAriaLabel", resourceCulture); } }
+        public static string Avatar_OnlineText { get { return ResourceManager.GetString("Avatar_OnlineText", resourceCulture); } }
+        public static string Avatar_AwayText { get { return ResourceManager.GetString("Avatar_AwayText", resourceCulture); } }
+        public static string Avatar_BusyText { get { return ResourceManager.GetString("Avatar_BusyText", resourceCulture); } }
+        public static string Avatar_OfflineText { get { return ResourceManager.GetString("Avatar_OfflineText", resourceCulture); } }
         public static string Button_ImageAlternateText { get { return ResourceManager.GetString("Button_ImageAlternateText", resourceCulture); } }
         public static string Carousel_PagerButtonAriaLabelFormat { get { return ResourceManager.GetString("Carousel_PagerButtonAriaLabelFormat", resourceCulture); } }
         public static string Carousel_PrevAriaLabel { get { return ResourceManager.GetString("Carousel_PrevAriaLabel", resourceCulture); } }

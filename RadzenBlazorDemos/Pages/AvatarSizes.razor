@@ -1,0 +1,37 @@
+@using RadzenBlazorDemos.Models.Northwind
+@using Microsoft.EntityFrameworkCore
+
+@inherits DbContextPage
+
+<RadzenStack Gap="2rem" class="rz-p-12">
+    @foreach (var employee in employees.Skip(2).Take(1))
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="2rem">
+            <RadzenAvatar Size="AvatarSize.ExtraSmall" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+            <RadzenAvatar Size="AvatarSize.Small" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+            <RadzenAvatar Size="AvatarSize.Medium" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+            <RadzenAvatar Size="AvatarSize.Large" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+            <RadzenAvatar Size="AvatarSize.ExtraLarge" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+            <RadzenAvatar Style="--rz-avatar-size: 7rem" Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="2rem">
+            <RadzenAvatar Size="AvatarSize.ExtraSmall" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+            <RadzenAvatar Size="AvatarSize.Small" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+            <RadzenAvatar Size="AvatarSize.Medium" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+            <RadzenAvatar Size="AvatarSize.Large" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+            <RadzenAvatar Size="AvatarSize.ExtraLarge" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+            <RadzenAvatar Style="--rz-avatar-size: 7rem" Name="@($"{employee.FirstName} {employee.LastName}")" AvatarStyle="BadgeStyle.Primary" />
+        </RadzenStack>
+    }
+</RadzenStack>
+
+@code {
+    IList<Employee> employees = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        employees = await dbContext.Employees.ToListAsync();
+    }
+}

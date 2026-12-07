@@ -1,0 +1,37 @@
+@inherits RadzenComponent
+@if (Visible)
+{
+<div @ref="@Element" style="@Style" role="group" @attributes="Attributes" class="@GetCssClass()" id="@GetId()" @onkeydown="@OnKeyDown">
+    <CascadingValue Value="@this">
+        @ChildContent
+    </CascadingValue>
+    @if (HiddenCount > 0)
+    {
+        @if (SurplusTemplate != null)
+        {
+            @SurplusTemplate(HiddenCount)
+        }
+        else
+        {
+            <RadzenAvatar @ref="@surplus" class="rz-avatar-surplus" Text="@($"+{HiddenCount}")" Size="@(Size ?? AvatarSize.Medium)" Shape="@(Shape ?? AvatarShape.Circle)"
+                          title="@HiddenNames" aria-haspopup="true" aria-controls="@PopupId" Click="@ToggleHidden" />
+            <RadzenPopup @ref="@popup" id="@PopupId" Lazy="true" class="rz-avatar-group-popup">
+                <ul class="rz-avatar-group-list">
+                    @foreach (var avatar in Hidden)
+                    {
+                        <li class="rz-avatar-group-list-item">
+                            <RadzenAvatar Size="AvatarSize.Small" Shape="@(Shape ?? avatar.Shape)" Image="@avatar.Image" Name="@avatar.Name" Text="@avatar.Text" Icon="@avatar.Icon"
+                                          AvatarStyle="@avatar.AvatarStyle" Variant="@avatar.Variant" Shade="@avatar.Shade" ColorFromName="@avatar.ColorFromName"
+                                          Status="@avatar.Status" ChildContent="@avatar.ChildContent" aria-hidden="@(string.IsNullOrWhiteSpace(avatar.Name) ? null : "true")" />
+                            @if (!string.IsNullOrWhiteSpace(avatar.Name))
+                            {
+                                <span class="rz-avatar-group-list-text">@avatar.Name</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </RadzenPopup>
+        }
+    }
+</div>
+}

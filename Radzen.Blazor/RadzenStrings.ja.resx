@@ -799,6 +799,19 @@
   <data name="Alert_CloseAriaLabel" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <!-- Avatar -->
+  <data name="Avatar_OnlineText" xml:space="preserve">
+    <value>オンライン</value>
+  </data>
+  <data name="Avatar_AwayText" xml:space="preserve">
+    <value>退席中</value>
+  </data>
+  <data name="Avatar_BusyText" xml:space="preserve">
+    <value>取り込み中</value>
+  </data>
+  <data name="Avatar_OfflineText" xml:space="preserve">
+    <value>オフライン</value>
+  </data>
   <!-- Button -->
   <data name="Button_ImageAlternateText" xml:space="preserve">
     <value>ボタン</value>

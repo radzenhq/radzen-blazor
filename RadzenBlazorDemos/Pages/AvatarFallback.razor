@@ -1,0 +1,17 @@
+<RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="2rem" class="rz-p-12">
+    <RadzenAvatar Image="images/missing-photo.jpg" Name="Andrew Fuller" AvatarStyle="BadgeStyle.Primary" ImageError="@OnImageError" />
+    <RadzenAvatar Image="images/missing-photo.jpg" Text="AF" AvatarStyle="BadgeStyle.Secondary" />
+    <RadzenAvatar Image="images/missing-photo.jpg" Icon="apartment" AvatarStyle="BadgeStyle.Info" />
+    <RadzenAvatar Image="images/missing-photo.jpg" />
+</RadzenStack>
+
+<EventConsole @ref="@console" />
+
+@code {
+    EventConsole console;
+
+    void OnImageError(string image)
+    {
+        console.Log($"Image failed to load: {image}");
+    }
+}
