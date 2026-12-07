@@ -498,6 +498,16 @@ namespace Radzen
             await Page.InvokeAsync(args);
 
             await InvokeAsync(Reload);
+
+            if (AllowPaging && PageSize > 0 && Data != null && !LoadData.HasDelegate && args.Skip > 0 && args.Skip >= Count)
+            {
+                var count = View.Count();
+
+                if (count > 0 && args.Skip >= count)
+                {
+                    await GoToPage((count - 1) / PageSize);
+                }
+            }
         }
 
         internal int? pageSize;

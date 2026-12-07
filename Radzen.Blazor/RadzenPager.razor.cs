@@ -389,7 +389,6 @@ namespace Radzen.Blazor
             var delta = PageNumbersCount - (endPage - startPage + 1);
             startPage = Math.Max(0, startPage - delta);
 
-            // GoToPage runs before LoadData returns the Count of the new data, so the old Count must not limit it.
             if (goToPageCount != Count)
             {
                 goToPageCount = null;
