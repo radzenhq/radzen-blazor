@@ -2632,5 +2632,37 @@ namespace Radzen.Blazor.Tests
             Assert.True(value == null || !value.Any());
             Assert.Empty(component.FindAll(".rz-state-highlight"));
         }
+
+        class ClearModel
+        {
+            public string User { get; set; }
+        }
+
+        [Fact]
+        public void DropDown_Clear_UpdatesBoundValueBeforeNotifyingFieldChanged()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var model = new ClearModel { User = "Alice" };
+            var editContext = new Microsoft.AspNetCore.Components.Forms.EditContext(model);
+            var observed = new List<string>();
+            editContext.OnFieldChanged += (sender, args) => observed.Add(model.User);
+
+            var component = ctx.RenderComponent<RadzenDropDown<string>>(parameters =>
+            {
+                parameters.AddCascadingValue(editContext);
+                parameters.Add(p => p.Data, new[] { "Alice", "Bob" });
+                parameters.Add(p => p.AllowClear, true);
+                parameters.Add(p => p.Value, model.User);
+                parameters.Add(p => p.ValueChanged, v => model.User = v);
+                parameters.Add(p => p.ValueExpression, () => model.User);
+            });
+
+            component.Find(".rz-dropdown-clear-icon").Click();
+
+            Assert.Null(model.User);
+            Assert.Equal(new string[] { null }, observed);
+        }
     }
 }
