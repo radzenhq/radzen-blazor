@@ -1,8 +1,12 @@
-﻿<div class="rz-p-12 rz-text-align-center" style="margin-bottom: 200px;">
+@using RadzenBlazorDemos.Models.Northwind
+@using Microsoft.EntityFrameworkCore
+
+@inherits DbContextPage
+
+<div class="rz-p-12 rz-text-align-center" style="margin-bottom: 200px;">
     <RadzenProfileMenu>
         <Template>
-            <RadzenGravatar Email="user@example.com">
-            </RadzenGravatar>
+            <RadzenAvatar Image="@employee?.Photo" Name="@($"{employee?.FirstName} {employee?.LastName}")" Size="AvatarSize.Small" Status="AvatarStatus.Online" />
         </Template>
         <ChildContent>
             <RadzenProfileMenuItem Text="Buttons" Path="buttons" Icon="account_circle"></RadzenProfileMenuItem>
@@ -13,3 +17,14 @@
         </ChildContent>
     </RadzenProfileMenu>
 </div>
+
+@code {
+    Employee employee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        employee = await dbContext.Employees.FirstOrDefaultAsync();
+    }
+}
