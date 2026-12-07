@@ -713,7 +713,6 @@ $chart-color-schemes: (
 .rz-chart-category-tooltip {
   transition: translate 0.15s ease-out, left 0.15s ease-out, right 0.15s ease-out;
 
-  // Keep the tooltip in flow so the box takes the content's height and its translate can clamp it to the plot area.
   .rz-chart-tooltip {
     position: relative;
   }

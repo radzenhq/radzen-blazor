@@ -2924,24 +2924,31 @@ namespace Radzen.Blazor
             var fitsLeft = anchorX - gap - estTooltipWidth >= MarginLeft;
             var rightSide = IsRTL ? !fitsLeft : fitsRight;
 
-            // The real height depends on the content (a shared tooltip has a row per series), so clamp the box to the
-            // plot area in CSS, where translate percentages resolve against the rendered height. The whole vertical
-            // position lives in translate (top stays 0), so it moves as one value. The estimate is kept as a lower
-            // bound: short tooltips are placed as before and taller ones no longer spill past the plot.
+            var plotLeft = MarginLeft;
+            var plotRight = MarginLeft + plotWidth;
             var plotBottom = MarginTop + plotHeight;
-            var translate = $"translate: 0 clamp({MarginTop.ToInvariantString()}px, " +
-                $"calc({anchorY.ToInvariantString()}px - max(50%, {(estTooltipHeight / 2).ToInvariantString()}px)), " +
-                $"calc({plotBottom.ToInvariantString()}px - max(100%, {estTooltipHeight.ToInvariantString()}px)));";
+            var flipDistance = $"100% + {(2 * gap).ToInvariantString()}px";
 
             string positionStyle;
+            string translateX;
             if (rightSide)
             {
-                positionStyle = $"left: {(anchorX + gap).ToInvariantString()}px;";
+                var left = anchorX + gap;
+                positionStyle = $"left: {left.ToInvariantString()}px;";
+                translateX = $"max({(plotLeft - left).ToInvariantString()}px, " +
+                    $"-1 * clamp(0px, ({(left - plotRight).ToInvariantString()}px + 100%) * 9999, {flipDistance}))";
             }
             else
             {
-                positionStyle = $"right: {(Width!.Value - (anchorX - gap)).ToInvariantString()}px;";
+                var right = anchorX - gap;
+                positionStyle = $"right: {(Width!.Value - right).ToInvariantString()}px;";
+                translateX = $"min({(plotRight - right).ToInvariantString()}px, " +
+                    $"clamp(0px, ({(plotLeft - right).ToInvariantString()}px + 100%) * 9999, {flipDistance}))";
             }
+
+            var translate = $"translate: {translateX} clamp({MarginTop.ToInvariantString()}px, " +
+                $"calc({anchorY.ToInvariantString()}px - max(50%, {(estTooltipHeight / 2).ToInvariantString()}px)), " +
+                $"calc({plotBottom.ToInvariantString()}px - max(100%, {estTooltipHeight.ToInvariantString()}px)));";
 
             var entering = !(TooltipOverlay?.BoxWasVisible ?? false);
 

@@ -61,8 +61,6 @@ namespace Radzen.Blazor.Tests
             var group = $"test-{System.Guid.NewGuid():N}";
             var source = RenderSyncedChart(ctx, group);
 
-            // The first series sits on the value axis minimum, so the synced tooltip is anchored to the plot bottom.
-            // The shared tooltip lists every series, so it is taller than a single-series one.
             var data = new[]
             {
                 new DataItem { Category = "A", Value = 0, Value2 = 100 },
@@ -93,23 +91,42 @@ namespace Radzen.Blazor.Tests
             var plotTop = Parse(Regex.Match(markup, @"translate\([\d.]+,\s*([\d.]+)\)").Groups[1].Value);
             var plotHeight = Parse(Regex.Match(markup, @"<clipPath[^>]*>\s*<path d=""M 0 ([\d.]+)").Groups[1].Value);
 
-            // The synced box shows the shared tooltip, with a row per series.
             var box = receiver.Find(".rz-chart-category-tooltip");
             var shared = box.QuerySelector(".rz-chart-shared-tooltip");
             Assert.NotNull(shared);
             Assert.Equal(2, shared!.QuerySelectorAll(".rz-chart-tooltip-item-content").Length);
 
-            // The whole vertical position is a CSS clamp against the rendered height (percentages of the box):
-            // centred on the anchor, but never above the plot top nor past the plot bottom. The 64px estimate stays a floor.
             var style = box.GetAttribute("style") ?? "";
             var position = Regex.Match(style,
-                @"top: 0; translate: 0 clamp\((-?[\d.]+)px, calc\((-?[\d.]+)px - max\(50%, 32px\)\), calc\((-?[\d.]+)px - max\(100%, 64px\)\)\);");
+                @"top: 0; translate: (.+?\)\)) clamp\((-?[\d.]+)px, calc\((-?[\d.]+)px - max\(50%, 32px\)\), calc\((-?[\d.]+)px - max\(100%, 64px\)\)\);");
             Assert.True(position.Success, style);
 
-            Assert.Equal(plotTop, Parse(position.Groups[1].Value), 3);
-            // The first series is on the value axis minimum, so the anchor is the plot bottom.
-            Assert.Equal(plotTop + plotHeight, Parse(position.Groups[2].Value), 3);
+            Assert.Equal(plotTop, Parse(position.Groups[2].Value), 3);
             Assert.Equal(plotTop + plotHeight, Parse(position.Groups[3].Value), 3);
+            Assert.Equal(plotTop + plotHeight, Parse(position.Groups[4].Value), 3);
+
+            var plotLeft = Parse(Regex.Match(markup, @"translate\(([\d.]+),\s*[\d.]+\)").Groups[1].Value);
+            var plotWidth = Parse(Regex.Match(markup, @"<clipPath[^>]*>\s*<path d=""M 0 [\d.]+ L (-?[\d.]+)").Groups[1].Value);
+            var side = Regex.Match(style, @"(left|right): (-?[\d.]+)px;");
+            Assert.True(side.Success, style);
+            var offset = Parse(side.Groups[2].Value);
+
+            var horizontal = position.Groups[1].Value;
+            if (side.Groups[1].Value == "left")
+            {
+                var flip = Regex.Match(horizontal, @"^max\((-?[\d.]+)px, -1 \* clamp\(0px, \((-?[\d.]+)px \+ 100%\) \* 9999, 100% \+ 20px\)\)$");
+                Assert.True(flip.Success, horizontal);
+                Assert.Equal(plotLeft - offset, Parse(flip.Groups[1].Value), 3);
+                Assert.Equal(offset - (plotLeft + plotWidth), Parse(flip.Groups[2].Value), 3);
+            }
+            else
+            {
+                var edge = 400 - offset;
+                var flip = Regex.Match(horizontal, @"^min\((-?[\d.]+)px, clamp\(0px, \((-?[\d.]+)px \+ 100%\) \* 9999, 100% \+ 20px\)\)$");
+                Assert.True(flip.Success, horizontal);
+                Assert.Equal(plotLeft + plotWidth - edge, Parse(flip.Groups[1].Value), 3);
+                Assert.Equal(plotLeft - edge, Parse(flip.Groups[2].Value), 3);
+            }
             Assert.DoesNotContain("border", style);
         }
 
