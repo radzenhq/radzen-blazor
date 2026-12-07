@@ -8952,11 +8952,79 @@ Radzen.registerProfileMenuClickAway = function (el, ref) {
     try { suppressDisposed(ref.invokeMethodAsync('CloseOnClickAway')); } catch { }
   };
   document.addEventListener('click', el.profileMenuClickAway);
+  el.profileMenuReposition = function () {
+    Radzen.positionProfileMenu(el);
+  };
+  document.addEventListener('scroll', el.profileMenuReposition, true);
+  window.addEventListener('resize', el.profileMenuReposition);
+  Radzen.positionProfileMenu(el);
+};
+Radzen.positionProfileMenu = function (el) {
+  var menu = el.querySelector('.rz-navigation-menu');
+  if (!menu) return;
+  menu.style.position = '';
+  menu.style.inset = '';
+  menu.style.minWidth = '';
+  var rect = menu.getBoundingClientRect();
+  if (!rect.height) return;
+  var viewportWidth = document.documentElement.clientWidth;
+  var viewportHeight = document.documentElement.clientHeight;
+  var anchor = (menu.offsetParent || el).getBoundingClientRect();
+  var clipTop = 0;
+  var clipLeft = 0;
+  var clipRight = viewportWidth;
+  for (var parent = el.parentElement; parent && parent != document.documentElement; parent = parent.parentElement) {
+    var style = getComputedStyle(parent);
+    if (style.overflowX != 'visible' || style.overflowY != 'visible') {
+      var bounds = parent.getBoundingClientRect();
+      clipTop = Math.max(clipTop, bounds.top);
+      clipLeft = Math.max(clipLeft, bounds.left);
+      clipRight = Math.min(clipRight, bounds.right);
+    }
+  }
+  if (rect.bottom > viewportHeight && anchor.top - rect.height >= 0) {
+    if (anchor.top - rect.height >= clipTop) {
+      menu.style.insetBlockStart = 'auto';
+      menu.style.insetBlockEnd = 'calc(100% - 2px)';
+    } else {
+      var top = anchor.top - rect.height + 2;
+      var left = Math.max(0, Math.min(rect.left, viewportWidth - rect.width));
+      menu.style.position = 'fixed';
+      menu.style.inset = top + 'px auto auto ' + left + 'px';
+      menu.style.minWidth = anchor.width + 'px';
+      var placed = menu.getBoundingClientRect();
+      if (Math.abs(placed.top - top) > 1 || Math.abs(placed.left - left) > 1) {
+        menu.style.inset = (2 * top - placed.top) + 'px auto auto ' + (2 * left - placed.left) + 'px';
+        placed = menu.getBoundingClientRect();
+      }
+      var topmost = document.elementFromPoint(placed.left + placed.width / 2, placed.top + 4);
+      if (Math.abs(placed.top - top) > 1 || !topmost || !menu.contains(topmost)) {
+        menu.style.position = '';
+        menu.style.inset = '';
+        menu.style.minWidth = '';
+      }
+      return;
+    }
+  }
+  var overflowsLeft = rect.left < clipLeft && anchor.left + rect.width <= clipRight;
+  var overflowsRight = rect.right > clipRight && anchor.right - rect.width >= clipLeft;
+  if (overflowsLeft || overflowsRight) {
+    var rtl = getComputedStyle(menu).direction == 'rtl';
+    if (overflowsLeft != rtl) {
+      menu.style.insetInlineEnd = 'auto';
+      menu.style.insetInlineStart = '0';
+    }
+  }
 };
 Radzen.unregisterProfileMenuClickAway = function (el) {
   if (el && el.profileMenuClickAway) {
     document.removeEventListener('click', el.profileMenuClickAway);
     delete el.profileMenuClickAway;
+  }
+  if (el && el.profileMenuReposition) {
+    document.removeEventListener('scroll', el.profileMenuReposition, true);
+    window.removeEventListener('resize', el.profileMenuReposition);
+    delete el.profileMenuReposition;
   }
 };
 Radzen.createFileInput = function(el) {
