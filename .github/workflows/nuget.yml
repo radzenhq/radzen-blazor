@@ -51,6 +51,7 @@ jobs:
 
           while IFS= read -r rel_path; do
             IFS= read -r integrity || true
+            rel_path="${rel_path//'#[.{fingerprint}]?'/}"
 
             file="$WORKDIR/staticwebassets/$rel_path"
             [ ! -f "$file" ] && continue

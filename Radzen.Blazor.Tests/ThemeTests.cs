@@ -91,5 +91,72 @@ namespace Radzen.Blazor.Tests
 
             Assert.Contains($"{path}/my-light-wcag.css", component.Markup);
         }
+
+        [Fact]
+        public void Theme_Renders_Fingerprinted_Href_When_The_App_Maps_The_Asset()
+        {
+            using var ctx = new TestContext();
+            ctx.Services.AddScoped<ThemeService>();
+            ctx.AddAsset("_content/Radzen.Blazor/css/material-base.abc123.css", label: "_content/Radzen.Blazor/css/material-base.css");
+
+            var component = ctx.RenderComponent<RadzenTheme>(parameters =>
+            {
+                parameters.Add(p => p.Theme, "material");
+            });
+
+            Assert.Contains("href=\"_content/Radzen.Blazor/css/material-base.abc123.css\"", component.Markup);
+        }
+
+        [Fact]
+        public void Theme_Renders_Fingerprinted_WcagHref_When_The_App_Maps_The_Asset()
+        {
+            using var ctx = new TestContext();
+            ctx.Services.AddScoped<ThemeService>();
+            ctx.AddAsset("_content/Radzen.Blazor/css/material-wcag.def456.css", label: "_content/Radzen.Blazor/css/material-wcag.css");
+
+            var component = ctx.RenderComponent<RadzenTheme>(parameters =>
+            {
+                parameters.Add(p => p.Theme, "material");
+                parameters.Add(p => p.Wcag, true);
+            });
+
+            Assert.Contains("href=\"_content/Radzen.Blazor/css/material-wcag.def456.css\"", component.Markup);
+        }
+
+        [Fact]
+        public void Theme_Renders_Versioned_Href_When_The_App_Does_Not_Map_The_Asset()
+        {
+            using var ctx = new TestContext();
+            ctx.Services.AddScoped<ThemeService>();
+            ctx.AddAsset("_content/Radzen.Blazor/css/standard-base.abc123.css", label: "_content/Radzen.Blazor/css/standard-base.css");
+
+            var component = ctx.RenderComponent<RadzenTheme>(parameters =>
+            {
+                parameters.Add(p => p.Theme, "material");
+            });
+
+            Assert.Matches("href=\"_content/Radzen.Blazor/css/material-base\\.css\\?v=[0-9.]+\"", component.Markup);
+        }
+
+        [Fact]
+        public void Theme_Switches_To_The_Fingerprinted_Href_Of_The_New_Theme()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.Services.AddScoped<ThemeService>();
+            ctx.AddAsset("_content/Radzen.Blazor/css/material-base.abc123.css", label: "_content/Radzen.Blazor/css/material-base.css");
+            ctx.AddAsset("_content/Radzen.Blazor/css/dark-base.ghi789.css", label: "_content/Radzen.Blazor/css/dark-base.css");
+
+            var component = ctx.RenderComponent<RadzenTheme>(parameters =>
+            {
+                parameters.Add(p => p.Theme, "material");
+            });
+
+            var themeService = ctx.Services.GetRequiredService<ThemeService>();
+            component.InvokeAsync(() => themeService.SetTheme("dark"));
+
+            Assert.Contains("href=\"_content/Radzen.Blazor/css/dark-base.ghi789.css\"", component.Markup);
+            Assert.Equal("_content/Radzen.Blazor/css/dark-base.ghi789.css", ctx.JSInterop.Invocations["Radzen.setTheme"][^1].Arguments[0]);
+        }
     }
 }

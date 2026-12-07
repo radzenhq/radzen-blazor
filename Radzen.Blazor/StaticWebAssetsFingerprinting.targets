@@ -1,0 +1,43 @@
+<Project>
+  <!--
+    dotnet pack writes css/standard-base.css instead of css/standard-base#[.{fingerprint}]?.css into the package,
+    so consuming apps compress only the plain route and serve the fingerprinted one uncompressed.
+    This puts the pattern back.
+  -->
+  <UsingTask TaskName="RestoreStaticWebAssetFingerprintPattern" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <PropsFile ParameterType="System.String" Required="true" />
+      <Assets ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string Pattern = "#[.{fingerprint}]?";
+
+        var props = System.IO.File.ReadAllText(PropsFile);
+        var updated = props;
+
+        foreach (var asset in Assets)
+        {
+            var relativePath = asset.GetMetadata("RelativePath");
+            if (relativePath.Contains(Pattern))
+            {
+                updated = updated.Replace(
+                    "<RelativePath>" + relativePath.Replace(Pattern, "") + "</RelativePath>",
+                    "<RelativePath>" + relativePath + "</RelativePath>");
+            }
+        }
+
+        if (updated != props)
+        {
+            System.IO.File.WriteAllText(PropsFile, updated, new System.Text.UTF8Encoding(true));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RestoreStaticWebAssetFingerprintPattern"
+          AfterTargets="GenerateStaticWebAssetsPackFiles"
+          Condition="'$(IsPackable)' == 'true' and '$(_UseJsonManifestPackaging)' != 'true' and '@(StaticWebAsset)' != '' and Exists('$(_GeneratedStaticWebAssetsPropsFile)')">
+    <RestoreStaticWebAssetFingerprintPattern PropsFile="$(_GeneratedStaticWebAssetsPropsFile)" Assets="@(StaticWebAsset)" />
+  </Target>
+</Project>
