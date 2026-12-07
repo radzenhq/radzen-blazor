@@ -1,0 +1,42 @@
+@inherits RadzenComponent
+@if (Visible && Group?.IsHidden(this) != true)
+{
+<span @ref="@Element"
+      style="@Style"
+      role="@RootRole"
+      tabindex="@(Click.HasDelegate ? (int?)TabIndex : null)"
+      @attributes="Attributes"
+      class="@GetCssClass()"
+      id="@GetId()"
+      @onclick="@OnClick"
+      @onkeydown="@OnKeyDown">
+    <span class="rz-avatar-face" role="@FaceRole" aria-label="@FaceLabel" aria-hidden="@(HasRootLabel ? "true" : null)">
+        @if (ChildContent != null)
+        {
+            @ChildContent
+        }
+        else if (HasImage)
+        {
+            <img @key="@Image" class="rz-avatar-image" src="@Image" alt="" @onerror="@OnImageError" />
+        }
+        else if (!string.IsNullOrEmpty(DisplayText))
+        {
+            <span class="rz-avatar-text">@DisplayText</span>
+        }
+        else
+        {
+            <i class="notranslate rzi rz-avatar-icon" aria-hidden="true">@(string.IsNullOrEmpty(Icon) ? "person" : Icon)</i>
+        }
+    </span>
+    @if (Badge != null)
+    {
+        <span class="rz-avatar-badge">@Badge</span>
+    }
+    else if (ShowStatus)
+    {
+        <span class="rz-avatar-badge">
+            <span class="rz-avatar-status rz-avatar-status-@(Status.ToString().ToLowerInvariant())" title="@StatusText" role="@(HasFaceLabel ? null : "img")" aria-label="@(HasFaceLabel ? null : StatusText)" aria-hidden="@(HasFaceLabel ? "true" : null)"></span>
+        </span>
+    }
+</span>
+}

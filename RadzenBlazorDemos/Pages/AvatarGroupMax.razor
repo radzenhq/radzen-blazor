@@ -1,0 +1,29 @@
+@using RadzenBlazorDemos.Models.Northwind
+@using Microsoft.EntityFrameworkCore
+
+@inherits DbContextPage
+
+<RadzenStack AlignItems="AlignItems.Center" Gap="2rem" class="rz-p-12">
+    <RadzenAvatarGroup Max="@max">
+        @foreach (var employee in employees)
+        {
+            <RadzenAvatar Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+        }
+    </RadzenAvatarGroup>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenLabel Text="Max" Component="AvatarGroupMaxValue" />
+        <RadzenNumeric @bind-Value="@max" Min="1" Max="9" Name="AvatarGroupMaxValue" Style="width: 5rem;" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    int max = 4;
+    IList<Employee> employees = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        employees = await dbContext.Employees.ToListAsync();
+    }
+}

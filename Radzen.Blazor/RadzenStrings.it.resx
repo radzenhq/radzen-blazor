@@ -799,6 +799,19 @@
   <data name="Alert_CloseAriaLabel" xml:space="preserve">
     <value>Chiudi</value>
   </data>
+  <!-- Avatar -->
+  <data name="Avatar_OnlineText" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Avatar_AwayText" xml:space="preserve">
+    <value>Assente</value>
+  </data>
+  <data name="Avatar_BusyText" xml:space="preserve">
+    <value>Occupato</value>
+  </data>
+  <data name="Avatar_OfflineText" xml:space="preserve">
+    <value>Offline</value>
+  </data>
   <!-- Button -->
   <data name="Button_ImageAlternateText" xml:space="preserve">
     <value>pulsante</value>

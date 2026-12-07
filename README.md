@@ -63,7 +63,7 @@ For the full setup guide including render modes and dialog/notification configur
 
 **Feedback** — Notification, Alert, ProgressBar, Badge, Tooltip, Skeleton, Chip, ChipList, AppearanceToggle
 
-**Utility** — QRCode, Barcode, Gravatar, GoogleMap, DropZone (drag-and-drop)
+**Utility** — QRCode, Barcode, Avatar, AvatarGroup, Gravatar, GoogleMap, DropZone (drag-and-drop)
 
 **Theming** - 9 themes, each with light and dark variants. Free themes: Material, Standard, Default, Humanistic, Software. Premium themes (included with [Radzen Blazor Pro](https://www.radzen.com/pricing)): Material 3, Material 3 Expressive, Fluent, Zen. Full CSS variable customization and a built-in theme service for runtime switching.
 

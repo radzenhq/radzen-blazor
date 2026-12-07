@@ -123,6 +123,32 @@
   --rz-alert-icon-margin: #{$alert-icon-margin};
   --rz-alert-icon-size: #{$alert-icon-size};
 
+  /* Avatar */
+  --rz-avatar-size: #{$avatar-size};
+  --rz-avatar-xs-size: #{$avatar-xs-size};
+  --rz-avatar-sm-size: #{$avatar-sm-size};
+  --rz-avatar-lg-size: #{$avatar-lg-size};
+  --rz-avatar-xl-size: #{$avatar-xl-size};
+  --rz-avatar-border-radius: #{$avatar-border-radius};
+  --rz-avatar-rounded-border-radius: #{$avatar-rounded-border-radius};
+  --rz-avatar-font-scale: #{$avatar-font-scale};
+  --rz-avatar-icon-scale: #{$avatar-icon-scale};
+  --rz-avatar-font-weight: #{$avatar-font-weight};
+  --rz-avatar-focus-outline: #{$avatar-focus-outline};
+  --rz-avatar-focus-outline-offset: #{$avatar-focus-outline-offset};
+  --rz-avatar-group-overlap: #{$avatar-group-overlap};
+  --rz-avatar-group-border-width: #{$avatar-group-border-width};
+  --rz-avatar-group-border-color: #{$avatar-group-border-color};
+  --rz-avatar-status-scale: #{$avatar-status-scale};
+  --rz-avatar-status-border: #{$avatar-status-border};
+  --rz-avatar-status-online-color: #{$avatar-status-online-color};
+  --rz-avatar-status-away-color: #{$avatar-status-away-color};
+  --rz-avatar-status-busy-color: #{$avatar-status-busy-color};
+  --rz-avatar-status-offline-color: #{$avatar-status-offline-color};
+  --rz-avatar-group-popup-background-color: #{$avatar-group-popup-background-color};
+  --rz-avatar-group-popup-shadow: #{$avatar-group-popup-shadow};
+  --rz-avatar-group-popup-padding: #{$avatar-group-popup-padding};
+
   /* Badge */
   --rz-badge-border-radius: #{$badge-border-radius};
   --rz-badge-pill-border-radius: #{$badge-pill-border-radius};

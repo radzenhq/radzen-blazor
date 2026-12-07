@@ -4958,6 +4958,18 @@ namespace RadzenBlazorDemos
             Children = new[] {
                 new Example
                 {
+                    Toc = [ new () { Text = "Image fallback", Anchor = "#fallback" }, new () { Text = "Sizes", Anchor = "#sizes" }, new () { Text = "Shapes", Anchor = "#shapes" }, new () { Text = "Avatar Style", Anchor = "#avatar-style" }, new () { Text = "Variants and shades", Anchor = "#variants-and-shades" }, new () { Text = "Color from name", Anchor = "#color-from-name" }, new () { Text = "Status", Anchor = "#status" }, new () { Text = "Badge", Anchor = "#badge" }, new () { Text = "Click", Anchor = "#click" }, new () { Text = "Custom content", Anchor = "#custom-content" }, new () { Text = "Avatar Group", Anchor = "#avatar-group" }, new () { Text = "Maximum avatars", Anchor = "#avatar-group-max" }, new () { Text = "Surplus template", Anchor = "#avatar-group-surplus" } ],
+                    Name = "Avatar",
+                    Title = "Blazor Avatar Component | Free Radzen Blazor",
+                    Description = "The Blazor Avatar represents a person or an entity with an image, initials or an icon, with sizes, shapes, styles, presence status, badges and avatar groups.",
+                    Path = "avatar",
+                    New = true,
+                    Related = new [] { "gravatar", "badge", "image" },
+                    Icon = "\ue853",
+                    Tags = new [] { "avatar", "avatargroup", "user", "profile", "picture", "initials", "persona" }
+                },
+                new Example
+                {
                     Name = "Gravatar",
                     Description = "Demonstration and configuration of the Radzen Blazor Gravatar component.",
                     Path = "gravatar",

@@ -10189,7 +10189,7 @@ Radzen.createSignaturePad = function(element, ref, strokeColor, strokeWidth, dis
 Radzen.itemListKeydown = function (e) {
   var el = e.target;
   if (!el || !el.classList) return;
-  if (el.classList.contains('rz-chip')) {
+  if (el.classList.contains('rz-chip') || el.classList.contains('rz-avatar-clickable')) {
     var chipKey = e.code ? e.code : e.key;
     if (chipKey === 'Space' || chipKey === 'Enter') {
       e.preventDefault();

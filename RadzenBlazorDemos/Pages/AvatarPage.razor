@@ -1,0 +1,145 @@
+@page "/avatar"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Avatar
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    Represent a person or an entity with an image, initials or an icon.
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Image</code> to display a picture. Without an image the avatar displays the <code>Text</code>, then the initials generated from the <code>Name</code>, then the <code>Icon</code>, and finally a default person icon. The <code>Name</code> is also the accessible name of the avatar.
+</RadzenText>
+
+<RadzenExample ComponentName="Avatar" Example="AvatarUsage">
+    <AvatarUsage />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#fallback" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Image fallback
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    If the image fails to load, the avatar falls back to the text, the initials or the icon. Handle the <code>ImageError</code> event to get notified.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarFallback">
+    <AvatarFallback />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#sizes" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Sizes
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>Size</code> property to pick one of the predefined sizes, or set the <code>--rz-avatar-size</code> CSS variable for a custom size. The text and the icon scale with the avatar.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarSizes">
+    <AvatarSizes />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#shapes" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Shapes
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>Shape</code> property to display a circle, a rounded square or a square avatar.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarShapes">
+    <AvatarShapes />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#avatar-style" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Avatar Style
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    To set a predefined color style, use the <code>AvatarStyle</code> property, e.g. <code>AvatarStyle="BadgeStyle.Primary"</code>.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarStyles">
+    <AvatarStyles />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#variants-and-shades" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Variants and shades
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Each style can be combined with the <code>Variant</code> and <code>Shade</code> properties.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarVariants">
+    <AvatarVariants />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#color-from-name" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Color from name
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>ColorFromName</code> to derive the color of the avatar from its <code>Name</code>. The same name always gets the same color.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarColorFromName">
+    <AvatarColorFromName />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#status" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Status
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>Status</code> property to display the presence of a person. The status is added to the accessible name of the avatar; use <code>OnlineText</code>, <code>AwayText</code>, <code>BusyText</code> and <code>OfflineText</code> to change its text.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarStatusDemo">
+    <AvatarStatusDemo />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#badge" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Badge
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>Badge</code> template to display a count or any other content over the corner of the avatar. Set <code>aria-label</code> to describe the avatar together with its status.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarBadge">
+    <AvatarBadge />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#click" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Click
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Handle the <code>Click</code> event to make the avatar a button. It becomes focusable and can be activated with <kbd>Enter</kbd> or <kbd>Space</kbd>.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarClick">
+    <AvatarClick />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#custom-content" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Custom content
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Define custom content as child content of the avatar.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarContent">
+    <AvatarContent />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#avatar-group" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Avatar Group
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use <code>RadzenAvatarGroup</code> to stack avatars. Its <code>Size</code> and <code>Shape</code> properties apply to all avatars in the group.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarGroupUsage">
+    <AvatarGroupUsage />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#avatar-group-max" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Maximum avatars
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set the <code>Max</code> property to limit the number of displayed avatars. The rest are replaced by a surplus avatar with their count; click it to see them.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarGroupMax">
+    <AvatarGroupMax />
+</RadzenExample>
+
+<RadzenText Anchor="avatar#avatar-group-surplus" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Surplus template
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the <code>SurplusTemplate</code> to customize the surplus. Its context is the number of avatars that are not displayed.
+</RadzenText>
+<RadzenExample ComponentName="Avatar" Example="AvatarGroupSurplus">
+    <AvatarGroupSurplus />
+</RadzenExample>

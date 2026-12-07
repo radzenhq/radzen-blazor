@@ -1,0 +1,36 @@
+@using RadzenBlazorDemos.Models.Northwind
+@using Microsoft.EntityFrameworkCore
+
+@inherits DbContextPage
+
+<RadzenStack Orientation="Orientation.Horizontal" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Gap="3rem" class="rz-p-12">
+    <RadzenAvatarGroup>
+        @foreach (var employee in employees.Take(4))
+        {
+            <RadzenAvatar Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+        }
+    </RadzenAvatarGroup>
+    <RadzenAvatarGroup Size="AvatarSize.Large" Shape="AvatarShape.Rounded">
+        @foreach (var employee in employees.Skip(4).Take(4))
+        {
+            <RadzenAvatar Image="@employee.Photo" Name="@($"{employee.FirstName} {employee.LastName}")" />
+        }
+    </RadzenAvatarGroup>
+    <RadzenAvatarGroup Size="AvatarSize.Small">
+        @foreach (var employee in employees.Take(5))
+        {
+            <RadzenAvatar ColorFromName="true" Name="@($"{employee.FirstName} {employee.LastName}")" />
+        }
+    </RadzenAvatarGroup>
+</RadzenStack>
+
+@code {
+    IList<Employee> employees = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        employees = await dbContext.Employees.ToListAsync();
+    }
+}
