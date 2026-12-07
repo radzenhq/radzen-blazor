@@ -75,14 +75,25 @@ namespace Radzen.Blazor
             var escapeFormulas = (options as DataGridCsvExportOptions)?.EscapeFormulas == true;
             var columns = GetExportColumns();
             var (theme, rightToLeft) = await GetExportStyleAsync(options);
-            var headerBackground = ToHexColor(theme?.HeaderBackground);
-            var headerColor = ToHexColor(theme?.HeaderColor);
-            var rowBackground = ToHexColor(theme?.RowBackground);
-            var alternatingRowBackground = ToHexColor(theme?.AlternatingRowBackground);
-            var rowColor = ToHexColor(theme?.RowColor);
+            // Excel fills are opaque, so translucent theme colors are blended over what is behind them in the browser:
+            // backgrounds over the backdrop of the grid, text and borders over the background of their row.
+            // A cell without a fill is white in Excel, which is also what the blending falls back to.
+            var backdrop = ToOpaqueColor(theme?.Backdrop, null);
+            var headerFill = ToFill(theme?.HeaderBackground, backdrop, true);
+            var rowFill = ToFill(theme?.RowBackground, backdrop, AllowAlternatingRows);
+            var alternatingRowFill = ToFill(theme?.AlternatingRowBackground, backdrop, AllowAlternatingRows);
+            var headerBackground = ToHexColor(headerFill);
+            var headerColor = ToHexColor(ToOpaqueColor(theme?.HeaderColor, headerFill));
+            var rowBackground = ToHexColor(rowFill);
+            var alternatingRowBackground = ToHexColor(alternatingRowFill);
+            var rowColor = ToHexColor(ToOpaqueColor(theme?.RowColor, rowFill));
+            var alternatingRowColor = ToHexColor(ToOpaqueColor(theme?.RowColor, alternatingRowFill));
             var (horizontalGridLines, verticalGridLines) = ResolveGridLines(theme);
-            var horizontalBorder = theme != null && horizontalGridLines ? new SpreadsheetBorder { Color = ToHexColor(theme.HorizontalBorder) ?? "#D3D7DC" } : null;
-            var verticalBorder = theme != null && verticalGridLines ? new SpreadsheetBorder { Color = ToHexColor(theme.VerticalBorder) ?? "#D3D7DC" } : null;
+            SpreadsheetBorder? CreateBorder(bool visible, string? value, RGB? fill) => theme != null && visible ? new SpreadsheetBorder { Color = ToHexColor(ToOpaqueColor(value, fill)) ?? "#D3D7DC" } : null;
+            var headerHorizontalBorder = CreateBorder(horizontalGridLines, theme?.HorizontalBorder, headerFill);
+            var headerVerticalBorder = CreateBorder(verticalGridLines, theme?.VerticalBorder, headerFill);
+            var horizontalBorder = CreateBorder(horizontalGridLines, theme?.HorizontalBorder, rowFill);
+            var verticalBorder = CreateBorder(verticalGridLines, theme?.VerticalBorder, rowFill);
             var fontSize = ParseCssLength(theme?.FontSize);
             var workbook = new Workbook { Culture = Culture };
             var sheet = workbook.AddSheet(GetSheetName(options.Title), 1, columns.Count);
@@ -95,14 +106,16 @@ namespace Radzen.Blazor
                     var cell = sheet.Cells[0, columnIndex];
                     SetStringValue(cell, columns[columnIndex].GetTitle());
                     cell.Format = new SpreadsheetFormat { Bold = true, BackgroundColor = headerBackground, Color = headerColor, FontSize = fontSize };
-                    ApplyExcelBorders(cell, horizontalBorder, verticalBorder);
+                    ApplyExcelBorders(cell, headerHorizontalBorder, headerVerticalBorder);
                 }
 
                 var rowIndex = 1;
                 await foreach (var item in GetExportRows(options, options.CancellationToken))
                 {
                     sheet.Rows.Count = rowIndex + 1;
-                    var background = rowIndex % 2 == 1 ? rowBackground : alternatingRowBackground;
+                    var alternating = rowIndex % 2 == 0;
+                    var background = alternating ? alternatingRowBackground : rowBackground;
+                    var color = alternating ? alternatingRowColor : rowColor;
                     for (var columnIndex = 0; columnIndex < columns.Count; columnIndex++)
                     {
                         var column = columns[columnIndex];
@@ -116,7 +129,7 @@ namespace Radzen.Blazor
                         {
                             SetWorkbookValue(cell, column, item);
                             cell.Format.BackgroundColor = background;
-                            cell.Format.Color = rowColor;
+                            cell.Format.Color = color;
                             cell.Format.FontSize = fontSize;
                             ApplyExcelBorders(cell, horizontalBorder, verticalBorder);
                         }
@@ -582,6 +595,12 @@ namespace Radzen.Blazor
                     FontSize = values[7]
                 } : null;
 
+                if (theme != null && (new[] { theme.HeaderBackground, theme.RowBackground, theme.AlternatingRowBackground }.Any(IsTransparent) ||
+                    new[] { theme.HeaderBackground, theme.HeaderColor, theme.RowBackground, theme.RowColor, theme.AlternatingRowBackground, theme.HorizontalBorder, theme.VerticalBorder }.Any(IsTranslucent)))
+                {
+                    theme.Backdrop = await GetBackdropColorAsync();
+                }
+
                 return (theme, rightToLeft);
             }
             catch (Exception exception) when (exception is JSException or InvalidOperationException or ArgumentException or JSDisconnectedException or TaskCanceledException)
@@ -613,25 +632,59 @@ namespace Radzen.Blazor
             return double.TryParse(trimmed[..^suffix.Length], NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number * factor : null;
         }
 
-        private static string? ToHexColor(string? value)
+        private async Task<string?> GetBackdropColorAsync()
+        {
+            try
+            {
+                return await JSRuntime!.InvokeAsync<string?>("Radzen.backdropColor", Element);
+            }
+            catch (Exception exception) when (exception is JSException or InvalidOperationException or ArgumentException or JSDisconnectedException or TaskCanceledException)
+            {
+                return null;
+            }
+        }
+
+        private static bool IsTranslucent(string? value)
+        {
+            return value != null && RGB.Parse(value) is { Alpha: > 0 and < 1 };
+        }
+
+        private static bool IsTransparent(string? value)
+        {
+            return value != null && (string.Equals(value.Trim(), "transparent", StringComparison.OrdinalIgnoreCase) || RGB.Parse(value) is { Alpha: <= 0 });
+        }
+
+        private static RGB? ToFill(string? value, RGB? backdrop, bool layered)
+        {
+            // A transparent background shows the backdrop. So does a background which is not layered over the backdrop:
+            // without alternating rows the row color is the background of the grid, which is already a part of the backdrop.
+            return backdrop != null && (IsTransparent(value) || (!layered && IsTranslucent(value))) ? backdrop : ToOpaqueColor(value, backdrop);
+        }
+
+        private static RGB? ToOpaqueColor(string? value, RGB? backdrop)
         {
             if (value == null || RGB.Parse(value) is not { Alpha: > 0 } color)
             {
                 return null;
             }
 
-            if (color.Alpha < 1)
+            if (color.Alpha >= 1)
             {
-                // Excel fills are opaque - blend translucent theme colors over white instead of dropping the alpha.
-                color = new RGB
-                {
-                    Red = color.Red * color.Alpha + 255 * (1 - color.Alpha),
-                    Green = color.Green * color.Alpha + 255 * (1 - color.Alpha),
-                    Blue = color.Blue * color.Alpha + 255 * (1 - color.Alpha)
-                };
+                return color;
             }
 
-            return "#" + color.ToHex();
+            // Falls back to white when the backdrop is not known.
+            return new RGB
+            {
+                Red = color.Red * color.Alpha + (backdrop?.Red ?? 255) * (1 - color.Alpha),
+                Green = color.Green * color.Alpha + (backdrop?.Green ?? 255) * (1 - color.Alpha),
+                Blue = color.Blue * color.Alpha + (backdrop?.Blue ?? 255) * (1 - color.Alpha)
+            };
+        }
+
+        private static string? ToHexColor(RGB? color)
+        {
+            return color != null ? "#" + color.ToHex() : null;
         }
 
         private bool IsFormulaLike(string value)
@@ -717,5 +770,7 @@ namespace Radzen.Blazor
         public string? VerticalBorder { get; set; }
 
         public string? FontSize { get; set; }
+
+        public string? Backdrop { get; set; }
     }
 }

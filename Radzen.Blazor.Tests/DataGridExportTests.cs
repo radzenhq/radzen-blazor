@@ -348,6 +348,124 @@ public class DataGridExportTests
     }
 
     [Fact]
+    public async Task ToWorkbookAsync_BlendsTranslucentThemeColorsOverTheBackdropOfTheGrid()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[]
+        {
+            "rgba(255, 255, 255, 0.05)",
+            "rgba(255, 255, 255, 0.8)",
+            "rgba(24, 24, 24, 0.45)",
+            "rgba(255, 255, 255, 0.8)",
+            "rgba(255, 255, 255, 0.03)",
+            "1px solid rgba(255, 255, 255, 0.1)",
+            "none",
+            null,
+            "ltr"
+        });
+        context.JSInterop.Setup<string>("Radzen.backdropColor", _ => true).SetResult("rgb(17, 17, 17)");
+        var rows = Enumerable.Range(1, 2).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var component = RenderGrid(context, rows);
+
+        var workbook = await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+        var sheet = workbook.Sheets[0];
+
+        Assert.Equal("#1D1D1D", sheet.Cells[0, 0].Format.BackgroundColor);
+        Assert.Equal("#D2D2D2", sheet.Cells[0, 0].Format.Color);
+        Assert.Equal("#141414", sheet.Cells[1, 0].Format.BackgroundColor);
+        Assert.Equal("#181818", sheet.Cells[2, 0].Format.BackgroundColor);
+        Assert.Equal("#D0D0D0", sheet.Cells[1, 0].Format.Color);
+        Assert.Equal("#D1D1D1", sheet.Cells[2, 0].Format.Color);
+        Assert.Equal("#343434", sheet.Cells[0, 0].Format.BorderBottom?.Color);
+        Assert.Equal("#2C2C2C", sheet.Cells[1, 0].Format.BorderBottom?.Color);
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_UsesTheBackdropForTransparentBackgrounds()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[]
+        {
+            "transparent",
+            "rgba(255, 255, 255, 0.8)",
+            "rgba(0, 0, 0, 0)",
+            "rgb(230, 230, 230)",
+            "rgb(34, 34, 34)",
+            null,
+            null,
+            null,
+            "ltr"
+        });
+        context.JSInterop.Setup<string>("Radzen.backdropColor", _ => true).SetResult("rgb(17, 17, 17)");
+        var rows = Enumerable.Range(1, 2).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var component = RenderGrid(context, rows);
+
+        var workbook = await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+        var sheet = workbook.Sheets[0];
+
+        Assert.Equal("#111111", sheet.Cells[0, 0].Format.BackgroundColor);
+        Assert.Equal("#CFCFCF", sheet.Cells[0, 0].Format.Color);
+        Assert.Equal("#111111", sheet.Cells[1, 0].Format.BackgroundColor);
+        Assert.Equal("#222222", sheet.Cells[2, 0].Format.BackgroundColor);
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_BlendsOverWhiteWhenTheBackdropCannotBeResolved()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[] { "rgb(37, 49, 60)", "#ffffff", "rgb(255, 255, 255)", "rgb(16, 24, 32)", "rgba(0, 0, 0, 0.025)", null, null, null, "ltr" });
+        context.JSInterop.Setup<string>("Radzen.backdropColor", _ => true).SetException(new Microsoft.JSInterop.JSException("Radzen.backdropColor is not a function"));
+        var rows = Enumerable.Range(1, 2).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var component = RenderGrid(context, rows);
+
+        var workbook = await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+        var sheet = workbook.Sheets[0];
+
+        Assert.Equal("#25313C", sheet.Cells[0, 0].Format.BackgroundColor);
+        Assert.Equal("#F9F9F9", sheet.Cells[2, 0].Format.BackgroundColor);
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_UsesTheBackdropForTranslucentRowsWithoutAlternatingRows()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[]
+        {
+            "rgb(37, 49, 60)",
+            "#ffffff",
+            "rgba(24, 24, 24, 0.45)",
+            "rgb(230, 230, 230)",
+            "rgba(24, 24, 24, 0.45)",
+            null,
+            null,
+            null,
+            "ltr"
+        });
+        context.JSInterop.Setup<string>("Radzen.backdropColor", _ => true).SetResult("rgb(17, 17, 17)");
+        var rows = Enumerable.Range(1, 2).Select(index => new ExportRow(index, $"Row {index}", index, new DateTime(2024, 1, index), $"X{index}")).ToArray();
+        var component = RenderGrid(context, rows);
+        component.SetParametersAndRender(parameters => parameters.Add(grid => grid.AllowAlternatingRows, false));
+
+        var workbook = await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+        var sheet = workbook.Sheets[0];
+
+        Assert.Equal("#111111", sheet.Cells[1, 0].Format.BackgroundColor);
+        Assert.Equal("#111111", sheet.Cells[2, 0].Format.BackgroundColor);
+    }
+
+    [Fact]
+    public async Task ToWorkbookAsync_DoesNotResolveTheBackdropForOpaqueThemeColors()
+    {
+        using var context = CreateContext();
+        context.JSInterop.Setup<string[]>("Radzen.cssVariables", _ => true).SetResult(new[] { "rgb(37, 49, 60)", "#ffffff", "rgb(255, 255, 255)", "rgb(16, 24, 32)", "rgb(242, 244, 247)", null, null, null, "ltr" });
+        var component = RenderGrid(context, new[] { new ExportRow(1, "Alpha", 1m, DateTime.Today, "X") });
+
+        await component.InvokeAsync(() => component.Instance.ToWorkbookAsync());
+
+        Assert.Empty(context.JSInterop.Invocations["Radzen.backdropColor"]);
+    }
+
+    [Fact]
     public async Task ToWorkbookAsync_KeepsDefaultFormattingWhenThemeDisabled()
     {
         using var context = CreateContext();

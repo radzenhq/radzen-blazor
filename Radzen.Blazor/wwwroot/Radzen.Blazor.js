@@ -69,6 +69,37 @@ window.Radzen = {
         const style = getComputedStyle(element);
         return names.map(name => style.getPropertyValue(name).trim() || null);
     },
+    backdropColor: function (element) {
+        if (!(element instanceof Element)) {
+            return null;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d');
+        if (!context) {
+            return null;
+        }
+
+        const colors = [];
+        for (let node = element; node instanceof Element; node = node.parentElement || (node.parentNode instanceof ShadowRoot ? node.parentNode.host : null)) {
+            colors.unshift(getComputedStyle(node).backgroundColor);
+        }
+
+        // Paint the backgrounds of the element and its ancestors over white, outermost first,
+        // and let the browser composite them into the opaque color that is visible on the page.
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, 1, 1);
+        colors.forEach(color => {
+            // An unsupported color would otherwise leave the previous fill in place.
+            context.fillStyle = 'transparent';
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+        });
+
+        const data = context.getImageData(0, 0, 1, 1).data;
+        return `rgb(${data[0]}, ${data[1]}, ${data[2]})`;
+    },
     mask: function (id, mask, pattern, characterPattern) {
       var el = document.getElementById(id);
       if (el) {
