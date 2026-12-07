@@ -9795,7 +9795,7 @@ Radzen.scrollElementTo = (scrollable, left, top) => {
 };
 Radzen.linkLabel = function (el, name) {
   if (!el || !name || typeof el.setAttribute !== 'function') return;
-  var escaped = window.CSS && CSS.escape ? CSS.escape(name) : name.replace(/"/g, '\\"');
+  var escaped = window.CSS && CSS.escape ? CSS.escape(name) : name.replace(/["\\]/g, '\\$&');
   var label = document.querySelector('label[for="' + escaped + '"]');
   if (!label || el.contains(label)) return;
   if (!label.id) {
@@ -10655,7 +10655,7 @@ Radzen.createMarkdownEditor = function (editable, textarea, instance, shortcuts)
         return text ? ticks + (text.startsWith('`') || text.endsWith('`') ? ' ' + text + ' ' : text) + ticks : '';
       }
       case 'IMG':
-        return '![' + (node.getAttribute('alt') || '').replace(/[\[\]]/g, '\\$&') + '](' + (node.getAttribute('src') || '') + ')';
+        return '![' + (node.getAttribute('alt') || '').replace(/[\\\[\]]/g, '\\$&') + '](' + (node.getAttribute('src') || '') + ')';
     }
     let text = markdownInlines(node.childNodes);
     if (node.tagName === 'A' && node.getAttribute('href')) {
