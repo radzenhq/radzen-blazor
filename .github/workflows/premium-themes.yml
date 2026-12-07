@@ -8,6 +8,8 @@ on:
 
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   dispatch:
     name: Trigger the premium themes build
