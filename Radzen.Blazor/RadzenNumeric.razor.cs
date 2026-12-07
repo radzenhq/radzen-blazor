@@ -363,7 +363,7 @@ namespace Radzen.Blazor
 
                 if (!isTyping)
                 {
-                    stringValue = $"{value}";
+                    stringValue = FormatValue(value);
                 }
             }
         }
@@ -392,7 +392,7 @@ namespace Radzen.Blazor
                         decimal decimalValue = ConvertToDecimal(_value);
                         return decimalValue.ToString(Format, Culture);
                     }
-                    return _value.ToString();
+                    return FormatValue(_value);
                 }
                 else
                 {
@@ -592,6 +592,11 @@ namespace Radzen.Blazor
             await InternalValueChanged(args.Value, updateText: false);
         }
 
+        private string FormatValue(TValue? value)
+        {
+            return value is IFormattable formattable ? formattable.ToString(null, Culture) : $"{value}";
+        }
+
         private string RemoveNonNumericCharacters(object value)
         {
             string valueStr = value as string ?? $"{value}";
@@ -727,7 +732,7 @@ namespace Radzen.Blazor
             }
 
             var rawText = $"{value}";
-            stringValue = updateText ? $"{newValue}" : rawText;
+            stringValue = updateText ? FormatValue(newValue) : rawText;
 
             if (EqualityComparer<TValue>.Default.Equals(Value, newValue))
             {

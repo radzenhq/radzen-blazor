@@ -1208,5 +1208,40 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(culture.NumberFormat.NumberDecimalSeparator, invocation.Arguments[2]);
             Assert.Equal(culture.NumberFormat.NumberGroupSeparator, invocation.Arguments[6]);
         }
+
+        [Fact]
+        public void Numeric_Displays_Value_In_Component_Culture_Without_Format()
+        {
+            var current = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+
+            try
+            {
+                using var ctx = new TestContext();
+                ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+                decimal? value = 1.5m;
+
+                var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                    .Add(p => p.Value, value)
+                    .Add(p => p.ValueChanged, v => value = v)
+                    .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+
+                Assert.Equal("1,5", component.Find("input").GetAttribute("value"));
+
+                component.Find("input").Change("2,5");
+
+                Assert.Equal(2.5m, value);
+                Assert.Equal("2,5", component.Find("input").GetAttribute("value"));
+
+                component.Find("input").Change(component.Find("input").GetAttribute("value") + "2");
+
+                Assert.Equal(2.52m, value);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = current;
+            }
+        }
     }
 }
