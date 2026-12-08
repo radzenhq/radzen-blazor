@@ -1352,6 +1352,167 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(2500m, value);
         }
 
+        [Theory]
+        [InlineData("vi-VN", null, "1234.567")]
+        [InlineData("vi-VN", null, "1.5a00")]
+        [InlineData("vi-VN", null, "1,2.345")]
+        [InlineData("hi-IN", null, "123,456")]
+        [InlineData("fr-FR", null, "1 5")]
+        [InlineData("fr-FR", null, "1 5")]
+        [InlineData("cs-CZ", null, "1 5")]
+        [InlineData("de-CH", null, "1’5")]
+        [InlineData("de-AT", "c", "1.5")]
+        [InlineData("en-US", "c", "$1,5")]
+        [InlineData("en-US", "p0", "1,5 %")]
+        public void Numeric_Rejects_Misplaced_Group_Separator_Of_The_Format(string cultureName, string format, string text)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal value = 7m;
+            var changes = 0;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => { value = v; changes++; })
+                .Add(p => p.Format, format)
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            component.Find("input").Change(text);
+
+            Assert.Equal(7m, value);
+            Assert.Equal(0, changes);
+        }
+
+        [Theory]
+        [InlineData("vi-VN", "1.5", 7)]
+        [InlineData("vi-VN", "1.500", 1500)]
+        [InlineData("vi-VN", "1.234.567", 1234567)]
+        [InlineData("en-US", "1,500", 1500)]
+        [InlineData("en-US", "1,5", 7)]
+        public void Numeric_Integer_Reads_Group_Separator_Only_Where_It_Separates_Groups(string cultureName, string text, int expected)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            int? value = 7;
+
+            var component = ctx.RenderComponent<RadzenNumeric<int?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            component.Find("input").Change(text);
+
+            Assert.Equal(expected, value);
+        }
+
+        [Theory]
+        [InlineData("en-US", "n2", "1,50.00", 150)]
+        [InlineData("en-US", "n2", "1,2500.00", 12500)]
+        [InlineData("en-US", "c", "$1,50.00", 150)]
+        [InlineData("vi-VN", "n2", "1.50,00", 150)]
+        [InlineData("fr-FR", null, "1 500", 1500)]
+        [InlineData("fr-FR", null, "1 500,5", 1500.5)]
+        [InlineData("cs-CZ", null, "1 500", 1500)]
+        [InlineData("de-CH", null, "1’500", 1500)]
+        [InlineData("en-US", null, " 1,500 ", 1500)]
+        public void Numeric_Reads_Edited_Formatted_Text(string cultureName, string format, string text, double expected)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal value = 7m;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Format, format)
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            component.Find("input").Change(text);
+
+            Assert.Equal((decimal)expected, value);
+        }
+
+        [Theory]
+        [InlineData("en-US", null)]
+        [InlineData("en-US", "n0")]
+        [InlineData("en-US", "n2")]
+        [InlineData("en-US", "c")]
+        [InlineData("en-US", "c0")]
+        [InlineData("en-US", "#,##0.00 'kg.'")]
+        [InlineData("vi-VN", null)]
+        [InlineData("vi-VN", "n0")]
+        [InlineData("vi-VN", "n2")]
+        [InlineData("vi-VN", "c0")]
+        [InlineData("de-DE", "n2")]
+        [InlineData("de-DE", "c")]
+        [InlineData("de-DE", "c0")]
+        [InlineData("de-CH", "n2")]
+        [InlineData("fr-FR", "n0")]
+        [InlineData("fr-FR", "n2")]
+        [InlineData("fr-FR", "c")]
+        [InlineData("fr-FR", "c0")]
+        [InlineData("cs-CZ", "n0")]
+        [InlineData("cs-CZ", "c")]
+        [InlineData("cs-CZ", "c0")]
+        [InlineData("hi-IN", "n0")]
+        [InlineData("hi-IN", "n2")]
+        [InlineData("hi-IN", "c")]
+        [InlineData("ml-IN", "c")]
+        public void Numeric_Reads_Back_Its_Own_Formatted_Text(string cultureName, string format)
+        {
+            foreach (var number in new[] { 0m, 5m, 1500m, 123456789m, -1234567m })
+            {
+                using var ctx = new TestContext();
+                ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+                decimal value = number;
+                var changes = 0;
+
+                var component = ctx.RenderComponent<RadzenNumeric<decimal>>(parameters => parameters
+                    .Add(p => p.Value, value)
+                    .Add(p => p.ValueChanged, v => { value = v; changes++; })
+                    .Add(p => p.Format, format)
+                    .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+                var text = component.Find("input").GetAttribute("value");
+
+                // A different value first, so reading the formatted text back has to change the value again.
+                component.Find("input").Change("1");
+                component.Find("input").Change(text);
+
+                Assert.True(number == value, $"{cultureName} {format}: '{text}' was read as {value}");
+                Assert.Equal(number == 1m ? 0 : 2, changes);
+            }
+        }
+
+        [Theory]
+        [InlineData("cs-CZ")]
+        [InlineData("fr-FR")]
+        [InlineData("en-US")]
+        [InlineData("vi-VN")]
+        public void Numeric_Reads_Back_Its_Own_Percent_Text(string cultureName)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal value = 50m;
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Format, "p0")
+                .Add(p => p.Culture, culture));
+
+            // The percent format multiplies by 100 and the parsing does not divide, so compare the digits read.
+            component.Find("input").Change(12.34m.ToString("p0", culture));
+
+            Assert.Equal(1234m, value);
+        }
+
         [Fact]
         public void Numeric_Immediate_Does_Not_Commit_Misplaced_Group_Separator()
         {

@@ -619,23 +619,75 @@ namespace Radzen.Blazor
             return valueStr;
         }
 
+        private static bool IsStandardFormat(string? format, char specifier)
+        {
+            return !string.IsNullOrEmpty(format) && format.Length <= 3 &&
+                char.ToUpperInvariant(format[0]) == specifier && format.Skip(1).All(char.IsDigit);
+        }
+
+        private static bool IsSpace(char ch) => ch == ' ' || ch == '\u00A0' || ch == '\u202F';
+
         /// <summary>
-        /// Determines whether the text uses the group separator of the component culture in a position
-        /// where it cannot separate groups, e.g. <c>1.5</c> in a culture that groups with a period. Such text is ambiguous -
-        /// the lenient .NET parsing ignores the separator and reads it as <c>15</c> - so it is rejected instead of committed.
+        /// Determines whether the text uses the group separator of the component culture in a position where it cannot
+        /// separate groups and has no decimal separator, e.g. <c>1.5</c> in a culture that groups with a period.
+        /// Such text is ambiguous - the lenient .NET parsing ignores the separator and reads it as <c>15</c> - so it is
+        /// rejected instead of committed. Text that also has the decimal separator is left to the lenient parsing,
+        /// so a formatted value such as <c>1,500.00</c> can still be edited in place.
         /// </summary>
         private bool HasMisplacedGroupSeparator(string text)
         {
             var numberFormat = Culture.NumberFormat;
             var group = numberFormat.NumberGroupSeparator;
             var decimalSeparator = numberFormat.NumberDecimalSeparator;
+            var sizes = numberFormat.NumberGroupSizes;
 
-            if (string.IsNullOrEmpty(group) || group == decimalSeparator || !text.Contains(group, StringComparison.Ordinal))
+            if (IsStandardFormat(Format, 'C'))
+            {
+                group = numberFormat.CurrencyGroupSeparator;
+                decimalSeparator = numberFormat.CurrencyDecimalSeparator;
+                sizes = numberFormat.CurrencyGroupSizes;
+            }
+            else if (IsStandardFormat(Format, 'P'))
+            {
+                group = numberFormat.PercentGroupSeparator;
+                decimalSeparator = numberFormat.PercentDecimalSeparator;
+                sizes = numberFormat.PercentGroupSizes;
+            }
+
+            if (string.IsNullOrEmpty(group) || group == decimalSeparator)
             {
                 return false;
             }
 
-            var integerPart = text;
+            foreach (var symbol in new[] { numberFormat.PercentSymbol, numberFormat.PerMilleSymbol, "%" })
+            {
+                if (!string.IsNullOrEmpty(symbol))
+                {
+                    text = text.Replace(symbol, "", StringComparison.Ordinal);
+                }
+            }
+
+            if (group.Length == 1 && IsSpace(group[0]))
+            {
+                // A space, a no-break space and a narrow no-break space are typed and pasted interchangeably.
+                text = new string(text.Select(ch => IsSpace(ch) ? group[0] : ch).ToArray());
+            }
+
+            text = text.Trim();
+
+            foreach (var sign in new[] { numberFormat.NegativeSign, numberFormat.PositiveSign, "-", "+", "(" })
+            {
+                if (!string.IsNullOrEmpty(sign) && text.StartsWith(sign, StringComparison.Ordinal))
+                {
+                    text = text.Substring(sign.Length).TrimStart();
+                    break;
+                }
+            }
+
+            if (!text.Contains(group, StringComparison.Ordinal))
+            {
+                return false;
+            }
 
             if (!string.IsNullOrEmpty(decimalSeparator))
             {
@@ -643,29 +695,29 @@ namespace Radzen.Blazor
 
                 if (decimalIndex >= 0)
                 {
-                    if (text.IndexOf(group, decimalIndex + decimalSeparator.Length, StringComparison.Ordinal) >= 0)
-                    {
-                        return true;
-                    }
-
-                    integerPart = text.Substring(0, decimalIndex);
+                    return text.IndexOf(group, decimalIndex + decimalSeparator.Length, StringComparison.Ordinal) >= 0;
                 }
             }
 
-            var groups = integerPart.Split(group);
+            var groups = text.Split(group);
+            var last = groups.Length - 1;
 
-            if (!groups[0].Any(char.IsDigit))
+            int SizeAt(int position) => sizes.Length == 0 ? 0 : sizes[Math.Min(position, sizes.Length - 1)];
+
+            var leadingDigits = groups[0].Count(char.IsDigit);
+            var leadingSize = SizeAt(last);
+
+            if (leadingDigits == 0 || leadingSize > 0 && leadingDigits > leadingSize)
             {
                 return true;
             }
 
-            var sizes = numberFormat.NumberGroupSizes;
-
-            for (var i = groups.Length - 1; i >= 1; i--)
+            for (var i = last; i >= 1; i--)
             {
-                var size = sizes.Length == 0 ? 0 : sizes[Math.Min(groups.Length - 1 - i, sizes.Length - 1)];
+                var size = SizeAt(last - i);
+                var digits = groups[i].TakeWhile(char.IsDigit).Count();
 
-                if (size == 0 || groups[i].Count(char.IsDigit) != size)
+                if (size == 0 || digits != size || groups[i].Count(char.IsDigit) != size || i < last && groups[i].Length != size)
                 {
                     return true;
                 }
@@ -676,6 +728,14 @@ namespace Radzen.Blazor
 
         private string RemoveNonNumericCharacters(string valueStr)
         {
+            var groupSeparator = Culture.NumberFormat.NumberGroupSeparator;
+
+            if (!string.IsNullOrEmpty(groupSeparator) && groupSeparator != Culture.NumberFormat.NumberDecimalSeparator)
+            {
+                // Validated by HasMisplacedGroupSeparator. Integer types do not parse group separators.
+                valueStr = valueStr.Replace(groupSeparator, "", StringComparison.Ordinal);
+            }
+
             if (!string.IsNullOrEmpty(Format))
             {
                 valueStr = valueStr.Replace(Culture.NumberFormat.NumberGroupSeparator, "", StringComparison.Ordinal);

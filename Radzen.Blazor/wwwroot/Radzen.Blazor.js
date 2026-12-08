@@ -2890,21 +2890,16 @@ window.Radzen = {
         return;
     }
   },
-  numericOnInput: function (e, min, max, isNullable, decimalSeparator, groupSeparator) {
+  numericOnInput: function (e, min, max, isNullable, groupSeparator) {
       var value = e.target.value;
 
       if (!isNullable && value == '' && min != null) {
           e.target.value = min;
       }
 
-      if (value && decimalSeparator) {
-          // Read the text with the separators of the component culture, e.g. 1.500,5 is 1500.5 when the group separator is a period.
-          if (groupSeparator) {
-              value = value.split(groupSeparator).join('');
-          }
-          if (decimalSeparator !== '.') {
-              value = value.indexOf('.') >= 0 ? '' : value.split(decimalSeparator).join('.');
-          }
+      if (value && groupSeparator && value.indexOf(groupSeparator) >= 0) {
+          // 1.500 is not 1.5 when the period is the group separator. The component reads and clamps grouped text.
+          return;
       }
 
       if (value && !isNaN(+value)) {
@@ -2945,7 +2940,7 @@ window.Radzen = {
 
     // The group separator is kept as typed instead of being dropped, which turned 1.5 into 15 when the
     // period is the group separator. The component accepts it only where it separates groups (1.500).
-    if (!isInteger && groupSeparator && ch === groupSeparator) {
+    if (groupSeparator && ch === groupSeparator) {
       return;
     }
 
@@ -9080,7 +9075,7 @@ Radzen.createNumeric = function(el, isInteger, separator, min, max, isNullable, 
   var input = el.querySelector('.rz-numeric-input');
   if (!input) return { dispose: function() {} };
   function onKeypress(e) { Radzen.numericKeyPress(e, isInteger, separator, groupSeparator); }
-  function onBlur(e) { Radzen.numericOnInput(e, min, max, isNullable, separator, groupSeparator); }
+  function onBlur(e) { Radzen.numericOnInput(e, min, max, isNullable, groupSeparator); }
   function onPaste(e) { Radzen.numericOnPaste(e, min, max, undefined, separator, groupSeparator); }
   input.addEventListener('keypress', onKeypress);
   if (min !== null || max !== null) {
