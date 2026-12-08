@@ -4191,6 +4191,15 @@ window.Radzen = {
         : document.getElementById(arg);
     return input && input.value != '' ? input.value : null;
   },
+  triggerChange: function (arg, currentValue) {
+    var input =
+      arg instanceof Element || arg instanceof HTMLDocument
+        ? arg
+        : document.getElementById(arg);
+    if (input && (currentValue === undefined || input.value !== currentValue)) {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  },
   setInputValue: function (arg, value) {
     var input =
       arg instanceof Element || arg instanceof HTMLDocument
