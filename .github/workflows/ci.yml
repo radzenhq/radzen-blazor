@@ -13,9 +13,16 @@ permissions:
   contents: read
 
 jobs:
+  # Compile gate: analyzers on, warnings as errors. One job per target framework, because three
+  # analyzer-heavy compiles in a single job were the slowest thing in CI. Keep the list in sync
+  # with <TargetFrameworks> in Radzen.Blazor.csproj.
   build:
 
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net9.0, net10.0, net11.0]
 
     steps:
     - uses: actions/checkout@v4
@@ -26,10 +33,24 @@ jobs:
         dotnet-version: 11.0.x
     
     - name: Build
-      run: dotnet build Radzen.Blazor/Radzen.Blazor.csproj
+      run: dotnet build Radzen.Blazor/Radzen.Blazor.csproj -f ${{ matrix.framework }}
+
+  # Runs alongside the build jobs instead of after them. Here and in the jobs below,
+  # -p:SkipRadzenAnalyzers=true (see Radzen.Blazor/Directory.Build.props) skips the analyzers of
+  # Radzen.Blazor only: the build jobs already gate them for every target framework.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 11.0.x
+
     - name: Test
       # Includes TrimmingContractTests (TRIMMING_AUDIT.md). These fail until the audit fixes land.
-      run: dotnet test Radzen.Blazor.Tests/Radzen.Blazor.Tests.csproj
+      run: dotnet test Radzen.Blazor.Tests/Radzen.Blazor.Tests.csproj -p:SkipRadzenAnalyzers=true
 
     # Runtime trimming gate: publish the console consumer trimmed and run it. Exit 1 until the library
     # annotates the item-typed component generics with [DynamicallyAccessedMembers]. See e2e/README.md.
@@ -37,7 +58,7 @@ jobs:
       if: ${{ !cancelled() }}
       run: |
         dotnet publish Radzen.Blazor.TrimRuntimeTest/Radzen.Blazor.TrimRuntimeTest.csproj \
-          -c Release -r linux-x64 --self-contained -p:PublishTrimmed=true
+          -c Release -r linux-x64 --self-contained -p:PublishTrimmed=true -p:SkipRadzenAnalyzers=true
         ./Radzen.Blazor.TrimRuntimeTest/bin/Release/net11.0/linux-x64/publish/Radzen.Blazor.TrimRuntimeTest
 
     # Note: Native AOT (IL3050) is deliberately not gated. Blazor does not run under Native AOT, and the
@@ -55,7 +76,10 @@ jobs:
       with:
         dotnet-version: 11.0.x
     - name: Publish WASM app (trimmed)
-      run: dotnet publish Radzen.Blazor.TrimTest/Radzen.Blazor.TrimTest.csproj -c Release
+      # Static asset compression is skipped: a localhost run does not need it.
+      run: |
+        dotnet publish Radzen.Blazor.TrimTest/Radzen.Blazor.TrimTest.csproj -c Release \
+          -p:SkipRadzenAnalyzers=true -p:CompressionEnabled=false
     - name: Serve published app
       run: |
         dotnet tool install -g dotnet-serve
@@ -87,6 +111,7 @@ jobs:
         dotnet publish RadzenBlazorDemos.Host/RadzenBlazorDemos.Host.csproj -c Release \
           -p:RadzenLocalProject=true -p:TrimWasmClient=true \
           -p:GenerateLlmsTxt=false -p:CopyDemoPagesToWwwroot=false \
+          -p:SkipRadzenAnalyzers=true -p:CompressionEnabled=false \
           -o ${{ runner.temp }}/demos
         mkdir -p ${{ runner.temp }}/demos/wwwroot/demos ${{ runner.temp }}/demos/wwwroot/images
     - name: Serve published host
@@ -137,6 +162,7 @@ jobs:
         dotnet publish RadzenBlazorDemos.Host/RadzenBlazorDemos.Host.csproj -c Release \
           -p:RadzenLocalProject=true -p:TrimWasmClient=true \
           -p:GenerateLlmsTxt=false -p:CopyDemoPagesToWwwroot=false \
+          -p:SkipRadzenAnalyzers=true -p:CompressionEnabled=false \
           -o ${{ runner.temp }}/demos-deep
         mkdir -p ${{ runner.temp }}/demos-deep/wwwroot/demos ${{ runner.temp }}/demos-deep/wwwroot/images
     - name: Serve published host

@@ -40,6 +40,17 @@
     <AnalysisMode>All</AnalysisMode>
   </PropertyGroup>
 
+  <!--
+    CI jobs that only consume this library (tests, trim gates, crawls) pass -p:SkipRadzenAnalyzers=true
+    to skip its analyzers; the CI build jobs run them for every target framework. This file applies to
+    Radzen.Blazor only, so the consuming projects keep their own analysis.
+  -->
+  <PropertyGroup Label="Skip analyzers on request" Condition="'$(SkipRadzenAnalyzers)' == 'true'">
+    <RunAnalyzers>false</RunAnalyzers>
+    <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
   <PropertyGroup Label="Build Quality">
     <!-- Enable deterministic builds for reproducibility -->
     <Deterministic>true</Deterministic>
