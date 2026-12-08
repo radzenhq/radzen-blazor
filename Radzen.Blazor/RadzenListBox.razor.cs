@@ -32,8 +32,10 @@ namespace Radzen.Blazor
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)] TValue> : DropDownBase<TValue>
     {
         bool stopKeydownPropagation;
+        string? filterKeyDown;
         async Task OnFilterKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
         {
+            filterKeyDown = args.Code ?? args.Key;
             stopKeydownPropagation = true;
             await OnFilterKeyPress(args);
             var key = args.Code ?? args.Key;
@@ -161,6 +163,17 @@ namespace Radzen.Blazor
         protected async System.Threading.Tasks.Task OnKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
+
+            var fromFilter = filterKeyDown != null && filterKeyDown == (args.Code ?? args.Key);
+            filterKeyDown = null;
+
+            if (fromFilter)
+            {
+                return;
+            }
+
+            stopKeydownPropagation = false;
+
             if (Disabled)
             {
                 return;

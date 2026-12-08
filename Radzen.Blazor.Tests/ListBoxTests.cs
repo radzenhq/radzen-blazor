@@ -626,5 +626,47 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("abc", component.Find(".rz-listbox-filter-container input").GetAttribute("value"));
         }
+
+        [Fact]
+        public void ListBox_FilterInput_KeyDown_DoesNotOverwriteFilterText_OrSelectItem()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            string value = null;
+            var component = ctx.RenderComponent<RadzenListBox<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new[] { "abc", "abd", "xyz" });
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 60000);
+                parameters.Add(p => p.ValueChanged, v => value = v);
+            });
+
+            component.Find(".rz-listbox-filter-container input").KeyDown(new KeyboardEventArgs { Key = "a", Code = "KeyA" });
+            component.Find(".rz-listbox-filter-container input").KeyDown(new KeyboardEventArgs { Key = "b", Code = "KeyB" });
+
+            Assert.DoesNotContain(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.focusElement");
+            Assert.Null(value);
+        }
+
+        [Fact]
+        public void ListBox_List_KeyDown_FocusesFilterInput()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenListBox<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new[] { "abc", "abd", "xyz" });
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 60000);
+            });
+
+            component.Find(".rz-listbox-filter-container input").KeyDown(new KeyboardEventArgs { Key = "a", Code = "KeyA" });
+            component.Find("ul.rz-listbox-list").KeyDown(new KeyboardEventArgs { Key = "x", Code = "KeyX" });
+
+            var invocation = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.focusElement");
+            Assert.Equal(component.Find(".rz-listbox-filter-container input").Id, invocation.Arguments[0]);
+        }
     }
 }
