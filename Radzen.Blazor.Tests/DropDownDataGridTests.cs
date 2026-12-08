@@ -935,5 +935,28 @@ namespace Radzen.Blazor.Tests
             component.Find("div.rz-dropdown").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a", Code = "KeyA", CtrlKey = true });
             Assert.Equal(new[] { 1 }, value);
         }
+    
+        [Fact]
+        public void DropDownDataGrid_SearchInput_KeepsTypedText_WhenOlderSearchTextIsApplied()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("ab");
+
+            var component = ctx.RenderComponent<RadzenDropDownDataGrid<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new[] { "abc", "abd", "xyz" });
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 20);
+            });
+
+            component.Find("input.rz-lookup-search-input").Input("ab");
+            component.Find("input.rz-lookup-search-input").Input("abc");
+
+            component.WaitForAssertion(() => Assert.Equal("ab", component.Instance.SearchText));
+
+            Assert.Equal("abc", component.Find("input.rz-lookup-search-input").GetAttribute("value"));
+        }
     }
 }

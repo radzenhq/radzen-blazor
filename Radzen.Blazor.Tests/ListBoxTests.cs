@@ -604,5 +604,27 @@ namespace Radzen.Blazor.Tests
             component.Find(".rz-listbox-header [role=checkbox]").Click();
             Assert.Equal(new[] { 1 }, value);
         }
+    
+        [Fact]
+        public void ListBox_FilterInput_KeepsTypedText_WhenOlderSearchTextIsApplied()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("ab");
+
+            var component = ctx.RenderComponent<RadzenListBox<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new[] { "abc", "abd", "xyz" });
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 20);
+            });
+
+            component.Find(".rz-listbox-filter-container input").Input("ab");
+            component.Find(".rz-listbox-filter-container input").Input("abc");
+
+            component.WaitForAssertion(() => Assert.Equal("ab", component.Instance.SearchText));
+
+            Assert.Equal("abc", component.Find(".rz-listbox-filter-container input").GetAttribute("value"));
+        }
     }
 }

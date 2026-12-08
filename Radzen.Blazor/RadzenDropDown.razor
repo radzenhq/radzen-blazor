@@ -136,8 +136,7 @@
                     <div class="rz-dropdown-filter-container">
                         <input aria-label="@SearchAriaLabel" id="@SearchID" @ref="@search" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" placeholder="@(FilterPlaceholder ?? string.Empty)" class="rz-dropdown-filter rz-inputtext" autocomplete="@FilterAutoCompleteType" aria-autocomplete="list" type="text"
                                role="combobox" aria-controls="@ListId" aria-haspopup="listbox" aria-expanded="@isPopupOpen.ToString().ToLowerInvariant()"
-                               @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" @onkeydown:preventDefault="@preventFilterKeydown" value="@(searchText ?? string.Empty)"
-                               @oninput="@OnFilterInput" />
+                               @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" @onkeydown:preventDefault="@preventFilterKeydown" @bind:get="@FilterInputValue" @bind:set="@SetFilterInputValue" @bind:event="oninput" />
                         <span class="notranslate rz-dropdown-filter-icon rzi rzi-search"></span>
                     </div>
                 }
@@ -176,8 +175,8 @@
                             <input id="@SearchID" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" class="rz-inputtext" role="combobox" type="text"
                                    aria-controls="@ListId" aria-haspopup="listbox" aria-expanded="@isPopupOpen.ToString().ToLowerInvariant()" aria-autocomplete="list"
                                    aria-label="@SearchAriaLabel"
-                                   @ref="@search" @oninput="@OnFilterInput"
-                                   @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" @onkeydown:preventDefault="@preventFilterKeydown" value="@(searchText ?? string.Empty)" autocomplete="@FilterAutoCompleteType" />
+                                   @ref="@search"
+                                   @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" @onkeydown:preventDefault="@preventFilterKeydown" @bind:get="@FilterInputValue" @bind:set="@SetFilterInputValue" @bind:event="oninput" autocomplete="@FilterAutoCompleteType" />
                             <span class="notranslate rz-multiselect-filter-icon rzi rzi-search"></span>
                         </div>
                     }

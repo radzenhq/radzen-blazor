@@ -694,6 +694,7 @@ namespace Radzen.Blazor
             if (!LoadData.HasDelegate)
             {
                 searchText = null;
+                ResetFilterInput();
                 await OnLoadData(new Radzen.LoadDataArgs() { Skip = 0, Top = PageSize, OrderBy = "" });
             }
         }
@@ -719,6 +720,7 @@ namespace Radzen.Blazor
         public async Task Reload()
         {
             searchText = null;
+            ResetFilterInput();
             await OnLoadData(new Radzen.LoadDataArgs() { Skip = 0, Top = PageSize, OrderBy = "" });
         }
 
@@ -994,6 +996,8 @@ namespace Radzen.Blazor
             var canRequest = searchText != null;
 
             searchText = null;
+
+            ResetFilterInput();
             internalValue = default(TValue);
             selectedItem = null;
 
@@ -1228,15 +1232,19 @@ namespace Radzen.Blazor
 
         async Task DebounceFilter(string? value)
         {
+            if (value == null && JSRuntime != null)
+            {
+                value = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", search) ?? string.Empty;
+            }
+
             if (value != null)
             {
-                searchText = value;
-                await InvokeAsync(() => SearchTextChanged.InvokeAsync(SearchText));
-            }
-            else if (JSRuntime != null)
-            {
-                searchText = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", search) ?? string.Empty;
-                await InvokeAsync(() => SearchTextChanged.InvokeAsync(SearchText));
+                // The debouncer calls this from a timer thread; the filter input state belongs to the renderer.
+                await InvokeAsync(() =>
+                {
+                    ApplyFilterInput(value);
+                    return SearchTextChanged.InvokeAsync(SearchText);
+                });
             }
 
             if (searchText != previousSearch)
@@ -1342,6 +1350,7 @@ namespace Radzen.Blazor
         async Task ClearSearchText()
         {
             searchText = null;
+            ResetFilterInput();
             _view = null;
             await SearchTextChanged.InvokeAsync(searchText);
             if (JSRuntime != null)
