@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bunit;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -1242,6 +1243,139 @@ namespace Radzen.Blazor.Tests
             {
                 System.Globalization.CultureInfo.CurrentCulture = current;
             }
+        }
+
+        [Theory]
+        [InlineData("vi-VN", "1.5")]
+        [InlineData("vi-VN", "1.50")]
+        [InlineData("vi-VN", "12.5")]
+        [InlineData("vi-VN", "1.5000")]
+        [InlineData("vi-VN", "1.")]
+        [InlineData("vi-VN", ".5")]
+        [InlineData("vi-VN", "1.234.5")]
+        [InlineData("vi-VN", "-1.5")]
+        [InlineData("de-DE", "1.5")]
+        [InlineData("en-US", "1,5")]
+        public void Numeric_Rejects_Text_With_Misplaced_Group_Separator(string cultureName, string text)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal? value = null;
+            var changes = 0;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => { value = v; changes++; })
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            component.Find("input").Change(text);
+
+            Assert.Null(value);
+            Assert.Equal(0, changes);
+            Assert.Equal(string.Empty, component.Find("input").GetAttribute("value") ?? string.Empty);
+        }
+
+        [Fact]
+        public void Numeric_Keeps_Previous_Value_When_Text_Has_Misplaced_Group_Separator()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal? value = 7.25m;
+            var changes = 0;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => { value = v; changes++; })
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+
+            component.Find("input").Change("1.5");
+
+            Assert.Equal(7.25m, value);
+            Assert.Equal(0, changes);
+            Assert.Equal("7,25", component.Find("input").GetAttribute("value"));
+
+            var setInputValue = ctx.JSInterop.Invocations.Last(i => i.Identifier == "Radzen.setInputValue");
+            Assert.Equal("7,25", setInputValue.Arguments[1]);
+        }
+
+        [Theory]
+        [InlineData("vi-VN", "1.500", 1500)]
+        [InlineData("vi-VN", "1.234.567", 1234567)]
+        [InlineData("vi-VN", "-1.500", -1500)]
+        [InlineData("vi-VN", "1.500,25", 1500.25)]
+        [InlineData("vi-VN", "1500", 1500)]
+        [InlineData("vi-VN", "1,5", 1.5)]
+        [InlineData("en-US", "1,500.5", 1500.5)]
+        [InlineData("en-US", "1.5", 1.5)]
+        [InlineData("hi-IN", "12,34,567", 1234567)]
+        public void Numeric_Accepts_Text_With_Well_Placed_Group_Separator(string cultureName, string text, double expected)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal? value = null;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            component.Find("input").Change(text);
+
+            Assert.Equal((decimal)expected, value);
+        }
+
+        [Fact]
+        public void Numeric_Rejects_Misplaced_Group_Separator_With_Format()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal? value = 1500m;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Format, "n2")
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+
+            Assert.Equal("1.500,00", component.Find("input").GetAttribute("value"));
+
+            component.Find("input").Change("1.5");
+
+            Assert.Equal(1500m, value);
+
+            component.Find("input").Change("2.500,00");
+
+            Assert.Equal(2500m, value);
+        }
+
+        [Fact]
+        public void Numeric_Immediate_Does_Not_Commit_Misplaced_Group_Separator()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            decimal? value = null;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters => parameters
+                .Add(p => p.Value, value)
+                .Add(p => p.ValueChanged, v => value = v)
+                .Add(p => p.Immediate, true)
+                .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo("vi-VN")));
+
+            component.Find("input").Input("1");
+            Assert.Equal(1m, value);
+
+            component.Find("input").Input("1.");
+            component.Find("input").Input("1.5");
+            Assert.Equal(1m, value);
+
+            component.Find("input").Input("1.50");
+            component.Find("input").Input("1.500");
+            Assert.Equal(1500m, value);
         }
     }
 }
