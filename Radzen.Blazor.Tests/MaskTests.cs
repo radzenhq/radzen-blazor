@@ -347,5 +347,68 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("explicit-id", maskCall.Arguments[0]);
         }
+
+        [Fact]
+        public void Mask_Immediate_KeepsTypedText_WhenOlderMaskedValueIsRead()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            // The browser masked and returned the text before the last typed character reached it.
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("12");
+
+            var component = ctx.RenderComponent<RadzenMask>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.Mask, "**-**");
+            });
+
+            component.Find("input").Input("123");
+
+            Assert.Equal("12", component.Instance.Value);
+            Assert.Equal("123", component.Find("input").GetAttribute("value"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, "99-99"));
+
+            Assert.Equal("99-99", component.Find("input").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void Mask_Immediate_ShowsValue_WhenParentRestoresPreviousValue()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("12-3");
+
+            var component = ctx.RenderComponent<RadzenMask>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.Mask, "**-**");
+            });
+
+            component.Find("input").Input("123");
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, "99-99"));
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, "12-3"));
+
+            Assert.Equal("12-3", component.Find("input").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void Mask_Immediate_ShowsValue_AfterChange()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("12-3");
+
+            var component = ctx.RenderComponent<RadzenMask>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.Mask, "**-**");
+            });
+
+            component.Find("input").Input("123");
+            component.Find("input").Change("12-3");
+
+            Assert.Equal("12-3", component.Find("input").GetAttribute("value"));
+        }
     }
 }

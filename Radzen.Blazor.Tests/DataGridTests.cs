@@ -4715,7 +4715,7 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("ascending", component.Find(".rz-column-picker th.rz-sortable-column").GetAttribute("aria-sort"));
         }
 
-        static IRenderedComponent<RadzenDataGrid<dynamic>> RenderSimpleFilterDataGrid(TestContext ctx, bool filterAsYouType)
+        static IRenderedComponent<RadzenDataGrid<dynamic>> RenderSimpleFilterDataGrid(TestContext ctx, bool filterAsYouType, int filterDelay = 60000)
         {
             return ctx.RenderComponent<RadzenDataGrid<dynamic>>(parameterBuilder =>
             {
@@ -4730,7 +4730,7 @@ namespace Radzen.Blazor.Tests
                 parameterBuilder.Add(p => p.AllowFiltering, true);
                 parameterBuilder.Add(p => p.FilterMode, FilterMode.Simple);
                 parameterBuilder.Add(p => p.FilterAsYouType, filterAsYouType);
-                parameterBuilder.Add(p => p.FilterDelay, 60000);
+                parameterBuilder.Add(p => p.FilterDelay, filterDelay);
             });
         }
 
@@ -4763,6 +4763,112 @@ namespace Radzen.Blazor.Tests
             input.KeyDown(new KeyboardEventArgs { Key = "a", Code = "KeyA" });
 
             Assert.Equal(renderCount, component.RenderCount);
+        }
+
+        [Fact]
+        public void DataGrid_RaisesChangeInBrowser_AfterSimpleFilterKeyDown_WhenFilterAsYouTypeIsEnabled()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var component = RenderSimpleFilterDataGrid(ctx, true, 1);
+
+            var input = component.Find(".rz-cell-filter input.rz-textbox");
+
+            input.KeyDown(new KeyboardEventArgs { Key = "a", Code = "KeyA" });
+
+            Assert.True(System.Threading.SpinWait.SpinUntil(() => ctx.JSInterop.Invocations.Any(i => i.Identifier == "Radzen.triggerChange"), TimeSpan.FromSeconds(5)));
+            var invocation = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.triggerChange");
+            Assert.Equal(input.Id, invocation.Arguments[0]);
+            Assert.Equal(string.Empty, invocation.Arguments[1]);
+            Assert.DoesNotContain(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.getInputValue");
+        }
+
+        static IRenderedComponent<RadzenDataGrid<AutoApplyItem>> RenderTypedSimpleFilterDataGrid(TestContext ctx, Action<DataGridColumnFilterEventArgs<AutoApplyItem>> onFilter = null)
+        {
+            return ctx.RenderComponent<RadzenDataGrid<AutoApplyItem>>(parameterBuilder =>
+            {
+                parameterBuilder.Add<IEnumerable<AutoApplyItem>>(p => p.Data, new[] { new AutoApplyItem { Name = "A" }, new AutoApplyItem { Name = "B" } });
+                parameterBuilder.Add<RenderFragment>(p => p.Columns, builder =>
+                {
+                    builder.OpenComponent(0, typeof(RadzenDataGridColumn<AutoApplyItem>));
+                    builder.AddAttribute(1, "Property", nameof(AutoApplyItem.Name));
+                    builder.AddAttribute(2, "Title", "Name");
+                    builder.CloseComponent();
+                });
+                parameterBuilder.Add(p => p.AllowFiltering, true);
+                parameterBuilder.Add(p => p.FilterMode, FilterMode.Simple);
+                if (onFilter != null)
+                {
+                    parameterBuilder.Add(p => p.Filter, onFilter);
+                }
+            });
+        }
+
+        [Fact]
+        public void DataGrid_AppliesSimpleFilter_OnChange()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var component = RenderTypedSimpleFilterDataGrid(ctx);
+
+            component.Find(".rz-cell-filter input.rz-textbox").Change("A");
+
+            Assert.Single(component.FindAll(".rz-data-row"));
+            Assert.Equal("A", component.Find(".rz-cell-filter input.rz-textbox").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DataGrid_DoesNotFilter_OnEmptySimpleFilterChange_WhenFilterIsEmpty()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var filtered = 0;
+            var component = RenderTypedSimpleFilterDataGrid(ctx, _ => filtered++);
+
+            component.Find(".rz-cell-filter input.rz-textbox").Change("");
+
+            Assert.Equal(0, filtered);
+            Assert.Equal(string.Empty, component.Find(".rz-cell-filter input.rz-textbox").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DataGrid_ClearsSimpleFilter_OnEmptyChange()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var filtered = 0;
+            var component = RenderTypedSimpleFilterDataGrid(ctx, _ => filtered++);
+
+            component.Find(".rz-cell-filter input.rz-textbox").Change("A");
+            component.Find(".rz-cell-filter input.rz-textbox").Change("");
+
+            Assert.Equal(2, filtered);
+            Assert.Equal(2, component.FindAll(".rz-data-row").Count);
+            Assert.Equal(string.Empty, component.Find(".rz-cell-filter input.rz-textbox").GetAttribute("value"));
+        }
+
+        [Fact]
+        public async Task DataGrid_ClearsSimpleFilterInput_OnClearFilter()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var component = RenderTypedSimpleFilterDataGrid(ctx);
+
+            component.Find(".rz-cell-filter input.rz-textbox").Change("A");
+            await component.InvokeAsync(() => component.Instance.ClearFilter(component.Instance.ColumnsCollection[0]));
+
+            Assert.Equal(2, component.FindAll(".rz-data-row").Count);
+            Assert.Equal(string.Empty, component.Find(".rz-cell-filter input.rz-textbox").GetAttribute("value"));
         }
 
         [Fact]

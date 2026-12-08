@@ -136,8 +136,7 @@
                         <div class="rz-lookup-search-input-container">
                             <input aria-label="@SearchAriaLabel" class="rz-lookup-search-input" id="@SearchID" @ref="@search" tabindex="0" placeholder="@(SearchTextPlaceholder ?? string.Empty)"
                                 role="combobox" aria-controls="@GridDataID" aria-haspopup="grid" aria-expanded="@isPopupOpen.ToString().ToLowerInvariant()" aria-autocomplete="list" aria-activedescendant="@ActiveDescendantId"
-                                @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" value="@(searchText ?? string.Empty)" style="@(ShowSearch ? "" : "margin-right:0px;")"
-                                @oninput="@OnFilterInput" />
+                                @onchange="@OnFilter" @onkeydown="@OnFilterKeyPress" @bind:get="@FilterInputValue" @bind:set="@SetFilterInputValue" @bind:event="oninput" style="@(ShowSearch ? "" : "margin-right:0px;")" />
                             @if (!string.IsNullOrEmpty(searchText))
                             {
                                 <button type="button" tabindex="-1" class="notranslate rz-dropdown-clear-icon rzi rzi-times"

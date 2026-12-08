@@ -2291,5 +2291,23 @@ namespace Radzen.Blazor.Tests
             Assert.DoesNotContain("blazor:onmouseover", component.Markup);
             Assert.DoesNotContain("blazor:onmouseleave", component.Markup);
         }
+
+        [Fact]
+        public void DatePicker_Immediate_KeepsTypedText_WhileTextIsNotADate()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime?>>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.AllowInput, true);
+            });
+
+            component.Find("input").Input("1/");
+
+            Assert.Null(component.Instance.Value);
+            Assert.Equal("1/", component.Find("input").GetAttribute("value"));
+        }
     }
 }

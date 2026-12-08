@@ -940,14 +940,25 @@ namespace Radzen.Blazor
         {
             if (JSRuntime != null)
             {
-                var inputValue = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", getFilterInputId(column));
-                if (!object.Equals(column.GetFilterValue(), inputValue))
-                {
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                    await InvokeAsync(() => { OnFilter(new ChangeEventArgs() { Value = inputValue }, column); });
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                }
+                // The browser raises the change event so the filter is applied with the text the input has at that moment
+                // and the render that follows does not overwrite what the user typed in the meantime.
+                await JSRuntime.InvokeVoidAsync("Radzen.triggerChange", getFilterInputId(column), getFilterInputText(column));
             }
+        }
+
+        static string getFilterInputText(RadzenDataGridColumn<TItem> column)
+        {
+            return column.GetFilterInputValue()?.ToString() ?? string.Empty;
+        }
+
+        Task OnSimpleFilterChange(string? value, RadzenDataGridColumn<TItem> column)
+        {
+            if (string.IsNullOrEmpty(value) && column.GetFilterInputValue() == null)
+            {
+                return Task.CompletedTask;
+            }
+
+            return OnFilter(new ChangeEventArgs() { Value = value }, column);
         }
 
         /// <summary>

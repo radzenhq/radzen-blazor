@@ -533,6 +533,7 @@ namespace Radzen.Blazor
                 {
                     await JSRuntime.InvokeAsync<string>("Radzen.setInputValue", search, string.Empty);
                     searchText = null;
+                    ResetFilterInput();
                     _view = null;
                     await SearchTextChanged.InvokeAsync(searchText);
                     await OnFilter(new ChangeEventArgs());

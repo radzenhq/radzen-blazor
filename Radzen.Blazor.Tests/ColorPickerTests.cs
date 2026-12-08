@@ -123,5 +123,34 @@ namespace Radzen.Blazor.Tests
 
             Assert.Contains("rz-colorpicker", component.Markup);
         }
+
+        [Fact]
+        public void ColorPicker_UpdatesColor_WhileTypingRgbAndHex()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            string color = null;
+            var component = ctx.RenderComponent<RadzenColorPicker>(parameters =>
+            {
+                parameters.Add(p => p.Value, "rgb(0, 0, 0)");
+                parameters.Add(p => p.ValueChanged, value => color = value);
+            });
+
+            component.Find("input[aria-label='R']").Input("12");
+
+            Assert.Equal("rgb(12, 0, 0)", color);
+            Assert.Equal("12", component.Find("input[aria-label='R']").GetAttribute("value"));
+
+            color = null;
+            component.Find("input[aria-label='R']").Input("");
+
+            Assert.Null(color);
+
+            component.Find("input[aria-label='Hex']").Input("#ff0000");
+
+            Assert.Equal("rgb(255, 0, 0)", color);
+            Assert.Equal("255", component.Find("input[aria-label='R']").GetAttribute("value"));
+        }
     }
 }

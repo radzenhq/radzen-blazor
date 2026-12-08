@@ -8,13 +8,24 @@
 @if (Visible)
 {
     <span @ref="@Element" style="@Style" @attributes="Attributes" class="@GetCssClass()" id="@GetId()">
-        <input @ref="@input" inputmode="decimal" @attributes="InputAttributes" type="text" name="@Name" disabled="@Disabled" readonly="@ReadOnly"
-            class="@GetInputCssClass()" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" id="@InputId"
-            placeholder="@CurrentPlaceholder" autocomplete="@AutoCompleteAttribute" aria-autocomplete="@AriaAutoCompleteAttribute" @bind:get="FormattedValue" @bind:set="SetValue"
-            maxlength="@MaxLength"
-            role="spinbutton" aria-label="@InputAriaLabel" aria-valuenow="@AriaValueNow" aria-valuemin="@AriaValueMin" aria-valuemax="@AriaValueMax" aria-valuetext="@AriaValueText" aria-invalid="@AriaInvalid"
-            @oninput="@(Immediate ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnInput) : default(EventCallback<ChangeEventArgs>))"
-            @onkeydown="@(args => OnKeyPress(args))" @onkeydown:preventDefault=preventKeyPress @onkeydown:stopPropagation="stopKeydownPropagation" />
+        @if (Immediate)
+        {
+            <input @ref="@input" inputmode="decimal" @attributes="InputAttributes" type="text" name="@Name" disabled="@Disabled" readonly="@ReadOnly"
+                class="@GetInputCssClass()" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" id="@InputId"
+                placeholder="@CurrentPlaceholder" autocomplete="@AutoCompleteAttribute" aria-autocomplete="@AriaAutoCompleteAttribute" @bind:get="FormattedValue" @bind:set="OnImmediateInput" @bind:event="oninput" @onchange="@OnChange"
+                maxlength="@MaxLength"
+                role="spinbutton" aria-label="@InputAriaLabel" aria-valuenow="@AriaValueNow" aria-valuemin="@AriaValueMin" aria-valuemax="@AriaValueMax" aria-valuetext="@AriaValueText" aria-invalid="@AriaInvalid"
+                @onkeydown="@(args => OnKeyPress(args))" @onkeydown:preventDefault=preventKeyPress @onkeydown:stopPropagation="stopKeydownPropagation" />
+        }
+        else
+        {
+            <input @ref="@input" inputmode="decimal" @attributes="InputAttributes" type="text" name="@Name" disabled="@Disabled" readonly="@ReadOnly"
+                class="@GetInputCssClass()" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" id="@InputId"
+                placeholder="@CurrentPlaceholder" autocomplete="@AutoCompleteAttribute" aria-autocomplete="@AriaAutoCompleteAttribute" @bind:get="FormattedValue" @bind:set="SetValue"
+                maxlength="@MaxLength"
+                role="spinbutton" aria-label="@InputAriaLabel" aria-valuenow="@AriaValueNow" aria-valuemin="@AriaValueMin" aria-valuemax="@AriaValueMax" aria-valuetext="@AriaValueText" aria-invalid="@AriaInvalid"
+                @onkeydown="@(args => OnKeyPress(args))" @onkeydown:preventDefault=preventKeyPress @onkeydown:stopPropagation="stopKeydownPropagation" />
+        }
         @if (ShowUpDown)
         {
             <button aria-label=@UpAriaLabel type="button" class="rz-numeric-button rz-numeric-up rz-button" tabindex="-1"

@@ -7,8 +7,7 @@
     @if (Immediate)
     {
         <input @ref="@Element" disabled="@Disabled" readonly="@ReadOnly" name="@Name" style="@Style" aria-invalid="@ValidationAriaInvalid" @attributes="Attributes" class="@GetCssClass()" tabindex="@(Disabled ? "-1" : $"{TabIndex}")"
-                placeholder="@CurrentPlaceholder" maxlength="@MaxLength" autocomplete="@AutoCompleteAttribute" aria-autocomplete="@AriaAutoCompleteAttribute" @bind:get="@Value" @bind:set="@SetValue" @bind:event="onchange" id="@GetId()"
-                @oninput="@OnInput" />
+                placeholder="@CurrentPlaceholder" maxlength="@MaxLength" autocomplete="@AutoCompleteAttribute" aria-autocomplete="@AriaAutoCompleteAttribute" @bind:get="@ImmediateInputValue" @bind:set="@OnImmediateInput" @bind:event="oninput" @onchange="@OnImmediateChange" id="@GetId()" />
     }
     else
     {

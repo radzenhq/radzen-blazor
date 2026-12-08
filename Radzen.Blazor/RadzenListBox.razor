@@ -44,8 +44,7 @@
                 {
                     <div class="rz-listbox-filter-container">
                         <input id="@SearchID" @ref="@search" disabled="@Disabled" class="rz-inputtext" type="text" placeholder="@(Placeholder ?? string.Empty)"
-                               @onchange="@OnFilter" @onkeydown="@OnFilterKeyDown" value="@(searchText ?? string.Empty)" @onkeydown:stopPropagation="stopKeydownPropagation"
-                               @oninput="@OnFilterInput" aria-label="@SearchAriaLabel" />
+                               @onchange="@OnFilter" @onkeydown="@OnFilterKeyDown" @bind:get="@FilterInputValue" @bind:set="@SetFilterInputValue" @bind:event="oninput" @onkeydown:stopPropagation="stopKeydownPropagation" aria-label="@SearchAriaLabel" />
                         <span class="notranslate rz-listbox-filter-icon rzi rzi-search"></span>
                     </div>
                 }

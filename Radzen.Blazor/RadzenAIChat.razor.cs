@@ -1223,9 +1223,9 @@ namespace Radzen.Blazor
             }
         }
 
-        private Task OnInput(ChangeEventArgs e)
+        private Task OnInput(string? value)
         {
-            var task = SetInput(e.Value?.ToString() ?? "");
+            var task = SetInput(value ?? "");
             RenderInput();
             return task;
         }

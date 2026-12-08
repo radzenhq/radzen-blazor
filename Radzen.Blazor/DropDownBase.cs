@@ -444,6 +444,7 @@ namespace Radzen
             }
 
             searchText = null;
+            ResetFilterInput();
             _view = null;
             await SearchTextChanged.InvokeAsync(searchText);
             if (JSRuntime != null)
@@ -936,6 +937,7 @@ namespace Radzen
                             ? View?.Cast<object>().AsQueryable().Skip(selectedIndex).FirstOrDefault()
                             : items.ElementAtOrDefault(selectedIndex);
 
+                        ResetFilterInput();
                         await JSRuntime.InvokeAsync<string>("Radzen.setInputValue", search, $"{searchText}".Trim());
 
                         if (itemToSelect != null)
@@ -1130,18 +1132,57 @@ namespace Radzen
 
         async Task DebounceFilter(string? value)
         {
+            if (value == null && JSRuntime != null)
+            {
+                value = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", search) ?? string.Empty;
+            }
+
             if (value != null)
             {
-                searchText = value;
-                await InvokeAsync(() => SearchTextChanged.InvokeAsync(SearchText));
-            }
-            else if (JSRuntime != null)
-            {
-                searchText = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", search) ?? string.Empty;
-                await InvokeAsync(() => SearchTextChanged.InvokeAsync(SearchText));
+                // The debouncer calls this from a timer thread; the filter input state belongs to the renderer.
+                await InvokeAsync(() =>
+                {
+                    ApplyFilterInput(value);
+                    return SearchTextChanged.InvokeAsync(SearchText);
+                });
             }
 
             await ApplySearchText();
+        }
+
+        string? filterInputText;
+        string? filterInputSearchText;
+
+        bool IsFilterInputTracked => filterInputText != null && filterInputSearchText == searchText;
+
+        /// <summary>
+        /// Gets the text rendered in the filter input. While the user types it is the text the browser reported last,
+        /// so applying an older search text does not overwrite what was typed in the meantime.
+        /// </summary>
+        internal string FilterInputValue => IsFilterInputTracked ? filterInputText! : searchText ?? string.Empty;
+
+        internal Task SetFilterInputValue(string? value)
+        {
+            filterInputText = value ?? string.Empty;
+            filterInputSearchText = searchText;
+
+            return OnFilterInput(new ChangeEventArgs() { Value = value });
+        }
+
+        internal void ApplyFilterInput(string value)
+        {
+            if (!IsFilterInputTracked || filterInputText == value)
+            {
+                filterInputText = null;
+            }
+
+            searchText = value;
+            filterInputSearchText = value;
+        }
+
+        internal void ResetFilterInput()
+        {
+            filterInputText = null;
         }
 
         /// <inheritdoc />
@@ -1300,6 +1341,11 @@ namespace Radzen
             var selectedItemChanged = parameters.DidParameterChange(nameof(SelectedItem), SelectedItem);
             var visibleChanged = parameters.DidParameterChange(nameof(Visible), Visible);
             var valueChanged = parameters.DidParameterChange(nameof(Value), Value);
+
+            if (parameters.DidParameterChange(nameof(SearchText), SearchText))
+            {
+                ResetFilterInput();
+            }
 
             // manually set properties that are not set through the base call
             if (valueChanged)

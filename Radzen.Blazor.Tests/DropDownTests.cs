@@ -1877,6 +1877,93 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void DropDown_FilterInput_KeepsTypedText_WhenOlderSearchTextIsApplied()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            // The browser answered the read before the last typed character reached it.
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("ab");
+
+            var component = DropDown<int>(ctx, parameters =>
+            {
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 200);
+                parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
+            });
+
+            component.Find("input.rz-dropdown-filter").Input("ab");
+            component.Find("input.rz-dropdown-filter").Input("abc");
+
+            component.WaitForAssertion(() => Assert.Equal("ab", component.Instance.SearchText));
+
+            Assert.Equal("abc", component.Find("input.rz-dropdown-filter").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DropDown_FilterInput_ShowsSearchText_WhenChangedByParent()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = DropDown<int>(ctx, parameters =>
+            {
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 60000);
+                parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
+            });
+
+            component.Find("input.rz-dropdown-filter").Input("abc");
+            Assert.Equal("abc", component.Find("input.rz-dropdown-filter").GetAttribute("value"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "xyz"));
+
+            Assert.Equal("xyz", component.Find("input.rz-dropdown-filter").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DropDown_FilterInput_ShowsSearchText_WhenParentRestoresPreviousSearchText()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = DropDown<int>(ctx, parameters =>
+            {
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.FilterDelay, 60000);
+                parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
+            });
+
+            component.Find("input.rz-dropdown-filter").Input("abc");
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, "xyz"));
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.SearchText, null));
+
+            Assert.Equal(string.Empty, component.Find("input.rz-dropdown-filter").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DropDown_Multiple_FilterInput_KeepsTypedText_WhenOlderSearchTextIsApplied()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("ab");
+
+            var component = DropDown<IEnumerable<int>>(ctx, parameters =>
+            {
+                parameters.Add(p => p.AllowFiltering, true);
+                parameters.Add(p => p.Multiple, true);
+                parameters.Add(p => p.FilterDelay, 200);
+                parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
+            });
+
+            component.Find("input[role='combobox']").Input("ab");
+            component.Find("input[role='combobox']").Input("abc");
+
+            component.WaitForAssertion(() => Assert.Equal("ab", component.Instance.SearchText));
+
+            Assert.Equal("abc", component.Find("input[role='combobox']").GetAttribute("value"));
+        }
+
+        [Fact]
         public void DropDown_FilterInput_HasComboboxAriaAttributes()
         {
             using var ctx = new TestContext();

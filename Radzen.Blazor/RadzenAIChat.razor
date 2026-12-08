@@ -70,8 +70,9 @@
             }
             <div class="rz-chat-input-inner">
                 <textarea @ref="inputElement" 
-                          value="@CurrentInput"
-                          @oninput="OnInput" 
+                          @bind:get="CurrentInput"
+                          @bind:set="OnInput"
+                          @bind:event="oninput"
                           @onkeydown="OnKeyDown" 
                           @onkeydown:preventDefault="preventDefault"
                           class="rz-textarea rz-chat-textarea"
