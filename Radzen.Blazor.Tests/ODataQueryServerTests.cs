@@ -308,24 +308,15 @@ namespace Radzen.Blazor.Tests
         [InlineData("Status in ('Open','Pending')", new[] { 1, 3, 4, 6 })]
         [InlineData("Channels has 'Email'", new[] { 1, 5, 6 })]
         [InlineData("Channels eq Radzen.Blazor.Tests.Helpdesk.Channel'Email,Phone'", new[] { 1 })]
-        public async Task Server_AcceptsUnqualifiedEnumMembersAndQualifiedFlagCombinations(string filter, int[] expected)
+        [InlineData("Channels eq 'Email,Phone'", new[] { 1 })]
+        [InlineData("Channels eq 'Email, Phone'", new[] { 1 })]
+        public async Task Server_AcceptsUnqualifiedAndQualifiedEnumMembersAndFlagCombinations(string filter, int[] expected)
         {
             var (success, body) = await server.TryGetAsync($"Tickets?$filter={Uri.EscapeDataString(filter)}&$orderby=Id");
 
             Assert.True(success, body);
             using var json = JsonDocument.Parse(body);
             Assert.Equal(expected, Ids(json.RootElement));
-        }
-
-        [Theory]
-        [InlineData("Channels eq 'Email,Phone'")]
-        [InlineData("Channels eq 'Email, Phone'")]
-        public async Task Server_RejectsAnUnqualifiedFlagCombination(string filter)
-        {
-            var (success, body) = await server.TryGetAsync($"Tickets?$filter={Uri.EscapeDataString(filter)}");
-
-            Assert.False(success);
-            Assert.Contains("is not a valid enumeration type constant", body);
         }
 
         [Fact]
