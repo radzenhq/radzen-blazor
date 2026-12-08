@@ -1881,7 +1881,6 @@ namespace Radzen.Blazor.Tests
         {
             using var ctx = new TestContext();
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-            // The browser answered the read before the last typed character reached it.
             ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("ab");
 
             var component = DropDown<int>(ctx, parameters =>

@@ -353,7 +353,6 @@ namespace Radzen.Blazor.Tests
         {
             using var ctx = new TestContext();
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-            // The browser masked and returned the text before the last typed character reached it.
             ctx.JSInterop.Setup<string>("Radzen.getInputValue", _ => true).SetResult("12");
 
             var component = ctx.RenderComponent<RadzenMask>(parameters =>

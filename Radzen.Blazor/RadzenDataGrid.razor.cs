@@ -940,8 +940,6 @@ namespace Radzen.Blazor
         {
             if (JSRuntime != null)
             {
-                // The browser raises the change event so the filter is applied with the text the input has at that moment
-                // and the render that follows does not overwrite what the user typed in the meantime.
                 await JSRuntime.InvokeVoidAsync("Radzen.triggerChange", getFilterInputId(column), getFilterInputText(column));
             }
         }

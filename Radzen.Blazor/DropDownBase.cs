@@ -1139,7 +1139,6 @@ namespace Radzen
 
             if (value != null)
             {
-                // The debouncer calls this from a timer thread; the filter input state belongs to the renderer.
                 await InvokeAsync(() =>
                 {
                     ApplyFilterInput(value);
