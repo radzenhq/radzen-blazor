@@ -1887,7 +1887,7 @@ namespace Radzen.Blazor.Tests
             var component = DropDown<int>(ctx, parameters =>
             {
                 parameters.Add(p => p.AllowFiltering, true);
-                parameters.Add(p => p.FilterDelay, 20);
+                parameters.Add(p => p.FilterDelay, 200);
                 parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
             });
 
@@ -1951,7 +1951,7 @@ namespace Radzen.Blazor.Tests
             {
                 parameters.Add(p => p.AllowFiltering, true);
                 parameters.Add(p => p.Multiple, true);
-                parameters.Add(p => p.FilterDelay, 20);
+                parameters.Add(p => p.FilterDelay, 200);
                 parameters.Add(p => p.ValueProperty, nameof(DataItem.Id));
             });
 

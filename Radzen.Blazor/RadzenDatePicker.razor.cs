@@ -1900,9 +1900,9 @@ namespace Radzen.Blazor
             await ParseDateImmediate(inputValue);
         }
 
-        private Task OnInputImmediate(ChangeEventArgs args)
+        private Task OnInputImmediate(string? value)
         {
-            return ParseDateImmediate(args?.Value?.ToString() ?? string.Empty);
+            return ParseDateImmediate(value ?? string.Empty);
         }
 
         string? immediateText;

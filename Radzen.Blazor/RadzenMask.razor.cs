@@ -100,11 +100,21 @@ namespace Radzen.Blazor
             }
 
             Value = newValue;
+            immediateInputText = null;
 
             await ValueChanged.InvokeAsync(newValue);
             NotifyFieldChanged(newValue);
             await Change.InvokeAsync(newValue);
         }
+
+        string? immediateInputText;
+        string? immediateInputTextValue;
+
+        /// <summary>
+        /// Gets the text rendered in the input when Immediate="true". While the user types it is the text the browser
+        /// reported last, so the masked value read back from the browser does not overwrite newer typing.
+        /// </summary>
+        string? ImmediateInputValue => immediateInputText != null && immediateInputTextValue == Value ? immediateInputText : Value;
 
         /// <summary>
         /// Handles the oninput event when Immediate="true".
@@ -117,13 +127,30 @@ namespace Radzen.Blazor
                 return;
             }
 
+            immediateInputText = args?.Value?.ToString() ?? string.Empty;
+            immediateInputTextValue = Value;
+
             await JSRuntime.InvokeVoidAsync("Radzen.mask", GetId(), Mask, Pattern, CharacterPattern);
 
             Value = await JSRuntime.InvokeAsync<string>("Radzen.getInputValue", Element);
+            immediateInputTextValue = Value;
 
             await ValueChanged.InvokeAsync(Value);
             if (FieldIdentifier.FieldName != null) { EditContext?.NotifyFieldChanged(FieldIdentifier); }
             await Change.InvokeAsync(Value);
+        }
+
+        System.Threading.Tasks.Task OnImmediateInput(string? value)
+        {
+            return OnInput(new ChangeEventArgs() { Value = value });
+        }
+
+        /// <summary>
+        /// Handles the change event when Immediate="true".
+        /// </summary>
+        System.Threading.Tasks.Task OnImmediateChange(ChangeEventArgs args)
+        {
+            return SetValue(args.Value?.ToString());
         }
 
         /// <summary>
@@ -157,6 +184,11 @@ namespace Radzen.Blazor
                 parameters.DidParameterChange(nameof(Visible), Visible))
             {
                 _jsParamsChanged = true;
+            }
+
+            if (parameters.DidParameterChange(nameof(Value), Value))
+            {
+                immediateInputText = null;
             }
 
             await base.SetParametersAsync(parameters);

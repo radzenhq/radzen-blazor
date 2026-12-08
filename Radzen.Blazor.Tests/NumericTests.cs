@@ -1243,5 +1243,66 @@ namespace Radzen.Blazor.Tests
                 System.Globalization.CultureInfo.CurrentCulture = current;
             }
         }
+
+        [Fact]
+        public void Numeric_Immediate_KeepsTypedText_WhileTyping()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenNumeric<double>>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+            });
+
+            component.Find("input").Input("1.");
+
+            Assert.Equal(1, component.Instance.Value);
+            Assert.Equal("1.", component.Find("input").GetAttribute("value"));
+
+            component.Find("input").Change("1.");
+
+            Assert.Equal("1", component.Find("input").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void Numeric_Immediate_ShowsSteppedValue_AfterTyping()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenNumeric<double>>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+            });
+
+            component.Find("input").Input("12");
+            component.Find("input").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowUp", Key = "ArrowUp" });
+
+            Assert.Equal(13, component.Instance.Value);
+            Assert.Equal("13", component.Find("input").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void Numeric_Immediate_ShowsValue_WhenChangedByParentWhileTyping()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenNumeric<double>>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.Value, 0);
+            });
+
+            component.Find("input").Input("1.");
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, 1));
+
+            Assert.Equal("1.", component.Find("input").GetAttribute("value"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, 255));
+
+            Assert.Equal("255", component.Find("input").GetAttribute("value"));
+        }
     }
 }

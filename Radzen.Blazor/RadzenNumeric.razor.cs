@@ -210,7 +210,7 @@ namespace Radzen.Blazor
         {
             ArgumentNullException.ThrowIfNull(value1);
             ArgumentNullException.ThrowIfNull(value2);
-            
+
             var decimalValue1 = (decimal)Convert.ChangeType(value1, TypeCode.Decimal, Culture);
             var decimalValue2 = (decimal)Convert.ChangeType(value2, TypeCode.Decimal, Culture);
 
@@ -226,7 +226,7 @@ namespace Radzen.Blazor
         /// <param name="stepUp"></param>
         /// <param name="decimalStep"></param>
         /// <returns></returns>
-        private TNum UpdateValueWithStepNumeric<TNum>(TNum valueToUpdate, bool stepUp, decimal decimalStep) 
+        private TNum UpdateValueWithStepNumeric<TNum>(TNum valueToUpdate, bool stepUp, decimal decimalStep)
             where TNum : struct, System.Numerics.INumber<TNum>, System.Numerics.IMinMaxValue<TNum>
         {
             var step = TNum.CreateSaturating(decimalStep);
@@ -247,13 +247,13 @@ namespace Radzen.Blazor
             {
                 newValue = SumFloating(valueToUpdate, (stepUp ? step : -step));
             }
-            else 
+            else
             {
                 newValue = valueToUpdate + (stepUp ? step : -step);
             }
 
-            if (Max.HasValue && newValue > TNum.CreateSaturating(Max.Value) 
-                || Min.HasValue && newValue < TNum.CreateSaturating(Min.Value) 
+            if (Max.HasValue && newValue > TNum.CreateSaturating(Max.Value)
+                || Min.HasValue && newValue < TNum.CreateSaturating(Min.Value)
                 || object.Equals(Value, newValue))
             {
                 return valueToUpdate;
@@ -275,7 +275,7 @@ namespace Radzen.Blazor
             if (IsNumericType(Value))
             {
                 // cannot call UpdateValueWithStepNumeric directly because TValue is not value type constrained
-                Func<dynamic?, bool, decimal, dynamic> dynamicWrapper = (dynamic? value, bool stepUp, decimal step) 
+                Func<dynamic?, bool, decimal, dynamic> dynamicWrapper = (dynamic? value, bool stepUp, decimal step)
                     => UpdateValueWithStepNumeric(value, stepUp, step);
 
                 newValue = dynamicWrapper(Value, stepUp, step);
@@ -304,6 +304,7 @@ namespace Radzen.Blazor
                 return;
             }
 
+            isTyping = false;
             Value = newValue!;
 
             await ValueChanged.InvokeAsync(Value);
@@ -334,6 +335,7 @@ namespace Radzen.Blazor
                 return;
             }
 
+            isTyping = false;
             Value = newValue!;
 
             await ValueChanged.InvokeAsync(Value);
@@ -573,12 +575,19 @@ namespace Radzen.Blazor
 
         string? stringValue;
         bool isTyping;
+        TValue? lastParameterValue;
+        bool hasLastParameterValue;
 
         async Task SetValue(string? value)
         {
             isTyping = false;
             stringValue = value;
             await InternalValueChanged(value);
+        }
+
+        Task OnImmediateInput(string? value)
+        {
+            return OnInput(new ChangeEventArgs() { Value = value ?? string.Empty });
         }
 
         async Task OnInput(ChangeEventArgs args)
@@ -754,7 +763,7 @@ namespace Radzen.Blazor
             if (FieldIdentifier.FieldName != null) { EditContext?.NotifyFieldChanged(FieldIdentifier); }
             await Change.InvokeAsync(Value);
         }
-        
+
         private TValue? ApplyMinMax(TValue? newValue)
         {
             if (Max == null && Min == null || newValue == null)
@@ -836,7 +845,7 @@ namespace Radzen.Blazor
                 var result = converter.ConvertFrom(null, Culture, input);
                 return result != null ? (TValue)result : default(TValue)!;
             }
-            
+
             var changeTypeResult = ConvertType.ChangeType(input, typeof(TValue), Culture);
             return changeTypeResult != null ? (TValue)changeTypeResult : default(TValue)!;
         }
@@ -861,9 +870,32 @@ namespace Radzen.Blazor
             bool minChanged = parameters.DidParameterChange(nameof(Min), Min);
             bool maxChanged = parameters.DidParameterChange(nameof(Max), Max);
 
-            if (minChanged || maxChanged || parameters.DidParameterChange(nameof(Visible), Visible))
+            // The Immediate and non-Immediate inputs are different elements.
+            bool immediateChanged = parameters.DidParameterChange(nameof(Immediate), Immediate);
+
+            if (minChanged || maxChanged || immediateChanged || parameters.DidParameterChange(nameof(Visible), Visible))
             {
                 _jsParamsChanged = true;
+            }
+
+            if (immediateChanged)
+            {
+                isTyping = false;
+            }
+
+            if (parameters.TryGetValue<TValue>(nameof(Value), out var parameterValue))
+            {
+                // Keep the typed text when the parent passes back the value it already had or the value that was
+                // just typed; show the new value when it is changed from outside.
+                if (isTyping
+                    && (!hasLastParameterValue || !EqualityComparer<TValue>.Default.Equals(parameterValue, lastParameterValue))
+                    && !EqualityComparer<TValue>.Default.Equals(parameterValue, _value))
+                {
+                    isTyping = false;
+                }
+
+                lastParameterValue = parameterValue;
+                hasLastParameterValue = true;
             }
 
             await base.SetParametersAsync(parameters);
