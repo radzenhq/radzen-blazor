@@ -1360,7 +1360,7 @@ namespace Radzen.Blazor.Tests
         [InlineData("fr-FR", null, "1 5")]
         [InlineData("fr-FR", null, "1 5")]
         [InlineData("cs-CZ", null, "1 5")]
-        [InlineData("de-CH", null, "1’5")]
+        [InlineData("de-CH", null, "1{group}5")]
         [InlineData("de-AT", "c", "1.5")]
         [InlineData("en-US", "c", "$1,5")]
         [InlineData("en-US", "p0", "1,5 %")]
@@ -1377,6 +1377,9 @@ namespace Radzen.Blazor.Tests
                 .Add(p => p.ValueChanged, v => { value = v; changes++; })
                 .Add(p => p.Format, format)
                 .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            // The group separator of a culture depends on the ICU version (de-CH uses ' or ’), so {group} takes it from the culture.
+            text = text.Replace("{group}", System.Globalization.CultureInfo.GetCultureInfo(cultureName).NumberFormat.NumberGroupSeparator);
 
             component.Find("input").Change(text);
 
@@ -1415,7 +1418,7 @@ namespace Radzen.Blazor.Tests
         [InlineData("fr-FR", null, "1 500", 1500)]
         [InlineData("fr-FR", null, "1 500,5", 1500.5)]
         [InlineData("cs-CZ", null, "1 500", 1500)]
-        [InlineData("de-CH", null, "1’500", 1500)]
+        [InlineData("de-CH", null, "1{group}500", 1500)]
         [InlineData("en-US", null, " 1,500 ", 1500)]
         public void Numeric_Reads_Edited_Formatted_Text(string cultureName, string format, string text, double expected)
         {
@@ -1429,6 +1432,9 @@ namespace Radzen.Blazor.Tests
                 .Add(p => p.ValueChanged, v => value = v)
                 .Add(p => p.Format, format)
                 .Add(p => p.Culture, System.Globalization.CultureInfo.GetCultureInfo(cultureName)));
+
+            // The group separator of a culture depends on the ICU version (de-CH uses ' or ’), so {group} takes it from the culture.
+            text = text.Replace("{group}", System.Globalization.CultureInfo.GetCultureInfo(cultureName).NumberFormat.NumberGroupSeparator);
 
             component.Find("input").Change(text);
 
