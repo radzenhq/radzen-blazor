@@ -20,7 +20,8 @@
 //   cd e2e && DEMOS_URL=http://localhost:8088 node demos-deep-crawl.mjs
 //
 // CI drives the same script against the trimmed publish (see ci.yml
-// demos-deep-interaction-crawl). Exit 0 if every component PASSes, else 1.
+// demos-deep-interaction-crawl). Exit 0 if every component PASSes, else 1. An interaction
+// whose selector did not resolve is run once more on its own before it counts.
 
 import { chromium } from 'playwright';
 import { writeFileSync, mkdtempSync } from 'node:fs';
@@ -32,11 +33,15 @@ const navTimeout = Number(process.env.DEMOS_PAGE_TIMEOUT_MS || 45000);
 const settleMs = Number(process.env.DEMOS_SETTLE_MS || 2500);
 const stepTimeout = Number(process.env.DEMOS_STEP_TIMEOUT_MS || 8000);
 const reportPath = process.env.DEMOS_REPORT || null;
+// Interactions are independent (one browser context each, which Playwright keeps
+// focused), so several run at once. Set DEMOS_CONCURRENCY=1 to debug one at a time.
+// Keep this at 4 on a 4-core runner: at 8 and above selectors start timing out.
+const concurrency = Math.max(1, Number.parseInt(process.env.DEMOS_CONCURRENCY ?? '', 10) || 4);
 
 // Console/page noise that is NOT Radzen trim breakage (see demos-crawl.mjs for the
 // rationale): CSP img-src on carved-out images, the lazy Monaco AMD loader, and
 // generic resource-load 404s.
-const benign = /Content Security Policy|img-src|favicon|net::ERR_|Failed to load resource|\bdefine is not defined\b|monaco|requirejs|the server responded with a status/i;
+const benign = /ALTCHA|Content Security Policy|img-src|favicon|net::ERR_|Failed to load resource|\bdefine is not defined\b|monaco|requirejs|the server responded with a status/i;
 
 // Page errors thrown by third-party embeds (the LinkedIn FollowCompany widget on the
 // demo pages throws "Cannot read properties of undefined (reading 'substring')" in its
@@ -50,20 +55,48 @@ function isThirdPartyError(error) {
   return !!match && match[1] !== baseHost;
 }
 
+// The demo chrome embeds third-party resources on every page (shields.io badges, the
+// Twitter and LinkedIn follow widgets, cdnjs). They are not what this gate tests, and a
+// stalled one holds back the page's load event: shields.io badges left navigations
+// hanging past the 45 s timeout on CI runners. Abort every request that leaves the app's
+// origin so the crawl depends only on the server under test. The newsletter form's
+// ALTCHA captcha logs a console error when its challenge fetch is aborted; `benign`
+// ignores it.
+async function blockThirdParty(page) {
+  await page.route(
+    (url) => /^https?:$/.test(url.protocol) && url.host !== baseHost,
+    (route) => route.abort(),
+  );
+}
+
 const browser = await chromium.launch();
 const results = [];
+const queue = [];
 
 // Run one component's interaction. `fn(page, ctx)` performs the clicks/typing and
 // may push human-readable notes into ctx.notes. Throwing 'SELECTOR_UNRESOLVED'
-// records the component as skipped (not a trim failure). Any error UI / pageerror /
+// records the component as selector-unresolved, which fails the run if it happens
+// again when the interaction is retried on its own. Any error UI / pageerror /
 // console.error captured during the run flips the component to FAIL.
-async function drive(name, route, fn) {
+// drive() only queues the interaction; the worker pool at the bottom runs them.
+function drive(name, route, fn) {
+  const index = queue.length;
+  queue.push(() => run(index, name, route, fn));
+}
+
+async function run(index, name, route, fn) {
   const url = `${base}${route}`;
   const page = await browser.newPage();
   const consoleErrors = [];
   const pageErrors = [];
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => { if (!isThirdPartyError(e)) pageErrors.push(String(e)); });
+  // Requests that never complete are what a navigation timeout is waiting on; name them.
+  await blockThirdParty(page);
+  const inflight = new Set();
+  page.on('request', (r) => inflight.add(r));
+  page.on('requestfinished', (r) => inflight.delete(r));
+  page.on('requestfailed', (r) => inflight.delete(r));
 
   let status = 'PASS';
   const notes = [];
@@ -100,13 +133,14 @@ async function drive(name, route, fn) {
     } else {
       status = 'FAIL';
       notes.push(`interaction exception: ${err.message}`);
+      if (inflight.size) notes.push(`requests still in flight: ${[...inflight].slice(0, 8).map((r) => r.url().slice(0, 120)).join(', ')}`);
     }
   } finally {
     await page.close();
   }
 
   const dedup = [...new Set(notes)];
-  results.push({ name, route, url, status, errors: dedup });
+  results[index] = { name, route, url, status, errors: dedup };
   console.log(`${status.padEnd(20)} ${route.padEnd(28)} ${name}`);
   for (const n of dedup) console.log(`        ${n.slice(0, 500)}`);
 }
@@ -127,7 +161,7 @@ async function need(page, selector, ctx, what = selector) {
 // 1. DataGrid filtering - dynamic LINQ + string.Contains/StartsWith.
 //    FilterMode.Simple text columns render an inline `.rz-cell-filter input.rz-textbox`
 //    in the header; typing + Enter runs OnFilter -> the dynamic Where(Contains) path.
-await drive('DataGrid filtering (Contains)', '/datagrid-filter-api', async (page, ctx) => {
+drive('DataGrid filtering (Contains)', '/datagrid-filter-api', async (page, ctx) => {
   const input = await need(page, '.rz-cell-filter input.rz-textbox', ctx, 'simple filter text input');
   const before = await page.locator('.rz-data-grid .rz-data-row, .rz-datatable-data tr').count();
   ctx.notes.push(`rows before filter=${before}`);
@@ -140,7 +174,7 @@ await drive('DataGrid filtering (Contains)', '/datagrid-filter-api', async (page
 });
 
 // 2. DataGrid sorting - dynamic LINQ OrderBy. Click a sortable column header.
-await drive('DataGrid sorting (OrderBy)', '/datagrid-sort-api', async (page, ctx) => {
+drive('DataGrid sorting (OrderBy)', '/datagrid-sort-api', async (page, ctx) => {
   const header = await need(page, 'th.rz-sortable-column .rz-column-title', ctx, 'sortable column header');
   const firstCellBefore = await page.locator('.rz-data-grid .rz-data-row td, .rz-datatable-data tr td').first().innerText().catch(() => '');
   await header.click();
@@ -151,7 +185,7 @@ await drive('DataGrid sorting (OrderBy)', '/datagrid-sort-api', async (page, ctx
 });
 
 // 3. DataGrid grouping - GroupResult / dynamic grouping. Expand/collapse a group row.
-await drive('DataGrid grouping (expand/collapse)', '/datagrid-grouping-api', async (page, ctx) => {
+drive('DataGrid grouping (expand/collapse)', '/datagrid-grouping-api', async (page, ctx) => {
   const toggler = await need(page, '.rz-datatable-data .rz-row-toggler, .rz-group-row .rz-cell-data span[class*="rzi"], .rz-data-grid .rz-row-toggler', ctx, 'group expand toggler');
   await toggler.click();
   await page.waitForTimeout(ctx.settleMs);
@@ -165,7 +199,7 @@ await drive('DataGrid grouping (expand/collapse)', '/datagrid-grouping-api', asy
 //    The demo uses the default FilterMode.Advanced: a `.rz-grid-filter-icon` button
 //    opens the `.rz-overlaypanel` popup whose enum value RadzenDropDown materializes
 //    the EnumExtensions.EnumAsKeyValuePair anonymous {Text,Value} objects.
-await drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, ctx) => {
+drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, ctx) => {
   const filterIcon = await need(page, 'button.rz-grid-filter-icon', ctx, 'column filter icon');
   await filterIcon.click();
   await page.waitForTimeout(ctx.settleMs);
@@ -174,14 +208,19 @@ await drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, 
   if (await enumDropdown.count()) {
     await enumDropdown.click();
     await page.waitForTimeout(ctx.settleMs);
-    const items = await page.locator('.rz-dropdown-panel .rz-dropdown-item, .rz-dropdown-items .rz-dropdown-item').count();
+    // :visible matters: every column's filter popup keeps its own hidden dropdown panel and
+    // Apply button in the DOM, and an unscoped locator resolves to one of those.
+    const options = page.locator('.rz-dropdown-panel .rz-dropdown-item:visible, .rz-dropdown-items .rz-dropdown-item:visible');
+    const items = await options.count();
     ctx.notes.push(`enum filter options rendered=${items}`);
     if (items > 0) {
-      await page.locator('.rz-dropdown-panel .rz-dropdown-item, .rz-dropdown-items .rz-dropdown-item').nth(1).click().catch(() => {});
+      const click = (loc) => loc.click({ timeout: ctx.stepTimeout }).then(() => true, () => false);
+      const selected = await click(options.nth(Math.min(1, items - 1)));
       await page.waitForTimeout(600);
-      const applyBtn = page.locator('.rz-overlaypanel .rz-apply-filter').first();
-      if (await applyBtn.count()) { await applyBtn.click().catch(() => {}); await page.waitForTimeout(ctx.settleMs); }
-      ctx.notes.push('selected an enum value and applied the filter');
+      const applyBtn = page.locator('.rz-overlaypanel .rz-apply-filter:visible').first();
+      const applied = (await applyBtn.count()) ? await click(applyBtn) : false;
+      if (applied) await page.waitForTimeout(ctx.settleMs);
+      ctx.notes.push(`selected an enum value=${selected}; applied the filter=${applied}`);
     }
   } else {
     ctx.notes.push('no enum dropdown in popup');
@@ -190,7 +229,7 @@ await drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, 
 
 // 5a. DropDownDataGrid - TextProperty reflection. Open, type in the embedded grid's
 //     lookup search box (`.rz-lookup-search-input`), exercising filter-over-T.
-await drive('DropDownDataGrid open + filter', '/dropdown-datagrid', async (page, ctx) => {
+drive('DropDownDataGrid open + filter', '/dropdown-datagrid', async (page, ctx) => {
   const trigger = await need(page, '.rz-dropdown .rz-dropdown-trigger, .rz-dropdown', ctx, 'dropdown trigger');
   await trigger.click();
   await page.waitForTimeout(ctx.settleMs);
@@ -208,7 +247,7 @@ await drive('DropDownDataGrid open + filter', '/dropdown-datagrid', async (page,
 
 // 5b. Filterable DropDown - TextProperty reflection over the filter text. The filter
 //     panel is a Popup; click the dropdown trigger to open it, then type in the filter.
-await drive('DropDown filtering', '/dropdown-filtering', async (page, ctx) => {
+drive('DropDown filtering', '/dropdown-filtering', async (page, ctx) => {
   const trigger = await need(page, '.rz-dropdown .rz-dropdown-trigger, .rz-dropdown', ctx, 'dropdown trigger');
   await trigger.click();
   await page.waitForTimeout(ctx.settleMs);
@@ -223,7 +262,7 @@ await drive('DropDown filtering', '/dropdown-filtering', async (page, ctx) => {
 });
 
 // 5c. AutoComplete - TextProperty reflection. Type to trigger the filtered suggestion list.
-await drive('AutoComplete filtering', '/autocomplete', async (page, ctx) => {
+drive('AutoComplete filtering', '/autocomplete', async (page, ctx) => {
   const input = await need(page, 'input.rz-autocomplete-input', ctx, 'autocomplete input');
   await input.click();
   await input.fill('a');
@@ -235,7 +274,7 @@ await drive('AutoComplete filtering', '/autocomplete', async (page, ctx) => {
 // 6. PivotDataGrid - MakeGenericType aggregates over T. Computing the aggregate cells
 //    is the reflective hazard; it happens on render. Assert cells materialized, then
 //    drive a column-header sort (re-runs the aggregate pipeline) and a drill-down if present.
-await drive('PivotDataGrid aggregates + sort', '/pivot-data-grid', async (page, ctx) => {
+drive('PivotDataGrid aggregates + sort', '/pivot-data-grid', async (page, ctx) => {
   await need(page, '.rz-pivot-table', ctx, 'pivot table');
   const cells = await page.locator('.rz-pivot-table td').count();
   ctx.notes.push(`pivot aggregate cells rendered=${cells}`);
@@ -259,7 +298,7 @@ await drive('PivotDataGrid aggregates + sort', '/pivot-data-grid', async (page, 
 });
 
 // 7. Upload - [JSInvokable] PreviewFileInfo/FileInfo. Drive input[type=file] with a temp file.
-await drive('Upload setInputFiles', '/upload', async (page, ctx) => {
+drive('Upload setInputFiles', '/upload', async (page, ctx) => {
   const fileInput = await need(page, 'input[type=file]', ctx, 'file input');
   const dir = mkdtempSync(join(tmpdir(), 'rz-upload-'));
   const tmp = join(dir, 'trim-probe.txt');
@@ -275,7 +314,7 @@ await drive('Upload setInputFiles', '/upload', async (page, ctx) => {
 // 8. HtmlEditor - interop DTO RadzenHtmlEditorCommandState. The Bold command and the
 //    selection-change state report both round-trip that DTO through JS interop.
 //    Type text, select it, then click Bold (selecting first so execCommand wraps it).
-await drive('HtmlEditor type + Bold', '/html-editor', async (page, ctx) => {
+drive('HtmlEditor type + Bold', '/html-editor', async (page, ctx) => {
   const content = await need(page, '.rz-html-editor-content', ctx, 'html editor content area');
   await content.click();
   await page.keyboard.type('Trim probe text');
@@ -306,7 +345,7 @@ await drive('HtmlEditor type + Bold', '/html-editor', async (page, ctx) => {
 
 // 8b. MarkdownEditor - every keystroke round-trips MarkdownEditorUpdate through JS interop,
 //     and the Bold command reads the selection back and pushes an update with the rendered HTML.
-await drive('MarkdownEditor type + Bold', '/markdown-editor', async (page, ctx) => {
+drive('MarkdownEditor type + Bold', '/markdown-editor', async (page, ctx) => {
   const surface = await need(page, '.rz-markdown-editor-design', ctx, 'markdown editor design surface');
   await page.evaluate(() => {
     const el = document.querySelector('.rz-markdown-editor-design');
@@ -342,7 +381,7 @@ await drive('MarkdownEditor type + Bold', '/markdown-editor', async (page, ctx) 
 
 // 9. Spreadsheet - [JSInvokable] CellEventArgs (the original production crash).
 //    Click a cell, type a value, commit with Enter.
-await drive('Spreadsheet cell edit', '/spreadsheet', async (page, ctx) => {
+drive('Spreadsheet cell edit', '/spreadsheet', async (page, ctx) => {
   await need(page, '.rz-spreadsheet', ctx, 'spreadsheet');
   const cell = page.locator('.rz-spreadsheet [data-row][data-column]').first();
   try {
@@ -367,7 +406,7 @@ await drive('Spreadsheet cell edit', '/spreadsheet', async (page, ctx) => {
 
 // 10. Chart - JS interop (measure-text/positioning) + tooltip. Hover the column bars to
 //     trigger the tooltip render (.rz-chart-tooltip), exercising the interop round-trip.
-await drive('Chart hover tooltip', '/column-chart', async (page, ctx) => {
+drive('Chart hover tooltip', '/column-chart', async (page, ctx) => {
   const svg = await need(page, '.rz-chart svg', ctx, 'chart svg');
   // Hover the actual column bars first; fall back to sweeping the plot area.
   const bars = page.locator('.rz-chart svg path[class*="column"], .rz-chart svg .rz-column-series path, .rz-chart svg rect');
@@ -394,7 +433,7 @@ await drive('Chart hover tooltip', '/column-chart', async (page, ctx) => {
 
 // 11. Dialog - DialogService.OpenAsync opens a page as a dynamic dialog. Click the
 //     demo's open button (scope past the app chrome buttons like the theme toggle).
-await drive('Dialog open modal', '/dialog', async (page, ctx) => {
+drive('Dialog open modal', '/dialog', async (page, ctx) => {
   // The first demo button opens an order page as a dialog ("Order NNNNN details").
   const openBtn = page.locator('.rz-button', { hasText: /details/i }).first();
   let target = openBtn;
@@ -418,7 +457,7 @@ await drive('Dialog open modal', '/dialog', async (page, ctx) => {
 });
 
 // 12. Scheduler - StartProperty/EndProperty reflection + JS interop. Click a slot/appointment.
-await drive('Scheduler slot/appointment click', '/scheduler', async (page, ctx) => {
+drive('Scheduler slot/appointment click', '/scheduler', async (page, ctx) => {
   await need(page, '.rz-scheduler', ctx, 'scheduler');
   const appointment = page.locator('.rz-event, .rz-event-content').first();
   if (await appointment.count()) {
@@ -436,6 +475,18 @@ await drive('Scheduler slot/appointment click', '/scheduler', async (page, ctx) 
   ctx.notes.push(`scheduler dialog containers after click=${dialogs}`);
 });
 
+// Worker pool: each worker pulls the next queued interaction until none are left.
+let next = 0;
+await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+  while (next < queue.length) await queue[next++]();
+}));
+
+for (let index = 0; index < queue.length; index++) {
+  if (results[index]?.status !== 'SELECTOR-UNRESOLVED') continue;
+  console.log(`RETRY                ${results[index].route.padEnd(28)} ${results[index].name}`);
+  await queue[index]();
+}
+
 await browser.close();
 
 const failures = results.filter((r) => r.status === 'FAIL');
@@ -448,4 +499,4 @@ if (reportPath) {
   console.log(`JSON report written to ${reportPath}`);
 }
 
-process.exitCode = failures.length ? 1 : 0;
+process.exitCode = failures.length || unresolved.length ? 1 : 0;
