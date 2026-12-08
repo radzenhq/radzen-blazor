@@ -597,7 +597,7 @@ namespace Radzen.Blazor
             return value is IFormattable formattable ? formattable.ToString(null, Culture) : $"{value}";
         }
 
-        private string RemoveNonNumericCharacters(object value)
+        private string RemoveFormatDecorations(object value)
         {
             string valueStr = value as string ?? $"{value}";
 
@@ -605,17 +605,84 @@ namespace Radzen.Blazor
 
             if (!string.IsNullOrEmpty(Format))
             {
-                valueStr = valueStr.Replace(Culture.NumberFormat.CurrencySymbol, "", StringComparison.Ordinal);
-                valueStr = valueStr.Replace(Culture.NumberFormat.NumberGroupSeparator, "", StringComparison.Ordinal);
-
-                if (Culture.NumberFormat.CurrencyGroupSeparator != Culture.NumberFormat.NumberGroupSeparator)
+                if (!string.IsNullOrEmpty(Culture.NumberFormat.CurrencySymbol))
                 {
-                    valueStr = valueStr.Replace(Culture.NumberFormat.CurrencyGroupSeparator, "", StringComparison.Ordinal);
+                    valueStr = valueStr.Replace(Culture.NumberFormat.CurrencySymbol, "", StringComparison.Ordinal);
                 }
 
                 foreach (var literal in GetFormatLiterals(Format))
                 {
                     valueStr = valueStr.Replace(literal, "", StringComparison.Ordinal);
+                }
+            }
+
+            return valueStr;
+        }
+
+        /// <summary>
+        /// Determines whether the text uses the group separator of the component culture in a position
+        /// where it cannot separate groups, e.g. <c>1.5</c> in a culture that groups with a period. Such text is ambiguous -
+        /// the lenient .NET parsing ignores the separator and reads it as <c>15</c> - so it is rejected instead of committed.
+        /// </summary>
+        private bool HasMisplacedGroupSeparator(string text)
+        {
+            var numberFormat = Culture.NumberFormat;
+            var group = numberFormat.NumberGroupSeparator;
+            var decimalSeparator = numberFormat.NumberDecimalSeparator;
+
+            if (string.IsNullOrEmpty(group) || group == decimalSeparator || !text.Contains(group, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var integerPart = text;
+
+            if (!string.IsNullOrEmpty(decimalSeparator))
+            {
+                var decimalIndex = text.IndexOf(decimalSeparator, StringComparison.Ordinal);
+
+                if (decimalIndex >= 0)
+                {
+                    if (text.IndexOf(group, decimalIndex + decimalSeparator.Length, StringComparison.Ordinal) >= 0)
+                    {
+                        return true;
+                    }
+
+                    integerPart = text.Substring(0, decimalIndex);
+                }
+            }
+
+            var groups = integerPart.Split(group);
+
+            if (!groups[0].Any(char.IsDigit))
+            {
+                return true;
+            }
+
+            var sizes = numberFormat.NumberGroupSizes;
+
+            for (var i = groups.Length - 1; i >= 1; i--)
+            {
+                var size = sizes.Length == 0 ? 0 : sizes[Math.Min(groups.Length - 1 - i, sizes.Length - 1)];
+
+                if (size == 0 || groups[i].Count(char.IsDigit) != size)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private string RemoveNonNumericCharacters(string valueStr)
+        {
+            if (!string.IsNullOrEmpty(Format))
+            {
+                valueStr = valueStr.Replace(Culture.NumberFormat.NumberGroupSeparator, "", StringComparison.Ordinal);
+
+                if (Culture.NumberFormat.CurrencyGroupSeparator != Culture.NumberFormat.NumberGroupSeparator)
+                {
+                    valueStr = valueStr.Replace(Culture.NumberFormat.CurrencyGroupSeparator, "", StringComparison.Ordinal);
                 }
             }
 
@@ -705,6 +772,7 @@ namespace Radzen.Blazor
         private async Task InternalValueChanged(object? value, bool updateText = true)
         {
             TValue? newValue = default(TValue);
+            var rejected = false;
             try
             {
                 if (value is TValue typedValue)
@@ -717,13 +785,35 @@ namespace Radzen.Blazor
                 }
                 else if (value != null)
                 {
-                    BindConverter.TryConvertTo<TValue>(RemoveNonNumericCharacters(value), Culture, out TValue? convertedValue);
-                    newValue = convertedValue;
+                    var text = RemoveFormatDecorations(value);
+
+                    if (HasMisplacedGroupSeparator(text))
+                    {
+                        rejected = true;
+                    }
+                    else
+                    {
+                        BindConverter.TryConvertTo<TValue>(RemoveNonNumericCharacters(text), Culture, out TValue? convertedValue);
+                        newValue = convertedValue;
+                    }
                 }
             }
             catch
             {
                 newValue = default(TValue)!;
+            }
+
+            if (rejected)
+            {
+                // Keep the current value. The text is restored on change, and left as typed while an Immediate edit is in progress.
+                stringValue = updateText ? FormatValue(Value) : $"{value}";
+
+                if (updateText && JSRuntime != null)
+                {
+                    await JSRuntime.InvokeAsync<string>("Radzen.setInputValue", input, FormattedValue);
+                }
+
+                return;
             }
 
             if (newValue != null)

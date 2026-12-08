@@ -2890,11 +2890,21 @@ window.Radzen = {
         return;
     }
   },
-  numericOnInput: function (e, min, max, isNullable) {
+  numericOnInput: function (e, min, max, isNullable, decimalSeparator, groupSeparator) {
       var value = e.target.value;
 
       if (!isNullable && value == '' && min != null) {
           e.target.value = min;
+      }
+
+      if (value && decimalSeparator) {
+          // Read the text with the separators of the component culture, e.g. 1.500,5 is 1500.5 when the group separator is a period.
+          if (groupSeparator) {
+              value = value.split(groupSeparator).join('');
+          }
+          if (decimalSeparator !== '.') {
+              value = value.indexOf('.') >= 0 ? '' : value.split(decimalSeparator).join('.');
+          }
       }
 
       if (value && !isNaN(+value)) {
@@ -2907,7 +2917,7 @@ window.Radzen = {
         }
       }
   },
-  numericKeyPress: function (e, isInteger, decimalSeparator) {
+  numericKeyPress: function (e, isInteger, decimalSeparator, groupSeparator) {
     if (
       e.metaKey ||
       e.ctrlKey ||
@@ -2930,6 +2940,12 @@ window.Radzen = {
     var ch = e.key;
 
     if (/\p{Nd}/u.test(ch) || ch === '-' || (!isInteger && ch === decimalSeparator)) {
+      return;
+    }
+
+    // The group separator is kept as typed instead of being dropped, which turned 1.5 into 15 when the
+    // period is the group separator. The component accepts it only where it separates groups (1.500).
+    if (!isInteger && groupSeparator && ch === groupSeparator) {
       return;
     }
 
@@ -9063,8 +9079,8 @@ Radzen.createNumeric = function(el, isInteger, separator, min, max, isNullable, 
   if (!el) return { dispose: function() {} };
   var input = el.querySelector('.rz-numeric-input');
   if (!input) return { dispose: function() {} };
-  function onKeypress(e) { Radzen.numericKeyPress(e, isInteger, separator); }
-  function onBlur(e) { Radzen.numericOnInput(e, min, max, isNullable); }
+  function onKeypress(e) { Radzen.numericKeyPress(e, isInteger, separator, groupSeparator); }
+  function onBlur(e) { Radzen.numericOnInput(e, min, max, isNullable, separator, groupSeparator); }
   function onPaste(e) { Radzen.numericOnPaste(e, min, max, undefined, separator, groupSeparator); }
   input.addEventListener('keypress', onKeypress);
   if (min !== null || max !== null) {
