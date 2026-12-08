@@ -20,7 +20,8 @@
 //   cd e2e && DEMOS_URL=http://localhost:8088 node demos-deep-crawl.mjs
 //
 // CI drives the same script against the trimmed publish (see ci.yml
-// demos-trim-crawl). Exit 0 if every component PASSes, else 1.
+// demos-deep-interaction-crawl). Exit 0 if every component PASSes, else 1. An interaction
+// whose selector did not resolve is run once more on its own before it counts.
 
 import { chromium } from 'playwright';
 import { writeFileSync, mkdtempSync } from 'node:fs';
@@ -74,7 +75,8 @@ const queue = [];
 
 // Run one component's interaction. `fn(page, ctx)` performs the clicks/typing and
 // may push human-readable notes into ctx.notes. Throwing 'SELECTOR_UNRESOLVED'
-// records the component as skipped (not a trim failure). Any error UI / pageerror /
+// records the component as selector-unresolved, which fails the run if it happens
+// again when the interaction is retried on its own. Any error UI / pageerror /
 // console.error captured during the run flips the component to FAIL.
 // drive() only queues the interaction; the worker pool at the bottom runs them.
 function drive(name, route, fn) {
@@ -479,6 +481,12 @@ await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, as
   while (next < queue.length) await queue[next++]();
 }));
 
+for (let index = 0; index < queue.length; index++) {
+  if (results[index]?.status !== 'SELECTOR-UNRESOLVED') continue;
+  console.log(`RETRY                ${results[index].route.padEnd(28)} ${results[index].name}`);
+  await queue[index]();
+}
+
 await browser.close();
 
 const failures = results.filter((r) => r.status === 'FAIL');
@@ -491,4 +499,4 @@ if (reportPath) {
   console.log(`JSON report written to ${reportPath}`);
 }
 
-process.exitCode = failures.length ? 1 : 0;
+process.exitCode = failures.length || unresolved.length ? 1 : 0;
