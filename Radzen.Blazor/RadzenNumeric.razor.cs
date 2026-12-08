@@ -577,6 +577,7 @@ namespace Radzen.Blazor
         bool isTyping;
         TValue? lastParameterValue;
         bool hasLastParameterValue;
+        readonly List<TValue?> typedValues = new List<TValue?>();
 
         async Task SetValue(string? value)
         {
@@ -595,6 +596,11 @@ namespace Radzen.Blazor
             if (!Immediate)
             {
                 return;
+            }
+
+            if (!isTyping)
+            {
+                typedValues.Clear();
             }
 
             isTyping = true;
@@ -754,6 +760,11 @@ namespace Radzen.Blazor
 
             Value = newValue;
 
+            if (isTyping && !typedValues.Contains(newValue))
+            {
+                typedValues.Add(newValue);
+            }
+
             if (updateText && !ValueChanged.HasDelegate && JSRuntime != null)
             {
                 await JSRuntime.InvokeAsync<string>("Radzen.setInputValue", input, FormattedValue);
@@ -870,7 +881,6 @@ namespace Radzen.Blazor
             bool minChanged = parameters.DidParameterChange(nameof(Min), Min);
             bool maxChanged = parameters.DidParameterChange(nameof(Max), Max);
 
-            // The Immediate and non-Immediate inputs are different elements.
             bool immediateChanged = parameters.DidParameterChange(nameof(Immediate), Immediate);
 
             if (minChanged || maxChanged || immediateChanged || parameters.DidParameterChange(nameof(Visible), Visible))
@@ -885,11 +895,10 @@ namespace Radzen.Blazor
 
             if (parameters.TryGetValue<TValue>(nameof(Value), out var parameterValue))
             {
-                // Keep the typed text when the parent passes back the value it already had or the value that was
-                // just typed; show the new value when it is changed from outside.
                 if (isTyping
                     && (!hasLastParameterValue || !EqualityComparer<TValue>.Default.Equals(parameterValue, lastParameterValue))
-                    && !EqualityComparer<TValue>.Default.Equals(parameterValue, _value))
+                    && !EqualityComparer<TValue>.Default.Equals(parameterValue, _value)
+                    && !typedValues.Contains(parameterValue))
                 {
                     isTyping = false;
                 }

@@ -1304,5 +1304,32 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("255", component.Find("input").GetAttribute("value"));
         }
+
+        [Fact]
+        public void Numeric_Immediate_KeepsTypedText_WhenParentPassesBackEarlierTypedValue()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenNumeric<double>>(parameters =>
+            {
+                parameters.Add(p => p.Immediate, true);
+                parameters.Add(p => p.Value, 0);
+            });
+
+            component.Find("input").Input("1");
+            component.Find("input").Input("12");
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, 1));
+
+            Assert.Equal("12", component.Find("input").GetAttribute("value"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, 12));
+
+            Assert.Equal("12", component.Find("input").GetAttribute("value"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, 255));
+
+            Assert.Equal("255", component.Find("input").GetAttribute("value"));
+        }
     }
 }
