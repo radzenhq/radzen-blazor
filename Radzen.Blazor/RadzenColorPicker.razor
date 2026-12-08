@@ -51,7 +51,7 @@
             }
             @if (ShowRGBA)
             {
-                <div class="rz-colorpicker-rgba rz-colorpicker-section" @onmousedown:stopPropagation> 
+                <div class="rz-colorpicker-rgba rz-colorpicker-section" @onmousedown:stopPropagation @onfocusout="@OnChannelFocusOut"> 
                     <div class="rz-color-box">
                         <RadzenTextBox Value=@Hex Immediate="true" ValueChanged=@(value => ChangeRGB(value)) aria-label=@HexText />
                         @HexText

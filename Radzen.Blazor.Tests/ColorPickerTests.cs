@@ -152,5 +152,35 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("rgb(255, 0, 0)", color);
             Assert.Equal("255", component.Find("input[aria-label='R']").GetAttribute("value"));
         }
+
+        [Fact]
+        public void ColorPicker_SetsChannelToZero_WhenLeftEmpty()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            string color = null;
+            var component = ctx.RenderComponent<RadzenColorPicker>(parameters =>
+            {
+                parameters.Add(p => p.Value, "rgb(12, 34, 56)");
+                parameters.Add(p => p.ValueChanged, value => color = value);
+            });
+
+            component.Find("input[aria-label='R']").Input("");
+
+            Assert.Null(color);
+
+            component.Find("input[aria-label='R']").Change("");
+            component.Find(".rz-colorpicker-rgba").TriggerEvent("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
+
+            Assert.Equal("rgb(0, 34, 56)", color);
+            Assert.Equal("0", component.Find("input[aria-label='R']").GetAttribute("value"));
+
+            color = null;
+            component.Find("input[aria-label='G']").Input("7");
+            component.Find(".rz-colorpicker-rgba").TriggerEvent("onfocusout", new Microsoft.AspNetCore.Components.Web.FocusEventArgs());
+
+            Assert.Equal("rgb(0, 7, 56)", color);
+        }
     }
 }

@@ -382,6 +382,8 @@ namespace Radzen.Blazor
 
         async Task ChangeAlpha(double? alpha)
         {
+            emptyAlpha = !alpha.HasValue;
+
             if (alpha.HasValue)
             {
                 await ChangeAlpha(alpha.Value);
@@ -406,9 +408,31 @@ namespace Radzen.Blazor
 
         async Task ChangeColor(double? color, Action<RGB, double> update)
         {
+            emptyChannel = color.HasValue ? null : update;
+
             if (color.HasValue)
             {
                 await ChangeColor(color.Value, update);
+            }
+        }
+
+        Action<RGB, double>? emptyChannel;
+        bool emptyAlpha;
+
+        async Task OnChannelFocusOut()
+        {
+            var update = emptyChannel;
+            emptyChannel = null;
+
+            if (update != null)
+            {
+                await ChangeColor(0, update);
+            }
+
+            if (emptyAlpha)
+            {
+                emptyAlpha = false;
+                await ChangeAlpha(0d);
             }
         }
 
