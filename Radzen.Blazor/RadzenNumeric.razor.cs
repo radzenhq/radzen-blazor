@@ -605,14 +605,15 @@ namespace Radzen.Blazor
 
             if (!string.IsNullOrEmpty(Format))
             {
-                if (!string.IsNullOrEmpty(Culture.NumberFormat.CurrencySymbol))
-                {
-                    valueStr = valueStr.Replace(Culture.NumberFormat.CurrencySymbol, "", StringComparison.Ordinal);
-                }
-
+                // Literals first: removing the currency symbol from inside a literal (R in 'EUR') would leave the rest of it behind.
                 foreach (var literal in GetFormatLiterals(Format))
                 {
                     valueStr = valueStr.Replace(literal, "", StringComparison.Ordinal);
+                }
+
+                if (!string.IsNullOrEmpty(Culture.NumberFormat.CurrencySymbol))
+                {
+                    valueStr = valueStr.Replace(Culture.NumberFormat.CurrencySymbol, "", StringComparison.Ordinal);
                 }
             }
 
@@ -695,7 +696,11 @@ namespace Radzen.Blazor
 
                 if (decimalIndex >= 0)
                 {
-                    return text.IndexOf(group, decimalIndex + decimalSeparator.Length, StringComparison.Ordinal) >= 0;
+                    // Only between digits of the fraction; a space group separator also precedes units and symbols.
+                    var fraction = text.Substring(decimalIndex + decimalSeparator.Length);
+                    var groupIndex = fraction.IndexOf(group, StringComparison.Ordinal);
+
+                    return groupIndex >= 0 && groupIndex + group.Length < fraction.Length && char.IsDigit(fraction[groupIndex + group.Length]);
                 }
             }
 
