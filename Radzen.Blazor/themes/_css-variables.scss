@@ -1382,6 +1382,16 @@
   --rz-tabs-close-border-radius: #{$tabs-close-border-radius};
   --rz-tabs-close-hover-background-color: #{$tabs-close-hover-background-color};
 
+  --rz-divider-color: #{$divider-color};
+  --rz-divider-thickness: #{$divider-thickness};
+  --rz-divider-gap: #{$divider-gap};
+  --rz-divider-inset: #{$divider-inset};
+  --rz-divider-content-gap: #{$divider-content-gap};
+  --rz-divider-content-offset: #{$divider-content-offset};
+  --rz-divider-content-color: #{$divider-content-color};
+  --rz-divider-content-font-size: #{$divider-content-font-size};
+  --rz-divider-vertical-min-size: #{$divider-vertical-min-size};
+
   /* Textarea */
   --rz-text-area-padding-block: #{$text-area-padding-block};
   --rz-text-area-padding-inline: #{$text-area-padding-inline};

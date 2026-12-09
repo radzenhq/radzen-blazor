@@ -1,0 +1,86 @@
+$divider-color: var(--rz-base-300) !default;
+$divider-thickness: 1px !default;
+$divider-gap: 0 !default;
+$divider-inset: 0 !default;
+$divider-content-gap: 0.75rem !default;
+$divider-content-offset: 1.5rem !default;
+$divider-content-color: var(--rz-text-secondary-color) !default;
+$divider-content-font-size: 0.875rem !default;
+$divider-vertical-min-size: 1.25rem !default;
+
+.rz-divider {
+    --rz-divider-line-style: solid;
+
+    box-sizing: border-box;
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    margin-block: var(--rz-divider-gap);
+    margin-inline: var(--rz-divider-inset);
+    color: var(--rz-divider-content-color);
+    font-size: var(--rz-divider-content-font-size);
+    line-height: 1.25;
+
+    &::before,
+    &::after {
+        content: '';
+        flex: 1 1 0;
+        min-width: 0;
+        border: 0 var(--rz-divider-line-style) var(--rz-divider-color);
+        border-block-start-width: var(--rz-divider-thickness);
+    }
+
+    &:not(.rz-divider-with-content)::after {
+        display: none;
+    }
+}
+
+.rz-divider-dashed {
+    --rz-divider-line-style: dashed;
+}
+
+.rz-divider-dotted {
+    --rz-divider-line-style: dotted;
+}
+
+.rz-divider-content {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    margin: var(--rz-divider-content-gap);
+    margin-block: 0;
+
+    .rzi {
+        font-size: 1.25em;
+    }
+}
+
+.rz-divider-align-start::before,
+.rz-divider-align-end::after {
+    flex: 0 0 var(--rz-divider-content-offset);
+}
+
+.rz-divider-vertical {
+    display: inline-flex;
+    flex-direction: column;
+    min-height: var(--rz-divider-vertical-min-size);
+    margin-block: var(--rz-divider-inset);
+    margin-inline: var(--rz-divider-gap);
+    vertical-align: middle;
+
+    &::before,
+    &::after {
+        min-height: 0;
+        border-block-start-width: 0;
+        border-inline-start-width: var(--rz-divider-thickness);
+    }
+
+    .rz-divider-content {
+        flex-direction: column;
+        margin: var(--rz-divider-content-gap);
+        margin-inline: 0;
+    }
+}

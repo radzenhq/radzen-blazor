@@ -4121,6 +4121,23 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "Divider", Anchor = "#divider" }, new () { Text = "Text, icon and custom content", Anchor = "#content" }, new () { Text = "Vertical Divider", Anchor = "#vertical" }, new () { Text = "Line type, thickness, color and inset", Anchor = "#appearance" }, new () { Text = "Accessibility", Anchor = "#accessibility" } ],
+                    Name = "Divider",
+                    Title = "Blazor Divider Component | Free Radzen Blazor",
+                    Description = "The Blazor Divider separates content with a horizontal or vertical line that can carry text, an icon or custom content.",
+                    Path = "divider",
+                    Icon = "\uf108",
+                    Tags = new [] { "divider", "separator", "line", "hr", "rule", "vertical", "dashed" },
+                    Related = new [] { "stack", "card", "toolbar" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I add text to a Blazor Divider?", Answer = "Set the Text property, optionally with Icon, or place any content inside RadzenDivider. Use Alignment to put it at the start, center or end of the line." },
+                        new FaqItem { Question = "How do I make a vertical divider in Blazor?", Answer = "Set Orientation to Orientation.Vertical. Inside RadzenStack or another flex container the divider takes the height of the row automatically." }
+                    }
+                },
+                new Example
+                {
                     Name = "Row",
                     Title = "Blazor Row - Grid Row Layout | Free Radzen Blazor",
                     Description = "The Blazor Row arranges columns in a responsive 12-column grid row, with gap and alignment control.",

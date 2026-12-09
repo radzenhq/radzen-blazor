@@ -1,0 +1,57 @@
+@page "/divider"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Divider
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor Divider separates content with a horizontal or vertical line that can carry text, an icon or any other content.
+</RadzenText>
+
+<RadzenText Anchor="divider#divider" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Divider
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    <strong>RadzenDivider</strong> draws a line across its container. Set <code>Text</code> to label the line, <code>Alignment</code> to place the label at the start, center or end, and <code>LineType</code> to draw a solid, dashed or dotted line.
+    <code>Gap</code> adds space before and after the divider.
+</RadzenText>
+<RadzenExample ComponentName="Divider" Example="DividerConfig">
+    <DividerConfig />
+</RadzenExample>
+
+<RadzenText Anchor="divider#content" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Text, icon and custom content
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use <code>Text</code> and <code>Icon</code> for a simple label, or place any components inside the divider - a badge, a button or a link. The alignment follows the text direction, so <code>Start</code> is on the right in right-to-left layouts.
+</RadzenText>
+<RadzenExample ComponentName="Divider" Example="DividerContent">
+    <DividerContent />
+</RadzenExample>
+
+<RadzenText Anchor="divider#vertical" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Vertical Divider
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Orientation</code> to <code>Orientation.Vertical</code> to separate content placed side by side. A vertical divider takes the height of the row it is in, so it works inside <code>RadzenStack</code> and other flex containers without extra settings, and it can carry content as well.
+</RadzenText>
+<RadzenExample ComponentName="Divider" Example="DividerVertical">
+    <DividerVertical />
+</RadzenExample>
+
+<RadzenText Anchor="divider#appearance" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Line type, thickness, color and inset
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    <code>Thickness</code> and <code>Color</code> take any CSS length and color, including the theme colors from the <code>Colors</code> class. <code>Inset</code> shortens the line at both ends.
+    The same settings are available as CSS variables, for example <code>--rz-divider-color</code> and <code>--rz-divider-thickness</code>, to change all dividers at once.
+</RadzenText>
+<RadzenExample ComponentName="Divider" Example="DividerAppearance">
+    <DividerAppearance />
+</RadzenExample>
+
+<RadzenText Anchor="divider#accessibility" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Accessibility
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    The divider renders <code>role="separator"</code> with the matching <code>aria-orientation</code>, and its <code>Text</code> is used as the accessible name. Set <code>Decorative</code> to <code>true</code> when the line is only a visual decoration - it then renders <code>role="presentation"</code> and is skipped by assistive technologies.
+</RadzenText>
