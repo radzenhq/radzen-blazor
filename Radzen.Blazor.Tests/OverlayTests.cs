@@ -282,6 +282,10 @@ namespace Radzen.Blazor.Tests
         {
             using var ctx = CreateContext();
 
+            var module = ctx.JSInterop.SetupModule("Radzen.createFullScreenOverlay", _ => true);
+
+            module.Mode = JSRuntimeMode.Loose;
+
             var component = ctx.RenderComponent<RadzenOverlay>(p => p
                 .Add(x => x.IsBusy, true)
                 .Add(x => x.FullScreen, true)
@@ -295,18 +299,39 @@ namespace Radzen.Blazor.Tests
             Assert.Null(dialog.GetAttribute("role"));
             Assert.Equal("status", component.Find(".rz-overlay-body").GetAttribute("role"));
 
-            var show = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.showFullScreenOverlay");
+            var show = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.createFullScreenOverlay");
 
             Assert.Equal(dialog.Id, show.Arguments[0]);
             Assert.Equal(false, show.Arguments[1]);
+            Assert.DoesNotContain(module.Invocations, i => i.Identifier == "dispose");
+
+            component.SetParametersAndRender(p => p.Add(x => x.CloseOnClick, true));
+
+            Assert.Contains(module.Invocations, i => i.Identifier == "update" && Equals(i.Arguments[0], true));
 
             component.SetParametersAndRender(p => p.Add(x => x.IsBusy, false));
 
             Assert.Empty(component.FindAll("dialog"));
+            Assert.Single(module.Invocations, i => i.Identifier == "dispose");
+            Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.createFullScreenOverlay");
+        }
 
-            var hide = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.hideFullScreenOverlay");
+        [Fact]
+        public void Overlay_Disposes_FocusTracking_WhenHidden()
+        {
+            using var ctx = CreateContext();
 
-            Assert.Equal(show.Arguments[0], hide.Arguments[0]);
+            var module = ctx.JSInterop.SetupModule("Radzen.createOverlay", _ => true);
+
+            module.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenOverlay>(p => p.AddChildContent("content"));
+
+            Assert.DoesNotContain(module.Invocations, i => i.Identifier == "dispose");
+
+            component.SetParametersAndRender(p => p.Add(x => x.Visible, false));
+
+            Assert.Single(module.Invocations, i => i.Identifier == "dispose");
         }
 
         [Fact]
@@ -319,7 +344,7 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("Loading", dialog.GetAttribute("aria-label"));
 
-            var show = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.showFullScreenOverlay");
+            var show = Assert.Single(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.createFullScreenOverlay");
 
             Assert.Equal(dialog.Id, show.Arguments[0]);
             Assert.Equal(true, show.Arguments[1]);
@@ -333,7 +358,7 @@ namespace Radzen.Blazor.Tests
             var component = ctx.RenderComponent<RadzenOverlay>(p => p.Add(x => x.IsBusy, true).AddChildContent("content"));
 
             Assert.Empty(component.FindAll("dialog"));
-            Assert.DoesNotContain(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.showFullScreenOverlay");
+            Assert.DoesNotContain(ctx.JSInterop.Invocations, i => i.Identifier == "Radzen.createFullScreenOverlay");
         }
 
         [Fact]

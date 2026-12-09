@@ -4965,72 +4965,88 @@ window.Radzen = {
     },
 
   createOverlay: function (ref) {
-    if (!ref || ref._rzOverlay) return;
-
     var content = null;
-    for (var i = 0; i < ref.children.length; i++) {
-      if (ref.children[i].classList.contains('rz-overlay-content')) {
-        content = ref.children[i];
-        break;
+    if (ref && ref.children) {
+      for (var i = 0; i < ref.children.length; i++) {
+        if (ref.children[i].classList.contains('rz-overlay-content')) {
+          content = ref.children[i];
+          break;
+        }
       }
     }
-    if (!content) return;
+    if (!content) return { dispose: function () { } };
 
-    var state = { restore: null };
-    ref._rzOverlay = state;
+    var restore = null;
 
-    content.addEventListener('focusout', function (e) {
+    var onFocusOut = function (e) {
       if (content.hasAttribute('inert') && e.target && e.target.focus) {
-        state.restore = e.target;
+        restore = e.target;
       }
-    });
+    };
 
-    state.observer = new MutationObserver(function () {
+    var observer = new MutationObserver(function () {
       var active = document.activeElement;
       if (content.hasAttribute('inert')) {
         if (active && active !== document.body && content.contains(active)) {
-          state.restore = active;
+          restore = active;
         }
         return;
       }
-      var target = state.restore;
-      state.restore = null;
+      var target = restore;
+      restore = null;
       if (target && target.isConnected && (!active || active === document.body)) {
         try { target.focus({ preventScroll: true }); } catch (e) { }
       }
     });
-    state.observer.observe(content, { attributes: true, attributeFilter: ['inert'] });
+
+    content.addEventListener('focusout', onFocusOut);
+    observer.observe(content, { attributes: true, attributeFilter: ['inert'] });
+
+    return {
+      dispose: function () {
+        observer.disconnect();
+        content.removeEventListener('focusout', onFocusOut);
+        restore = null;
+      }
+    };
   },
 
-  overlayFocus: {},
-
-  showFullScreenOverlay: function (id, closable) {
+  createFullScreenOverlay: function (id, closable) {
     var el = document.getElementById(id);
-    if (!el || typeof el.showModal !== 'function') return;
+    var previous = document.activeElement;
+    if (previous === document.body) previous = null;
 
-    el._rzClosable = closable;
-    if (el._rzModal) return;
-    el._rzModal = true;
+    var restoreFocus = function () {
+      var target = previous;
+      previous = null;
+      var active = document.activeElement;
+      if (target && target.isConnected && (!active || active === document.body)) {
+        try { target.focus({ preventScroll: true }); } catch (error) { }
+      }
+    };
 
-    var active = document.activeElement;
-    if (active && active !== document.body && !Radzen.overlayFocus[id]) {
-      Radzen.overlayFocus[id] = active;
+    if (!el || typeof el.showModal !== 'function') {
+      return { update: function () { }, dispose: restoreFocus };
     }
+
+    var disposed = false;
 
     var dismiss = function (e) {
       e.preventDefault();
-      if (el._rzClosable) el.click();
+      if (closable) el.click();
+    };
+    var onKeyDown = function (e) {
+      if (e.key === 'Escape') dismiss(e);
+    };
+    var onClose = function () {
+      if (!disposed && el.isConnected) {
+        try { el.showModal(); } catch (error) { }
+      }
     };
 
     el.addEventListener('cancel', dismiss);
-    el.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') dismiss(e);
-    });
-    el.addEventListener('close', function () {
-      if (el.isConnected) {
-        try { el.showModal(); } catch (error) { }
-      }
-    });
+    el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('close', onClose);
 
     try {
       el.removeAttribute('open');
@@ -5038,16 +5054,19 @@ window.Radzen = {
     } catch (error) {
       el.setAttribute('open', '');
     }
-  },
 
-  hideFullScreenOverlay: function (id) {
-    var target = Radzen.overlayFocus[id];
-    delete Radzen.overlayFocus[id];
-
-    var active = document.activeElement;
-    if (target && target.isConnected && (!active || active === document.body)) {
-      try { target.focus({ preventScroll: true }); } catch (error) { }
-    }
+    return {
+      update: function (value) {
+        closable = value;
+      },
+      dispose: function () {
+        disposed = true;
+        el.removeEventListener('cancel', dismiss);
+        el.removeEventListener('keydown', onKeyDown);
+        el.removeEventListener('close', onClose);
+        restoreFocus();
+      }
+    };
   },
 
   createToolbar: function (ref) {

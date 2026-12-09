@@ -279,6 +279,10 @@ public partial class RadzenOverlay : RadzenComponentWithChildren
         return string.IsNullOrEmpty(Text) ? Localize(nameof(RadzenStrings.Overlay_BusyAriaLabel)) : Text;
     }
 
+    IJSObjectReference? focusKeeper;
+    int focusKeeperVersion;
+    IJSObjectReference? modal;
+    int modalVersion;
     string? modalId;
     bool modalClosable;
 
@@ -294,32 +298,109 @@ public partial class RadzenOverlay : RadzenComponentWithChildren
 
         if (!Visible || ChildContent == null)
         {
-            created = false;
+            if (created)
+            {
+                created = false;
+
+                await DisposeFocusKeeperAsync();
+            }
         }
         else if (!created)
         {
             created = true;
 
-            await JSRuntime.InvokeVoidAsync("Radzen.createOverlay", Element);
+            var version = ++focusKeeperVersion;
+            var keeper = await JSRuntime.InvokeAsync<IJSObjectReference>("Radzen.createOverlay", Element);
+
+            if (version == focusKeeperVersion && !disposed)
+            {
+                focusKeeper = keeper;
+            }
+            else
+            {
+                await DisposeReferenceAsync(keeper);
+            }
         }
 
         var id = Visible && FullScreen && IsBlocking ? OverlayId : null;
 
         if (modalId != null && modalId != id)
         {
-            var previous = modalId;
-
             modalId = null;
 
-            await JSRuntime.InvokeVoidAsync("Radzen.hideFullScreenOverlay", previous);
+            await DisposeModalAsync();
         }
 
-        if (id != null && (modalId != id || modalClosable != CloseOnClick))
+        if (id != null && modalId != id)
         {
             modalId = id;
             modalClosable = CloseOnClick;
 
-            await JSRuntime.InvokeVoidAsync("Radzen.showFullScreenOverlay", id, CloseOnClick);
+            var version = ++modalVersion;
+            var instance = await JSRuntime.InvokeAsync<IJSObjectReference>("Radzen.createFullScreenOverlay", id, CloseOnClick);
+
+            if (version == modalVersion && !disposed)
+            {
+                modal = instance;
+            }
+            else
+            {
+                await DisposeReferenceAsync(instance);
+            }
+        }
+        else if (id != null && modalClosable != CloseOnClick)
+        {
+            modalClosable = CloseOnClick;
+
+            if (modal != null)
+            {
+                await modal.InvokeVoidAsync("update", CloseOnClick);
+            }
+        }
+    }
+
+    Task DisposeFocusKeeperAsync()
+    {
+        focusKeeperVersion++;
+
+        var keeper = focusKeeper;
+
+        focusKeeper = null;
+
+        return DisposeReferenceAsync(keeper);
+    }
+
+    Task DisposeModalAsync()
+    {
+        modalVersion++;
+
+        var instance = modal;
+
+        modal = null;
+
+        return DisposeReferenceAsync(instance);
+    }
+
+    static async Task DisposeReferenceAsync(IJSObjectReference? reference)
+    {
+        if (reference == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await reference.InvokeVoidAsync("dispose");
+            await reference.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
         }
     }
 
@@ -328,17 +409,28 @@ public partial class RadzenOverlay : RadzenComponentWithChildren
     {
         CancelHold();
 
-        if (modalId != null && IsJSRuntimeAvailable && JSRuntime != null)
+        focusKeeperVersion++;
+        modalVersion++;
+
+        var keeper = focusKeeper;
+        var instance = modal;
+
+        focusKeeper = null;
+        modal = null;
+        modalId = null;
+
+        if (IsJSRuntimeAvailable)
         {
-            try
+            if (keeper != null)
             {
-                JSRuntime.InvokeVoid("Radzen.hideFullScreenOverlay", modalId);
+                keeper.InvokeVoid("dispose");
+                keeper.DisposeFireAndForget();
             }
-            catch (JSDisconnectedException)
+
+            if (instance != null)
             {
-            }
-            catch (InvalidOperationException)
-            {
+                instance.InvokeVoid("dispose");
+                instance.DisposeFireAndForget();
             }
         }
 

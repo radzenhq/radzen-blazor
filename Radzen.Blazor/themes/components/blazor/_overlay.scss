@@ -34,10 +34,6 @@ $overlay-fullscreen-zindex: 2000 !default;
     color: var(--rz-overlay-content-color);
     font-size: var(--rz-overlay-content-font-size);
     animation: rz-overlay-show var(--rz-overlay-transition-duration) ease-out var(--rz-overlay-delay, 0s) both;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation-duration: 0.01s;
-    }
 }
 
 .rz-overlay-transparent {
