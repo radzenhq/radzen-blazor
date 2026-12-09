@@ -1,0 +1,51 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Gap="2rem" AlignItems="AlignItems.Center">
+        <RadzenStack Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">Toggle buttons</RadzenText>
+            <RadzenButtonGroup Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Base" aria-label="Text formatting">
+                <RadzenToggleButton @bind-Value="@bold" Icon="format_bold" aria-label="Bold" />
+                <RadzenToggleButton @bind-Value="@italic" Icon="format_italic" aria-label="Italic" />
+                <RadzenToggleButton @bind-Value="@underline" Icon="format_underlined" aria-label="Underline" />
+            </RadzenButtonGroup>
+        </RadzenStack>
+
+        <RadzenStack Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">A button that keeps its own style</RadzenText>
+            <RadzenButtonGroup Variant="Variant.Flat" ButtonStyle="ButtonStyle.Base" aria-label="Review">
+                <RadzenButton Text="Skip" />
+                <RadzenButton Text="Request changes" />
+                <RadzenButton Text="Approve" Icon="check" ButtonStyle="ButtonStyle.Success" Variant="Variant.Filled" />
+            </RadzenButtonGroup>
+        </RadzenStack>
+
+        <RadzenStack Gap="0.5rem" AlignItems="AlignItems.Center">
+            <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">With a SplitButton</RadzenText>
+            <RadzenButtonGroup ButtonStyle="ButtonStyle.Secondary" aria-label="Document">
+                <RadzenButton Text="Preview" Icon="visibility" />
+                <RadzenButton Text="Share" Icon="share" />
+                <RadzenSplitButton Text="Export" Icon="download">
+                    <ChildContent>
+                        <RadzenSplitButtonItem Text="PDF" Value="pdf" />
+                        <RadzenSplitButtonItem Text="Excel" Value="xlsx" />
+                    </ChildContent>
+                </RadzenSplitButton>
+            </RadzenButtonGroup>
+        </RadzenStack>
+
+        <RadzenStack Gap="0.5rem" Style="width: 100%; max-width: 480px">
+            <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0 rz-text-align-center">Stretch</RadzenText>
+            <RadzenButtonGroup Stretch="true" Variant="Variant.Outlined" aria-label="Period">
+                <RadzenButton Text="Day" />
+                <RadzenButton Text="Week" />
+                <RadzenButton Text="Month" />
+                <RadzenButton Text="Year" />
+            </RadzenButtonGroup>
+        </RadzenStack>
+    </RadzenStack>
+</div>
+
+@code {
+    bool bold = true;
+    bool italic;
+    bool underline;
+}

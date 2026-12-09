@@ -1,0 +1,10 @@
+@inherits RadzenComponentWithChildren
+
+@if (Visible)
+{
+    <div @ref="@Element" role="group" aria-disabled="@(Disabled ? "true" : null)" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+        <CascadingValue Value="@this">
+            @ChildContent
+        </CascadingValue>
+    </div>
+}

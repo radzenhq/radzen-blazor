@@ -1,0 +1,37 @@
+@page "/button-group"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor ButtonGroup
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor ButtonGroup joins related buttons into a single control and gives them a common style, variant and size.
+</RadzenText>
+
+<RadzenText Anchor="button-group#button-group" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    ButtonGroup
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Place buttons inside <strong>RadzenButtonGroup</strong> to join them. Set <code>Variant</code>, <code>ButtonStyle</code>, <code>Shade</code> and <code>Size</code> on the group to apply them to all buttons,
+    <code>Disabled</code> to disable all of them at once and <code>Orientation</code> to stack them. Set <code>aria-label</code> to name the group for assistive technologies.
+</RadzenText>
+<RadzenExample ComponentName="ButtonGroup" Example="ButtonGroupConfig">
+    <ButtonGroupConfig />
+</RadzenExample>
+
+<RadzenText Anchor="button-group#mixed" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Toggle buttons, split buttons and individual styles
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    The group works with <code>RadzenButton</code>, <code>RadzenToggleButton</code> and <code>RadzenSplitButton</code>. A button that sets <code>ButtonStyle</code>, <code>Variant</code>, <code>Shade</code> or <code>Size</code> itself keeps its own value,
+    so one action can stand out from the rest. Set <code>Stretch</code> to make the group fill the available width with buttons of equal size.
+</RadzenText>
+<RadzenExample ComponentName="ButtonGroup" Example="ButtonGroupMixed">
+    <ButtonGroupMixed />
+</RadzenExample>
+
+<RadzenText Anchor="button-group#selectbar" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    ButtonGroup or SelectBar
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use ButtonGroup for a set of actions and <RadzenLink Path="selectbar" Text="SelectBar" /> to pick one or more values from a list. Inside a <RadzenLink Path="toolbar" Text="Toolbar" /> the buttons of a group take part in the arrow key navigation of the toolbar.
+</RadzenText>
