@@ -273,9 +273,9 @@ namespace Radzen.Blazor
                 {
                     await SelectTab(tab);
                 }
-                else if (selectedIndex < 0)
+                else if (selectedIndex < 0 || (tab.Visible && SelectedIndex < 0 && SelectedTab is { Visible: false, Selected: false }))
                 {
-                    await SelectTab(tab); // Select the first tab by default
+                    await SelectTab(tab);
                 }
             }
         }

@@ -620,7 +620,43 @@ namespace Radzen.Blazor.Tests
             var selected = component.Find("li.rz-tabview-selected");
             Assert.Contains("First", selected.TextContent);
         }
-    
+
+        static RenderFragment HiddenFirstTabFragment() => builder =>
+        {
+            var titles = new[] { "Orders", "Employee", "Customers" };
+
+            for (var i = 0; i < titles.Length; i++)
+            {
+                var title = titles[i];
+                builder.OpenComponent<RadzenTabsItem>(i * 10);
+                builder.SetKey(title);
+                builder.AddAttribute(i * 10 + 1, "Text", title);
+                builder.AddAttribute(i * 10 + 2, "Visible", i > 0);
+                builder.AddAttribute(i * 10 + 3, "ChildContent", (RenderFragment)(b => b.AddContent(0, $"{title}-Content")));
+                builder.CloseComponent();
+            }
+        };
+
+        [Theory]
+        [InlineData(TabRenderMode.Client)]
+        [InlineData(TabRenderMode.Server)]
+        public void Tabs_HiddenFirstTab_SelectsFirstVisibleTab(TabRenderMode renderMode)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenTabs>(parameters => parameters
+                .Add(p => p.RenderMode, renderMode)
+                .Add(p => p.Tabs, HiddenFirstTabFragment())
+            );
+
+            var selected = component.Find("li.rz-tabview-selected");
+            Assert.Contains("Employee", selected.TextContent);
+
+            var panel = component.Find("div.rz-tabview-panel[aria-hidden='false']");
+            Assert.Contains("Employee-Content", panel.TextContent);
+            Assert.DoesNotContain("display:none", panel.GetAttribute("style") ?? "");
+        }
 
         [Fact]
         public async Task Tabs_AsyncCanChange_WithChangeHandler_SelectsTabAfterHandlerCompletes()
