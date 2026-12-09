@@ -1,0 +1,32 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Gap="1.5rem" class="rz-mx-auto" Style="max-width: 640px">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">MatchStyle</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+                <RadzenHighlighter Text="@text" Highlight="order" MatchStyle="background-color: transparent; color: var(--rz-primary); font-weight: 700; text-decoration: underline" />
+            </RadzenText>
+        </RadzenCard>
+
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">MatchTemplate</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+                <RadzenHighlighter Text="@text" Highlights="@(new[] { "#10248", "#10251" })">
+                    <MatchTemplate>
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Shade="Shade.Lighter" Text="@context" />
+                    </MatchTemplate>
+                </RadzenHighlighter>
+            </RadzenText>
+        </RadzenCard>
+
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">MaxMatches="1"</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+                <RadzenHighlighter Text="@text" Highlight="order" MaxMatches="1" />
+            </RadzenText>
+        </RadzenCard>
+    </RadzenStack>
+</div>
+
+@code {
+    string text = "Order #10248 was shipped on Monday. The customer placed a second order, #10251, and asked for both orders to be invoiced together.";
+}

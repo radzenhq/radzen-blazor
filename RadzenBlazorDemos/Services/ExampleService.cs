@@ -4438,6 +4438,23 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "Highlight text", Anchor = "#highlighter" }, new () { Text = "Multiple terms", Anchor = "#multiple-terms" }, new () { Text = "AutoComplete and DropDown", Anchor = "#autocomplete-dropdown" }, new () { Text = "DataGrid search", Anchor = "#datagrid" }, new () { Text = "Match style and template", Anchor = "#match-template" } ],
+                    Name = "Highlighter",
+                    Title = "Blazor Highlighter Component | Free Radzen Blazor",
+                    Description = "The Blazor Highlighter marks the parts of a text that match a search term, with support for multiple terms, accents and whole words.",
+                    Path = "highlighter",
+                    Icon = "\ue25f",
+                    Tags = new [] { "highlighter", "highlight", "search", "mark", "match", "filter", "text" },
+                    Related = new [] { "autocomplete", "dropdown", "datagrid" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I highlight the search text in a Blazor DropDown or AutoComplete?", Answer = "Use RadzenHighlighter in the item Template, set Text to the item text and Highlight to the search text." },
+                        new FaqItem { Question = "Can the Blazor Highlighter ignore accents?", Answer = "Yes. Set IgnoreDiacritics to true and a term such as cafe also matches café." }
+                    }
+                },
+                new Example
+                {
                     Toc = [ new () { Text = "Margin CSS classes", Anchor = "#margin-css-classes" }, new () { Text = "Padding CSS classes", Anchor = "#padding-css-classes" }, new () { Text = "Sizes", Anchor = "#sizes" }, new () { Text = "Responsive spacing", Anchor = "#responsive-spacing" } ],
                     Name = "Spacing",
                     Title = "Blazor Spacing Utilities | Free Radzen Blazor",

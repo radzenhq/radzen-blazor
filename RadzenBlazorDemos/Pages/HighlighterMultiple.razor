@@ -1,0 +1,30 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Gap="1.5rem" class="rz-mx-auto" Style="max-width: 640px">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Search words:" Component="HighlightWords" />
+            <RadzenTextBox @bind-Value="@search" Immediate="true" Name="HighlightWords" Style="flex: 1" />
+        </RadzenStack>
+
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">Delimiters=" ," splits the search into words</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+                <RadzenHighlighter Text="@text" Highlight="@search" Delimiters=" ," />
+            </RadzenText>
+        </RadzenCard>
+
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.Overline">Highlights with a list of terms</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+                <RadzenHighlighter Text="@text" Highlights="@terms" WholeWord="true" />
+            </RadzenText>
+        </RadzenCard>
+    </RadzenStack>
+</div>
+
+@code {
+    string search = "blazor grid, chart";
+
+    string[] terms = { "DataGrid", "Scheduler", "free" };
+
+    string text = "Radzen Blazor Components is a free set of native Blazor UI controls. It includes a DataGrid, a Scheduler, charts, gauges and more than a hundred other components.";
+}

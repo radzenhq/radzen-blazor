@@ -1,0 +1,24 @@
+@inherits RadzenComponent
+
+@if (Visible)
+{
+    <span @ref="@Element" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+        @foreach (var fragment in fragments)
+        {
+            var value = Text!.Substring(fragment.Start, fragment.Length);
+
+            if (!fragment.IsMatch)
+            {
+                @value
+            }
+            else if (MatchTemplate != null)
+            {
+                @MatchTemplate(value)
+            }
+            else
+            {
+                <mark class="@MatchCssClass" style="@MatchStyle">@value</mark>
+            }
+        }
+    </span>
+}

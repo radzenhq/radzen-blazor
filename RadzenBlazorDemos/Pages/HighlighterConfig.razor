@@ -1,0 +1,41 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="1rem" class="rz-p-4 rz-mb-6 rz-border-radius-1" Style="border: var(--rz-grid-cell-border);">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Highlight:" Component="HighlightText" />
+            <RadzenTextBox @bind-Value="@highlight" Immediate="true" Name="HighlightText" Style="width: 10rem" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenSwitch @bind-Value="@caseSensitive" Name="CaseSensitive" />
+            <RadzenLabel Text="CaseSensitive" Component="CaseSensitive" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenSwitch @bind-Value="@ignoreDiacritics" Name="IgnoreDiacritics" />
+            <RadzenLabel Text="IgnoreDiacritics" Component="IgnoreDiacritics" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenSwitch @bind-Value="@wholeWord" Name="WholeWord" />
+            <RadzenLabel Text="WholeWord" Component="WholeWord" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenSwitch @bind-Value="@untilNextBoundary" Name="UntilNextBoundary" />
+            <RadzenLabel Text="UntilNextBoundary" Component="UntilNextBoundary" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenCard class="rz-mx-auto" Style="max-width: 640px">
+        <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+            <RadzenHighlighter Text="@text" Highlight="@highlight" CaseSensitive="@caseSensitive" IgnoreDiacritics="@ignoreDiacritics"
+                               WholeWord="@wholeWord" UntilNextBoundary="@untilNextBoundary" />
+        </RadzenText>
+    </RadzenCard>
+</div>
+
+@code {
+    string highlight = "cafe";
+    bool caseSensitive;
+    bool ignoreDiacritics = true;
+    bool wholeWord;
+    bool untilNextBoundary;
+
+    string text = "The Café de Flore menu lists crème brûlée, a cafe au lait and decaffeinated coffee. Every café in Paris has its own résumé of regulars, and the CAFETERIA next door serves the same piña colada.";
+}
