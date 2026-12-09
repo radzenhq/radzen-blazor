@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -99,9 +100,9 @@ namespace Radzen.Blazor.Tests
 
             Assert.True(marker.HasAttribute("hidden"));
 
-            var invocation = Assert.Single(Invocations(ctx, "Radzen.addShortcut"));
+            var invocation = Assert.Single(Invocations(ctx, "Radzen.createShortcut"));
 
-            Assert.Equal(marker.Id, invocation.Arguments[0]);
+            Assert.IsType<ElementReference>(invocation.Arguments[0]);
             Assert.Equal(new[] { "Ctrl+S", "Mod+Enter" }, invocation.Arguments[2]);
             Assert.Equal(true, invocation.Arguments[3]);
             Assert.Equal(false, invocation.Arguments[4]);
@@ -128,9 +129,9 @@ namespace Radzen.Blazor.Tests
 
             Assert.NotNull(scope.QuerySelector("input"));
 
-            var invocation = Assert.Single(Invocations(ctx, "Radzen.addShortcut"));
+            var invocation = Assert.Single(Invocations(ctx, "Radzen.createShortcut"));
 
-            Assert.Equal(scope.Id, invocation.Arguments[0]);
+            Assert.IsType<ElementReference>(invocation.Arguments[0]);
             Assert.Equal(false, invocation.Arguments[3]);
             Assert.Equal(true, invocation.Arguments[4]);
             Assert.Equal(true, invocation.Arguments[5]);
@@ -147,11 +148,11 @@ namespace Radzen.Blazor.Tests
 
             component.SetParametersAndRender(p => p.Add(x => x.Description, "Save all"));
 
-            Assert.Single(Invocations(ctx, "Radzen.addShortcut"));
+            Assert.Single(Invocations(ctx, "Radzen.createShortcut"));
 
             component.SetParametersAndRender(p => p.Add(x => x.Keys, "Ctrl+Shift+S"));
 
-            Assert.Equal(2, Invocations(ctx, "Radzen.addShortcut").Count);
+            Assert.Equal(2, Invocations(ctx, "Radzen.createShortcut").Count);
         }
 
         [Fact]
@@ -159,15 +160,21 @@ namespace Radzen.Blazor.Tests
         {
             using var ctx = CreateContext();
 
+            var module = ctx.JSInterop.SetupModule("Radzen.createShortcut", _ => true);
+
+            module.Mode = JSRuntimeMode.Loose;
+
             var component = ctx.RenderComponent<RadzenShortcut>(p => p.Add(x => x.Keys, "Ctrl+S"));
+
+            Assert.DoesNotContain(module.Invocations, i => i.Identifier == "dispose");
 
             component.SetParametersAndRender(p => p.Add(x => x.Disabled, true));
 
-            Assert.Single(Invocations(ctx, "Radzen.removeShortcut"));
+            Assert.Single(module.Invocations, i => i.Identifier == "dispose");
 
             component.SetParametersAndRender(p => p.Add(x => x.Disabled, false));
 
-            Assert.Equal(2, Invocations(ctx, "Radzen.addShortcut").Count);
+            Assert.Equal(2, Invocations(ctx, "Radzen.createShortcut").Count);
         }
 
         [Fact]
@@ -177,8 +184,7 @@ namespace Radzen.Blazor.Tests
 
             ctx.RenderComponent<RadzenShortcut>(p => p.Add(x => x.Keys, "Ctrl+S").Add(x => x.Disabled, true));
 
-            Assert.Empty(Invocations(ctx, "Radzen.addShortcut"));
-            Assert.Empty(Invocations(ctx, "Radzen.removeShortcut"));
+            Assert.Empty(Invocations(ctx, "Radzen.createShortcut"));
         }
 
         [Fact]
@@ -186,11 +192,15 @@ namespace Radzen.Blazor.Tests
         {
             using var ctx = CreateContext();
 
+            var module = ctx.JSInterop.SetupModule("Radzen.createShortcut", _ => true);
+
+            module.Mode = JSRuntimeMode.Loose;
+
             var component = ctx.RenderComponent<RadzenShortcut>(p => p.Add(x => x.Keys, "Ctrl+S"));
 
             component.Instance.Dispose();
 
-            Assert.Single(Invocations(ctx, "Radzen.removeShortcut"));
+            Assert.Single(module.Invocations, i => i.Identifier == "dispose");
         }
 
         [Fact]
@@ -259,7 +269,7 @@ namespace Radzen.Blazor.Tests
             ctx.RenderComponent<RadzenShortcut>(p => p.Add(x => x.Keys, "Ctrl+S"));
             ctx.RenderComponent<RadzenShortcutLabel>(p => p.Add(x => x.Keys, "Ctrl+S"));
 
-            Assert.Single(Invocations(ctx, "Radzen.addShortcut"));
+            Assert.Single(Invocations(ctx, "Radzen.createShortcut"));
         }
 
         [Fact]
