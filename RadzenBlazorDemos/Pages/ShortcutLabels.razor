@@ -1,0 +1,37 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" class="rz-p-4 rz-mb-6 rz-border-radius-1" Style="border: var(--rz-grid-cell-border);">
+        <RadzenLabel Text="Keyboard:" />
+        <RadzenSelectBar @bind-Value="@apple" TValue="bool?" Size="ButtonSize.Small">
+            <Items>
+                <RadzenSelectBarItem Text="Detect" Value="@((bool?)null)" />
+                <RadzenSelectBarItem Text="Windows / Linux" Value="@((bool?)false)" />
+                <RadzenSelectBarItem Text="Apple" Value="@((bool?)true)" />
+            </Items>
+        </RadzenSelectBar>
+    </RadzenStack>
+
+    <RadzenStack Gap="0.75rem" class="rz-mx-auto" Style="max-width: 420px">
+        @foreach (var item in items)
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem">
+                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><code>@item</code></RadzenText>
+                <RadzenShortcutLabel Keys="@item" ApplePlatform="@apple" />
+            </RadzenStack>
+        }
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem">
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Sizes</RadzenText>
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+                <RadzenShortcutLabel Keys="Mod+K" ApplePlatform="@apple" Size="ButtonSize.Small" />
+                <RadzenShortcutLabel Keys="Mod+K" ApplePlatform="@apple" />
+                <RadzenShortcutLabel Keys="Mod+K" ApplePlatform="@apple" Size="ButtonSize.Large" />
+            </RadzenStack>
+        </RadzenStack>
+    </RadzenStack>
+</div>
+
+@code {
+    bool? apple;
+
+    string[] items = { "Mod+S", "Mod+Shift+P", "Ctrl+Alt+Delete", "Alt+Up", "Shift+F10", "Escape", "G I", "Ctrl+K Ctrl+T" };
+}

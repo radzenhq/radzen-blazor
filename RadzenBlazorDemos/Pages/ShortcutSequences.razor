@@ -1,0 +1,50 @@
+@inject ShortcutService ShortcutService
+@implements IDisposable
+
+<RadzenShortcut Keys="G I" Description="Go to Inbox" Action="@(() => folder = "Inbox")" />
+<RadzenShortcut Keys="G S" Description="Go to Sent" Action="@(() => folder = "Sent")" />
+<RadzenShortcut Keys="G D" Description="Go to Drafts" Action="@(() => folder = "Drafts")" />
+<RadzenShortcut Keys="Ctrl+K Ctrl+T" Description="Toggle compact view" Action="@(() => compact = !compact)" />
+
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="2rem">
+        <RadzenCard Style="width: 280px">
+            <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">Current folder</RadzenText>
+            <RadzenText TextStyle="TextStyle.H4">@folder</RadzenText>
+            <RadzenBadge BadgeStyle="@(compact ? BadgeStyle.Success : BadgeStyle.Base)" Shade="Shade.Lighter" Text="@(compact ? "Compact view" : "Comfortable view")" />
+        </RadzenCard>
+
+        <RadzenCard Style="width: 360px">
+            <RadzenText TextStyle="TextStyle.H6">Keyboard shortcuts on this page</RadzenText>
+            <RadzenStack Gap="0.5rem">
+                @foreach (var shortcut in ShortcutService.Shortcuts.Where(s => !s.Disabled && !string.IsNullOrEmpty(s.Description)))
+                {
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem">
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">@shortcut.Description</RadzenText>
+                        <RadzenShortcutLabel Keys="@shortcut.Keys" Size="ButtonSize.Small" />
+                    </RadzenStack>
+                }
+            </RadzenStack>
+        </RadzenCard>
+    </RadzenStack>
+</div>
+
+@code {
+    string folder = "Inbox";
+    bool compact;
+
+    protected override void OnInitialized()
+    {
+        ShortcutService.Changed += OnShortcutsChanged;
+    }
+
+    void OnShortcutsChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ShortcutService.Changed -= OnShortcutsChanged;
+    }
+}

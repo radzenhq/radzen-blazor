@@ -1,0 +1,40 @@
+<RadzenShortcut Keys="Mod+S" Description="Save the document" Action="@(args => Log("Save", args))" />
+<RadzenShortcut Keys="Mod+Shift+P" Description="Open the command palette" Action="@(args => Log("Command palette", args))" />
+<RadzenShortcut Keys="Ctrl+Y, Ctrl+Shift+Z" Description="Redo" Action="@(args => Log("Redo", args))" />
+<RadzenShortcut Keys="?" Description="Show help" Action="@(args => Log("Help", args))" />
+<RadzenShortcut Keys="ArrowRight" Description="Next page" AllowRepeat="true" Disabled="@(!paging)" Action="@(args => Log("Next page", args))" />
+
+<RadzenStack Gap="1rem" class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="0.75rem">
+        <RadzenButton Click="@(() => Log("Save", null))">
+            Save <RadzenShortcutLabel Keys="Mod+S" />
+        </RadzenButton>
+        <RadzenButton Variant="Variant.Outlined" Click="@(() => Log("Command palette", null))">
+            Command palette <RadzenShortcutLabel Keys="Mod+Shift+P" />
+        </RadzenButton>
+        <RadzenButton Variant="Variant.Text" Click="@(() => Log("Redo", null))">
+            Redo <RadzenShortcutLabel Keys="Ctrl+Y" />
+        </RadzenButton>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenSwitch @bind-Value="@paging" Name="ShortcutPaging" />
+            <RadzenLabel Component="ShortcutPaging">Enable <RadzenShortcutLabel Keys="Right" Size="ButtonSize.Small" /> for the next page (repeats while held)</RadzenLabel>
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenFormField Text="Single keys such as ? are ignored while you type here" Style="max-width: 420px">
+        <RadzenTextBox @bind-Value="@note" />
+    </RadzenFormField>
+
+    <EventConsole @ref="@console" />
+</RadzenStack>
+
+@code {
+    EventConsole console;
+    bool paging;
+    string note;
+
+    void Log(string action, ShortcutEventArgs args)
+    {
+        console.Log(args != null ? $"{action} - shortcut {args.Keys}" : $"{action} - click");
+    }
+}
