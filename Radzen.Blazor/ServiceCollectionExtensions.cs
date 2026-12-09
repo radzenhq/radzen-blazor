@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<TooltipService>();
         services.AddScoped<ContextMenuService>();
         services.AddScoped<ThemeService>();
+        services.TryAddScoped<ShortcutService>();
         services.TryAddScoped(sp => new Localizer(sp.GetService<ILocalizer>()));
         services.AddAIChatService();
 

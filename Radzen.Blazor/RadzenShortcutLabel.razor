@@ -1,0 +1,32 @@
+@inherits RadzenComponent
+
+@if (Visible)
+{
+    <span @ref="@Element" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+        @{
+            var steps = ShortcutKeys.Format(Keys, IsApple);
+        }
+        @for (var i = 0; i < steps.Count; i++)
+        {
+            var step = steps[i];
+
+            if (i > 0)
+            {
+                <span class="rz-shortcut-label-then">@(Then)</span>
+            }
+
+            for (var j = 0; j < step.Count; j++)
+            {
+                var label = step[j];
+                var name = ShortcutKeys.GetSymbolName(label);
+
+                if (j > 0 && !IsApple)
+                {
+                    <span class="rz-shortcut-label-plus" aria-hidden="true">+</span>
+                }
+
+                <kbd class="rz-kbd">@if (name != null) { <abbr title="@name">@label</abbr> } else { @label }</kbd>
+            }
+        }
+    </span>
+}

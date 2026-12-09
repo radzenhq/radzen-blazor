@@ -4418,6 +4418,23 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "Page shortcuts", Anchor = "#shortcut" }, new () { Text = "Shortcuts for a part of the page", Anchor = "#scoped" }, new () { Text = "Key sequences and the list of shortcuts", Anchor = "#sequences" }, new () { Text = "ShortcutLabel", Anchor = "#label" }, new () { Text = "Keys syntax", Anchor = "#keys" } ],
+                    Name = "Shortcut",
+                    Title = "Blazor Keyboard Shortcut Component | Free Radzen Blazor",
+                    Description = "The Blazor Shortcut runs an action on a key combination or key sequence, on the whole page or a part of it, and displays shortcuts as key caps.",
+                    Path = "shortcut",
+                    Icon = "\ue312",
+                    Tags = new [] { "shortcut", "hotkey", "keyboard", "key", "kbd", "accelerator", "sequence", "chord" },
+                    Related = new [] { "toolbar", "button", "dialog" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I handle Ctrl+S in Blazor?", Answer = "Add RadzenShortcut with Keys set to Mod+S and handle Action. The browser Save Page dialog is prevented in the browser, without a round trip to the server." },
+                        new FaqItem { Question = "Do Blazor keyboard shortcuts work while typing in an input?", Answer = "Shortcuts with Ctrl, Alt or Meta, Escape and the function keys do. Single keys are ignored while the user types unless AllowInInputs is set to true." }
+                    }
+                },
+                new Example
+                {
                     Toc = [ new () { Text = "Width percentage CSS classes", Anchor = "#width-percentage-css-classes" }, new () { Text = "Width keyword CSS classes", Anchor = "#width-keyword-css-classes" }, new () { Text = "Width viewport CSS classes", Anchor = "#width-viewport-css-classes" }, new () { Text = "Max-width and min-width CSS classes", Anchor = "#border-radius" }, new () { Text = "Height percentage CSS classes", Anchor = "#height-percentage-css-classes" }, new () { Text = "Height viewport CSS classes", Anchor = "#height-viewport-css-classes" }, new () { Text = "Max-height and min-height CSS classes", Anchor = "#border-radius" }, new () { Text = "Responsive sizing", Anchor = "#responsive-spacing" } ],
                     Name = "Sizing",
                     Title = "Blazor Sizing Utilities | Free Radzen Blazor",

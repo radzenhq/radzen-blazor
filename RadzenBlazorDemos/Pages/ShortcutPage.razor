@@ -1,0 +1,76 @@
+@page "/shortcut"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Shortcut
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor Shortcut runs an action when the user presses a key combination or a sequence of keys, on the whole page or inside a part of it, and displays shortcuts as key caps.
+</RadzenText>
+
+<RadzenText Anchor="shortcut#shortcut" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Page shortcuts
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Add <strong>RadzenShortcut</strong> anywhere on the page, set <code>Keys</code> to a key with optional modifiers such as <code>Ctrl+Shift+K</code> and handle <code>Action</code>.
+    <code>Mod</code> is the Command key on Apple devices and Ctrl elsewhere. Separate alternative shortcuts for the same action with commas.
+    The keys are matched in the browser, so the default browser action - the Save Page dialog for <code>Ctrl+S</code> - is prevented only for the registered shortcuts and without a round trip to the server.
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Single keys are ignored while the user is typing in an input; set <code>AllowInInputs</code> to change that. Shortcuts with letters also work with non-Latin keyboard layouts, where they are matched by the physical key.
+    While a modal dialog is open, the shortcuts declared outside of it are ignored. <code>AllowRepeat</code> invokes the action repeatedly while the keys are held down.
+</RadzenText>
+<RadzenExample ComponentName="Shortcut" Example="ShortcutGlobal">
+    <ShortcutGlobal />
+</RadzenExample>
+
+<RadzenText Anchor="shortcut#scoped" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Shortcuts for a part of the page
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Wrap content in <code>RadzenShortcut</code> to make the shortcut work only while keyboard focus is inside that content. The same keys can then do different things in different parts of the page.
+    A page shortcut yields to a component that has already handled the key, and a shortcut with content is invoked in that case too. Select an item in one of the lists and press Delete.
+</RadzenText>
+<RadzenExample ComponentName="Shortcut" Example="ShortcutScoped">
+    <ShortcutScoped />
+</RadzenExample>
+
+<RadzenText Anchor="shortcut#sequences" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Key sequences and the list of shortcuts
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Separate keys with a space to define a sequence pressed one key after another, for example <code>G I</code> or <code>Ctrl+K Ctrl+T</code>.
+    Inject <code>ShortcutService</code> to get the shortcuts that are currently on the page together with their <code>Description</code>, and use it to build a help panel or dialog. Press G and then S.
+</RadzenText>
+<RadzenExample ComponentName="Shortcut" Example="ShortcutSequences">
+    <ShortcutSequences />
+</RadzenExample>
+
+<RadzenText Anchor="shortcut#label" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    ShortcutLabel
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    <strong>RadzenShortcutLabel</strong> displays a shortcut as key caps and takes the same <code>Keys</code> syntax, so one string can register a shortcut and show it in a button, menu or tooltip.
+    The keys are displayed the way they are printed on the keyboard of the user: modifiers are symbols on Apple devices and <code>Mod</code> becomes Command there and Ctrl elsewhere.
+</RadzenText>
+<RadzenExample ComponentName="ShortcutLabel" Example="ShortcutLabels">
+    <ShortcutLabels />
+</RadzenExample>
+
+<RadzenText Anchor="shortcut#keys" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Keys syntax
+</RadzenText>
+
+<KeyboardNavigationDataGrid Data="@syntax" />
+
+@code {
+    public List<KeyboardShortcut> syntax = new()
+    {
+        new KeyboardShortcut { Key = "Ctrl+S", Action = "A key with modifiers. Modifiers are Ctrl, Alt, Shift and Meta, in any order and letter case." },
+        new KeyboardShortcut { Key = "Mod+S", Action = "Command+S on Apple devices and Ctrl+S elsewhere." },
+        new KeyboardShortcut { Key = "Escape, F2, Delete, ArrowUp, PageDown, Space, Enter", Action = "Named keys. Short names such as Esc, Del, Up and PgDn work too." },
+        new KeyboardShortcut { Key = "?", Action = "A character. Shift is not required in the shortcut for characters typed with Shift." },
+        new KeyboardShortcut { Key = "G I", Action = "A sequence: press G, release it and press I within a second." },
+        new KeyboardShortcut { Key = "Ctrl+Y, Ctrl+Shift+Z", Action = "Alternative shortcuts for the same action." },
+        new KeyboardShortcut { Key = "Ctrl+Plus, Ctrl+Comma", Action = "The plus and comma keys, which are otherwise separators." }
+    };
+}

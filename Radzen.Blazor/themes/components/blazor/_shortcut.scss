@@ -1,0 +1,72 @@
+$kbd-background-color: var(--rz-base-background-color) !default;
+$kbd-color: var(--rz-text-color) !default;
+$kbd-border: var(--rz-border-normal) !default;
+$kbd-border-radius: var(--rz-border-radius) !default;
+$kbd-shadow: 0 1px 0 0 var(--rz-base-400) !default;
+$kbd-font-size: 0.75rem !default;
+
+.rz-shortcut-scope {
+    display: contents;
+}
+
+.rz-shortcut-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-size: var(--rz-kbd-font-size);
+}
+
+.rz-shortcut-label-sm {
+    font-size: calc(var(--rz-kbd-font-size) * 0.875);
+}
+
+.rz-shortcut-label-lg {
+    font-size: calc(var(--rz-kbd-font-size) * 1.25);
+}
+
+.rz-shortcut-label-then {
+    min-width: 0.25em;
+    opacity: 0.7;
+}
+
+.rz-shortcut-label-plus {
+    opacity: 0.7;
+}
+
+.rz-kbd {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75em;
+    height: 1.75em;
+    padding: 0 0.4em;
+    border: var(--rz-kbd-border);
+    border-radius: var(--rz-kbd-border-radius);
+    background-color: var(--rz-kbd-background-color);
+    box-shadow: var(--rz-kbd-shadow);
+    color: var(--rz-kbd-color);
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1;
+
+    abbr {
+        text-decoration: none;
+        cursor: inherit;
+    }
+}
+
+.rz-button .rz-shortcut-label {
+    margin-inline-start: 0.5rem;
+
+    .rz-kbd {
+        border-color: currentColor;
+        background-color: transparent;
+        box-shadow: none;
+        color: inherit;
+        opacity: 0.85;
+    }
+}

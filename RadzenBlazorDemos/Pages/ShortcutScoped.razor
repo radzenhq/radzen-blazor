@@ -1,0 +1,56 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="2rem">
+        @foreach (var list in lists)
+        {
+            <RadzenShortcut Keys="Delete, Backspace" Description="@($"Remove the selected item from {list.Name}")" Action="@(() => Remove(list))">
+                <RadzenShortcut Keys="Mod+Enter" Description="@($"Add an item to {list.Name}")" AllowInInputs="true" Action="@(() => Add(list))">
+                    <RadzenCard @ref="@list.Card" Style="width: 280px; outline: none" tabindex="-1">
+                        <RadzenText TextStyle="TextStyle.H6">@list.Name</RadzenText>
+                        <RadzenListBox @bind-Value="@list.Selected" Data="@list.Items" Style="width: 100%; height: 160px" InputAttributes="@(new Dictionary<string, object> { { "aria-label", list.Name } })" />
+                        <RadzenText TextStyle="TextStyle.Caption" class="rz-mt-2 rz-mb-0">
+                            <RadzenShortcutLabel Keys="Delete" Size="ButtonSize.Small" /> removes the selected item and
+                            <RadzenShortcutLabel Keys="Mod+Enter" Size="ButtonSize.Small" /> adds one while focus is in this card.
+                        </RadzenText>
+                    </RadzenCard>
+                </RadzenShortcut>
+            </RadzenShortcut>
+        }
+    </RadzenStack>
+</div>
+
+@code {
+    class TaskList
+    {
+        public string Name { get; set; }
+        public List<string> Items { get; set; }
+        public string Selected { get; set; }
+        public int Added { get; set; }
+        public RadzenCard Card { get; set; }
+    }
+
+    List<TaskList> lists = new()
+    {
+        new TaskList { Name = "To do", Items = new List<string> { "Write release notes", "Review pull request", "Update dependencies" } },
+        new TaskList { Name = "Done", Items = new List<string> { "Fix login redirect", "Add dark theme" } }
+    };
+
+    async Task Remove(TaskList list)
+    {
+        if (list.Selected != null)
+        {
+            var index = list.Items.IndexOf(list.Selected);
+
+            list.Items = list.Items.Where(item => item != list.Selected).ToList();
+            list.Selected = list.Items.Count > 0 ? list.Items[Math.Min(index, list.Items.Count - 1)] : null;
+
+            await list.Card.Element.FocusAsync();
+        }
+    }
+
+    void Add(TaskList list)
+    {
+        list.Added++;
+        list.Items = list.Items.Append($"New item {list.Added}").ToList();
+        list.Selected = list.Items[^1];
+    }
+}
