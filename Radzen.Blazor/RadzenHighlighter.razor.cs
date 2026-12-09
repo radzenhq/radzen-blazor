@@ -113,6 +113,7 @@ public partial class RadzenHighlighter : RadzenComponent
     public int MatchCount { get; private set; }
 
     IReadOnlyList<HighlightFragment> fragments = Array.Empty<HighlightFragment>();
+    string text = string.Empty;
 
     string MatchCssClass => string.IsNullOrEmpty(MatchClass) ? "rz-highlighter-match" : $"rz-highlighter-match {MatchClass}";
 
@@ -150,7 +151,8 @@ public partial class RadzenHighlighter : RadzenComponent
             MaxMatches = MaxMatches
         };
 
-        fragments = TextHighlighter.Split(Text, terms, options);
+        text = Text ?? string.Empty;
+        fragments = TextHighlighter.Split(text, terms, options);
         MatchCount = fragments.Count(fragment => fragment.IsMatch);
     }
 

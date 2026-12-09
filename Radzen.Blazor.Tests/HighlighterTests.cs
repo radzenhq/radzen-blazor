@@ -262,6 +262,19 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void Highlighter_Renders_EmptySpan_WhenTextBecomesNull()
+        {
+            using var ctx = CreateContext();
+
+            var component = ctx.RenderComponent<RadzenHighlighter>(p => p.Add(x => x.Text, "Hello world").Add(x => x.Highlight, "world"));
+
+            component.SetParametersAndRender(p => p.Add(x => x.Text, null));
+
+            Assert.Equal("", component.Find("span.rz-highlighter").TextContent);
+            Assert.Equal(0, component.Instance.MatchCount);
+        }
+
+        [Fact]
         public void Highlighter_Handles_RepeatedCharacterTerms()
         {
             using var ctx = CreateContext();
