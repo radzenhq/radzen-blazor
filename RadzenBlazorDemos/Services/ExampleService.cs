@@ -4963,6 +4963,23 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "Block content while data is loading", Anchor = "#loading" }, new () { Text = "Keyboard and focus", Anchor = "#keyboard" }, new () { Text = "Custom content and close on click", Anchor = "#template" }, new () { Text = "Full screen", Anchor = "#full-screen" } ],
+                    Name = "Overlay",
+                    Title = "Blazor Overlay and Busy Indicator | Free Radzen Blazor",
+                    Description = "The Blazor Overlay covers a part of the page or the whole page with a busy indicator and blocks mouse and keyboard interaction while data is loading.",
+                    Path = "overlay",
+                    Icon = "\ue53b",
+                    Tags = new [] { "overlay", "busy", "loading", "loader", "spinner", "block", "backdrop", "mask", "inert" },
+                    Related = new [] { "progressbar", "skeleton", "dialog" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I block a part of the page while data is loading in Blazor?", Answer = "Wrap the content in RadzenOverlay and set IsBusy to true while the operation runs. The content cannot be clicked or reached with the keyboard until it completes." },
+                        new FaqItem { Question = "How do I avoid a loading indicator that flashes?", Answer = "Set Delay so the overlay appears only when the operation takes longer, and MinimumDuration so a visible overlay stays long enough to be noticed." }
+                    }
+                },
+                new Example
+                {
                     Toc = [ new () { Text = "Severity", Anchor = "#severity" }, new () { Text = "Position", Anchor = "#position" }, new () { Text = "Custom click handler", Anchor = "#click-handler" }, new () { Text = "Custom content", Anchor = "#custom-content" }, new () { Text = "Duration progress", Anchor = "#duration-progress" } ],
                     Name = "Notification",
                     Path = "notification",

@@ -2578,4 +2578,7 @@
   <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
     <value>その他</value>
   </data>
+  <data name="Overlay_BusyAriaLabel" xml:space="preserve">
+    <value>読み込み中</value>
+  </data>
 </root>

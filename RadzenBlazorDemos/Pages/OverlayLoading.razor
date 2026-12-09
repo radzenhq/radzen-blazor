@@ -1,0 +1,54 @@
+@using RadzenBlazorDemos.Models.Northwind
+
+@inherits DbContextPage
+
+<RadzenStack Gap="1rem">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="1rem">
+        <RadzenButton Text="Reload (2 s)" Icon="refresh" Click="@(() => Reload(2000))" Disabled="@loading" />
+        <RadzenButton Text="Quick reload (100 ms)" Icon="bolt" Variant="Variant.Outlined" Click="@(() => Reload(100))" Disabled="@loading" />
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Delay (ms):" Component="OverlayDelay" />
+            <RadzenNumeric @bind-Value="@delay" Min="0" Max="2000" Step="100" Name="OverlayDelay" Style="width: 7rem" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="MinimumDuration (ms):" Component="OverlayMinimumDuration" />
+            <RadzenNumeric @bind-Value="@minimumDuration" Min="0" Max="2000" Step="100" Name="OverlayMinimumDuration" Style="width: 7rem" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenOverlay IsBusy="@loading" Text="Loading employees..." Delay="@delay" MinimumDuration="@minimumDuration">
+        <RadzenDataGrid Data="@employees" TItem="Employee" AllowSorting="true" AllowPaging="true" PageSize="5">
+            <Columns>
+                <RadzenDataGridColumn Property="@nameof(Employee.FirstName)" Title="First Name" />
+                <RadzenDataGridColumn Property="@nameof(Employee.LastName)" Title="Last Name" />
+                <RadzenDataGridColumn Property="@nameof(Employee.Title)" Title="Title" />
+                <RadzenDataGridColumn Property="@nameof(Employee.City)" Title="City" />
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenOverlay>
+</RadzenStack>
+
+@code {
+    bool loading;
+    int delay = 300;
+    int minimumDuration = 500;
+
+    IEnumerable<Employee> employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        employees = dbContext.Employees.ToList();
+    }
+
+    async Task Reload(int milliseconds)
+    {
+        loading = true;
+
+        await Task.Delay(milliseconds);
+
+        employees = dbContext.Employees.ToList();
+        loading = false;
+    }
+}

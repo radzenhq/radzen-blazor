@@ -1,0 +1,53 @@
+@page "/overlay"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Overlay
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor Overlay covers a part of the page or the whole page with a busy indicator and blocks interaction with the content behind it, for example while data is loading.
+</RadzenText>
+
+<RadzenText Anchor="overlay#loading" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Block content while data is loading
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Wrap the content in <strong>RadzenOverlay</strong> and set <code>IsBusy</code> while the operation runs. The content is blocked immediately, and the overlay becomes visible after <code>Delay</code> milliseconds,
+    so a quick operation does not flash a busy indicator at all. <code>MinimumDuration</code> keeps an overlay that did appear on screen long enough to be noticed. Try both buttons.
+</RadzenText>
+<RadzenExample ComponentName="Overlay" Example="OverlayLoading">
+    <OverlayLoading />
+</RadzenExample>
+
+<RadzenText Anchor="overlay#keyboard" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Keyboard and focus
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    While the overlay is active the content behind it is inert: it cannot be clicked, focused or reached with the Tab key, and it is reported as busy to assistive technologies.
+    When the overlay is deactivated, keyboard focus returns to the element that had it. Move focus to Save with the Tab key, press Enter and keep pressing Tab - focus skips the form until saving completes and then returns to the button.
+    <code>Blur</code> blurs the content and <code>ShowBackdrop</code> hides the backdrop.
+</RadzenText>
+<RadzenExample ComponentName="Overlay" Example="OverlayForm">
+    <OverlayForm />
+</RadzenExample>
+
+<RadzenText Anchor="overlay#template" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Custom content and close on click
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use <code>Template</code> to replace the busy indicator with any content. Set <code>CloseOnClick</code> and <code>@@bind-IsBusy</code> to let the user dismiss the overlay by clicking the backdrop.
+    An overlay without child content covers its closest positioned ancestor.
+</RadzenText>
+<RadzenExample ComponentName="Overlay" Example="OverlayTemplate">
+    <OverlayTemplate />
+</RadzenExample>
+
+<RadzenText Anchor="overlay#full-screen" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Full screen
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>FullScreen</code> to cover the whole page. A full screen overlay is displayed as a modal dialog above everything else, so the whole page is inert:
+    it cannot be clicked, scrolled or reached with the keyboard until the overlay is deactivated, and focus then returns to where it was.
+</RadzenText>
+<RadzenExample ComponentName="Overlay" Example="OverlayFullScreen">
+    <OverlayFullScreen />
+</RadzenExample>

@@ -4964,6 +4964,92 @@ window.Radzen = {
         if (!ref.navTooltipPoints.length && ref.navHideTooltip) ref.navHideTooltip();
     },
 
+  createOverlay: function (ref) {
+    if (!ref || ref._rzOverlay) return;
+
+    var content = null;
+    for (var i = 0; i < ref.children.length; i++) {
+      if (ref.children[i].classList.contains('rz-overlay-content')) {
+        content = ref.children[i];
+        break;
+      }
+    }
+    if (!content) return;
+
+    var state = { restore: null };
+    ref._rzOverlay = state;
+
+    content.addEventListener('focusout', function (e) {
+      if (content.hasAttribute('inert') && e.target && e.target.focus) {
+        state.restore = e.target;
+      }
+    });
+
+    state.observer = new MutationObserver(function () {
+      var active = document.activeElement;
+      if (content.hasAttribute('inert')) {
+        if (active && active !== document.body && content.contains(active)) {
+          state.restore = active;
+        }
+        return;
+      }
+      var target = state.restore;
+      state.restore = null;
+      if (target && target.isConnected && (!active || active === document.body)) {
+        try { target.focus({ preventScroll: true }); } catch (e) { }
+      }
+    });
+    state.observer.observe(content, { attributes: true, attributeFilter: ['inert'] });
+  },
+
+  overlayFocus: {},
+
+  showFullScreenOverlay: function (id, closable) {
+    var el = document.getElementById(id);
+    if (!el || typeof el.showModal !== 'function') return;
+
+    el._rzClosable = closable;
+    if (el._rzModal) return;
+    el._rzModal = true;
+
+    var active = document.activeElement;
+    if (active && active !== document.body && !Radzen.overlayFocus[id]) {
+      Radzen.overlayFocus[id] = active;
+    }
+
+    var dismiss = function (e) {
+      e.preventDefault();
+      if (el._rzClosable) el.click();
+    };
+
+    el.addEventListener('cancel', dismiss);
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') dismiss(e);
+    });
+    el.addEventListener('close', function () {
+      if (el.isConnected) {
+        try { el.showModal(); } catch (error) { }
+      }
+    });
+
+    try {
+      el.removeAttribute('open');
+      el.showModal();
+    } catch (error) {
+      el.setAttribute('open', '');
+    }
+  },
+
+  hideFullScreenOverlay: function (id) {
+    var target = Radzen.overlayFocus[id];
+    delete Radzen.overlayFocus[id];
+
+    var active = document.activeElement;
+    if (target && target.isConnected && (!active || active === document.body)) {
+      try { target.focus({ preventScroll: true }); } catch (error) { }
+    }
+  },
+
   createToolbar: function (ref) {
     if (!ref || ref._rzToolbar) return;
 

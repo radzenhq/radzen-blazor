@@ -1464,6 +1464,15 @@
   --rz-toc-horizontal-link-selected-background-color: #{$rz-toc-horizontal-link-selected-background-color};
   --rz-toc-link-selected-indicator-border-radius: #{$rz-toc-link-selected-indicator-border-radius};
 
+  --rz-overlay-backdrop-color: #{$overlay-backdrop-color};
+  --rz-overlay-backdrop-blur: #{$overlay-backdrop-blur};
+  --rz-overlay-content-color: #{$overlay-content-color};
+  --rz-overlay-content-gap: #{$overlay-content-gap};
+  --rz-overlay-content-font-size: #{$overlay-content-font-size};
+  --rz-overlay-transition-duration: #{$overlay-transition-duration};
+  --rz-overlay-zindex: #{$overlay-zindex};
+  --rz-overlay-fullscreen-zindex: #{$overlay-fullscreen-zindex};
+
   /* Tooltip */
   --rz-tooltip-background-color: #{$tooltip-background-color};
   --rz-tooltip-color: #{$tooltip-color};

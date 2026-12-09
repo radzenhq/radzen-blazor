@@ -2672,4 +2672,7 @@
   <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
     <value>Mais</value>
   </data>
+  <data name="Overlay_BusyAriaLabel" xml:space="preserve">
+    <value>A carregar</value>
+  </data>
 </root>

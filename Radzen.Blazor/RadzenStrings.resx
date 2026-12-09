@@ -2675,4 +2675,7 @@
   <data name="Toolbar_MoreAriaLabel" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Overlay_BusyAriaLabel" xml:space="preserve">
+    <value>Loading</value>
+  </data>
 </root>
