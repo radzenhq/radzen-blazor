@@ -5428,161 +5428,6 @@ window.Radzen = {
     return /Mac|iPhone|iPad|iPod/i.test(platform);
   },
 
-  shortcuts: { items: {}, pending: [], pendingUntil: 0, listening: false, timeout: 1000 },
-
-  shortcutCodes: {
-    Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'",
-    Comma: ',', Period: '.', Slash: '/', Backquote: '`', Space: 'Space',
-    NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.', NumpadEnter: 'Enter'
-  },
-
-  addShortcut: function (id, instance, bindings, preventDefault, stopPropagation, allowRepeat, allowInInputs, scoped) {
-    var state = Radzen.shortcuts;
-    state.items[id] = {
-      id: id,
-      instance: instance,
-      sequences: (bindings || []).map(function (binding) { return binding.split(' '); }),
-      preventDefault: preventDefault,
-      stopPropagation: stopPropagation,
-      allowRepeat: allowRepeat,
-      allowInInputs: allowInInputs,
-      scoped: scoped
-    };
-    if (!state.listening) {
-      state.listening = true;
-      document.addEventListener('keydown', Radzen.shortcutKeyDown);
-    }
-  },
-
-  removeShortcut: function (id) {
-    var state = Radzen.shortcuts;
-    delete state.items[id];
-    if (state.listening && !Object.keys(state.items).length) {
-      state.listening = false;
-      state.pending = [];
-      document.removeEventListener('keydown', Radzen.shortcutKeyDown);
-    }
-  },
-
-  shortcutSteps: function (e) {
-    var raw = e.key;
-    var key = raw === ' ' ? 'Space' : raw.length === 1 ? raw.toUpperCase() : raw;
-    var symbol = raw.length === 1 && raw !== ' ' && key.toLowerCase() === key && !/[0-9]/.test(key);
-    var keys = [key];
-    var code = e.code || '';
-    var match = /^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(code);
-    var physical = match ? match[1] : Radzen.shortcutCodes[code];
-    var layout = raw === 'Dead' || raw === 'Unidentified' || raw === 'Process' || (raw.length === 1 && raw.charCodeAt(0) > 127);
-    if (physical && physical !== key && (layout || (e.shiftKey && (symbol || /^Digit/.test(code))))) {
-      keys.push(physical);
-    }
-
-    var apple = Radzen.shortcuts.apple;
-    if (apple === undefined) {
-      apple = Radzen.shortcuts.apple = Radzen.isApplePlatform();
-    }
-
-    var prefix = function (mod, ctrl, alt, shift, meta) {
-      return (mod ? 'Mod+' : '') + (ctrl ? 'Ctrl+' : '') + (alt ? 'Alt+' : '') + (shift ? 'Shift+' : '') + (meta ? 'Meta+' : '');
-    };
-    var prefixes = function (shift) {
-      var result = [prefix(false, e.ctrlKey, e.altKey, shift, e.metaKey)];
-      if (apple && e.metaKey) {
-        result.push(prefix(true, e.ctrlKey, e.altKey, shift, false));
-      } else if (!apple && e.ctrlKey) {
-        result.push(prefix(true, false, e.altKey, shift, e.metaKey));
-      }
-      return result;
-    };
-
-    var steps = [];
-    keys.forEach(function (name, index) {
-      prefixes(e.shiftKey).forEach(function (p) { steps.push(p + name); });
-      if (index === 0 && symbol && e.shiftKey) {
-        prefixes(false).forEach(function (p) { steps.push(p + name); });
-      }
-    });
-    return steps;
-  },
-
-  shortcutAllowed: function (item, e, editable, typing, prevented) {
-    if (prevented && !item.scoped) return false;
-    if (e.repeat && !item.allowRepeat) return false;
-
-    if (editable) {
-      if (item.allowInInputs === 0) return false;
-      if (item.allowInInputs === -1 && typing) return false;
-    }
-
-    var element = document.getElementById(item.id);
-    if (!element) return false;
-
-    if (item.scoped) {
-      return e.target instanceof Node && element.contains(e.target);
-    }
-
-    var modals = document.querySelectorAll('[aria-modal="true"]');
-    var modal = modals.length ? modals[modals.length - 1] : null;
-    return !modal || modal.contains(element);
-  },
-
-  shortcutKeyDown: function (e) {
-    if (e.isComposing || e.keyCode === 229 || !e.key) return;
-    if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'AltGraph' || e.key === 'CapsLock' || e.key === 'OS') return;
-
-    var state = Radzen.shortcuts;
-    var prevented = e.defaultPrevented;
-    var steps = Radzen.shortcutSteps(e);
-    var target = e.target;
-    var tag = target && target.tagName;
-    var editable = !!target && (target.isContentEditable || tag === 'TEXTAREA' || tag === 'SELECT' ||
-      (tag === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(target.type || '')));
-    var altGraph = !!(e.getModifierState && e.getModifierState('AltGraph'));
-    var typing = altGraph || (!(e.ctrlKey || e.metaKey || e.altKey) && e.key !== 'Escape' && !/^F\d{1,2}$/.test(e.key));
-
-    var now = Date.now();
-    var pending = state.pendingUntil > now ? state.pending : [];
-    var next = [];
-    var handled = false;
-
-    var matches = function (item, sequence, position) {
-      return steps.indexOf(sequence[position]) >= 0 && Radzen.shortcutAllowed(item, e, editable, typing, prevented);
-    };
-
-    var accept = function (item, sequence, index, position) {
-      handled = true;
-      if (item.preventDefault) e.preventDefault();
-      if (item.stopPropagation) e.stopPropagation();
-      if (position === sequence.length - 1) {
-        try { suppressDisposed(item.instance.invokeMethodAsync('RadzenShortcut.Invoke', sequence.join(' '))); } catch (error) { }
-      } else {
-        next.push({ id: item.id, sequence: index, position: position + 1 });
-      }
-    };
-
-    pending.forEach(function (entry) {
-      var item = state.items[entry.id];
-      var sequence = item && item.sequences[entry.sequence];
-      if (sequence && matches(item, sequence, entry.position)) {
-        accept(item, sequence, entry.sequence, entry.position);
-      }
-    });
-
-    if (!handled) {
-      Object.keys(state.items).forEach(function (id) {
-        var item = state.items[id];
-        item.sequences.forEach(function (sequence, index) {
-          if (matches(item, sequence, 0)) {
-            accept(item, sequence, index, 0);
-          }
-        });
-      });
-    }
-
-    state.pending = next;
-    state.pendingUntil = next.length ? now + state.timeout : 0;
-  },
-
   destroyGauge: function (ref) {
     if (ref._gaugeRTLObserver) {
       ref._gaugeRTLObserver.disconnect();
@@ -11265,3 +11110,166 @@ Radzen.createMarkdownEditor = function (editable, textarea, instance, shortcuts)
     }
   };
 };
+
+(function () {
+var items = [];
+var pending = [];
+var pendingUntil = 0;
+var timeout = 1000;
+var apple;
+
+var shortcutCodes = {
+  Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'",
+  Comma: ',', Period: '.', Slash: '/', Backquote: '`', Space: 'Space',
+  NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.', NumpadEnter: 'Enter'
+};
+
+function shortcutSteps(e) {
+  var raw = e.key;
+  var key = raw === ' ' ? 'Space' : raw.length === 1 ? raw.toUpperCase() : raw;
+  var symbol = raw.length === 1 && raw !== ' ' && key.toLowerCase() === key && !/[0-9]/.test(key);
+  var keys = [key];
+  var code = e.code || '';
+  var match = /^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(code);
+  var physical = match ? match[1] : shortcutCodes[code];
+  var layout = raw === 'Dead' || raw === 'Unidentified' || raw === 'Process' || (raw.length === 1 && raw.charCodeAt(0) > 127);
+  if (physical && physical !== key && (layout || (e.shiftKey && (symbol || /^Digit/.test(code))))) {
+    keys.push(physical);
+  }
+
+  if (apple === undefined) {
+    apple = Radzen.isApplePlatform();
+  }
+
+  var prefix = function (mod, ctrl, alt, shift, meta) {
+    return (mod ? 'Mod+' : '') + (ctrl ? 'Ctrl+' : '') + (alt ? 'Alt+' : '') + (shift ? 'Shift+' : '') + (meta ? 'Meta+' : '');
+  };
+  var prefixes = function (shift) {
+    var result = [prefix(false, e.ctrlKey, e.altKey, shift, e.metaKey)];
+    if (apple && e.metaKey) {
+      result.push(prefix(true, e.ctrlKey, e.altKey, shift, false));
+    } else if (!apple && e.ctrlKey) {
+      result.push(prefix(true, false, e.altKey, shift, e.metaKey));
+    }
+    return result;
+  };
+
+  var steps = [];
+  keys.forEach(function (name, index) {
+    prefixes(e.shiftKey).forEach(function (p) { steps.push(p + name); });
+    if (index === 0 && symbol && e.shiftKey) {
+      prefixes(false).forEach(function (p) { steps.push(p + name); });
+    }
+  });
+  return steps;
+}
+
+function shortcutAllowed(item, e, editable, typing, prevented) {
+  if (prevented && !item.scoped) return false;
+  if (e.repeat && !item.allowRepeat) return false;
+
+  if (editable) {
+    if (item.allowInInputs === 0) return false;
+    if (item.allowInInputs === -1 && typing) return false;
+  }
+
+  var element = item.element;
+  if (!element.isConnected) return false;
+
+  if (item.scoped) {
+    return e.target instanceof Node && element.contains(e.target);
+  }
+
+  var modals = document.querySelectorAll('[aria-modal="true"]');
+  var modal = modals.length ? modals[modals.length - 1] : null;
+  return !modal || modal.contains(element);
+}
+
+function shortcutKeyDown(e) {
+  if (e.isComposing || e.keyCode === 229 || !e.key) return;
+  if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'AltGraph' || e.key === 'CapsLock' || e.key === 'OS') return;
+
+  var prevented = e.defaultPrevented;
+  var steps = shortcutSteps(e);
+  var target = e.target;
+  var tag = target && target.tagName;
+  var editable = !!target && (target.isContentEditable || tag === 'TEXTAREA' || tag === 'SELECT' ||
+    (tag === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image)$/i.test(target.type || '')));
+  var altGraph = !!(e.getModifierState && e.getModifierState('AltGraph'));
+  var typing = altGraph || (!(e.ctrlKey || e.metaKey || e.altKey) && e.key !== 'Escape' && !/^F\d{1,2}$/.test(e.key));
+
+  var now = Date.now();
+  var current = pendingUntil > now ? pending : [];
+  var next = [];
+  var handled = false;
+
+  var matches = function (item, sequence, position) {
+    return steps.indexOf(sequence[position]) >= 0 && shortcutAllowed(item, e, editable, typing, prevented);
+  };
+
+  var accept = function (item, sequence, index, position) {
+    handled = true;
+    if (item.preventDefault) e.preventDefault();
+    if (item.stopPropagation) e.stopPropagation();
+    if (position === sequence.length - 1) {
+      try { suppressDisposed(item.instance.invokeMethodAsync('RadzenShortcut.Invoke', sequence.join(' '))); } catch (error) { }
+    } else {
+      next.push({ item: item, sequence: index, position: position + 1 });
+    }
+  };
+
+  current.forEach(function (entry) {
+    var item = entry.item;
+    var sequence = items.indexOf(item) >= 0 && item.sequences[entry.sequence];
+    if (sequence && matches(item, sequence, entry.position)) {
+      accept(item, sequence, entry.sequence, entry.position);
+    }
+  });
+
+  if (!handled) {
+    items.slice().forEach(function (item) {
+      item.sequences.forEach(function (sequence, index) {
+        if (matches(item, sequence, 0)) {
+          accept(item, sequence, index, 0);
+        }
+      });
+    });
+  }
+
+  pending = next;
+  pendingUntil = next.length ? now + timeout : 0;
+}
+
+Radzen.createShortcut = function (element, instance, bindings, preventDefault, stopPropagation, allowRepeat, allowInInputs, scoped) {
+  if (!element || !instance) return { dispose: function () { } };
+
+  var item = {
+    element: element,
+    instance: instance,
+    sequences: (bindings || []).map(function (binding) { return binding.split(' '); }),
+    preventDefault: preventDefault,
+    stopPropagation: stopPropagation,
+    allowRepeat: allowRepeat,
+    allowInInputs: allowInInputs,
+    scoped: scoped
+  };
+
+  items.push(item);
+  if (items.length === 1) {
+    document.addEventListener('keydown', shortcutKeyDown);
+  }
+
+  return {
+    dispose: function () {
+      var index = items.indexOf(item);
+      if (index < 0) return;
+      items.splice(index, 1);
+      if (!items.length) {
+        pending = [];
+        pendingUntil = 0;
+        document.removeEventListener('keydown', shortcutKeyDown);
+      }
+    }
+  };
+};
+})();

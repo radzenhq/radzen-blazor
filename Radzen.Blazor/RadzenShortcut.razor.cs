@@ -146,13 +146,25 @@ public partial class RadzenShortcut : RadzenComponentWithChildren
 
         registered = signature;
 
-        if (enabled)
+        var version = ++jsRefVersion;
+        var previous = jsRef;
+
+        jsRef = null;
+
+        await DisposeReferenceAsync(previous);
+
+        if (enabled && version == jsRefVersion)
         {
-            await JSRuntime.InvokeVoidAsync("Radzen.addShortcut", GetId(), Reference, bindings.ToArray(), PreventDefault, StopPropagation, AllowRepeat, allowInInputs, IsScoped);
-        }
-        else
-        {
-            await JSRuntime.InvokeVoidAsync("Radzen.removeShortcut", GetId());
+            var created = await JSRuntime.InvokeAsync<IJSObjectReference>("Radzen.createShortcut", Element, Reference, bindings.ToArray(), PreventDefault, StopPropagation, AllowRepeat, allowInInputs, IsScoped);
+
+            if (version == jsRefVersion && !disposed)
+            {
+                jsRef = created;
+            }
+            else
+            {
+                await DisposeReferenceAsync(created);
+            }
         }
 
         if (changed)
@@ -174,23 +186,47 @@ public partial class RadzenShortcut : RadzenComponentWithChildren
         }
     }
 
+    IJSObjectReference? jsRef;
+    int jsRefVersion;
+
+    static async Task DisposeReferenceAsync(IJSObjectReference? reference)
+    {
+        if (reference == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await reference.InvokeVoidAsync("dispose");
+            await reference.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
     /// <inheritdoc />
     public override void Dispose()
     {
         service?.Remove(this);
 
-        if (registered != null && IsJSRuntimeAvailable && JSRuntime != null)
+        jsRefVersion++;
+
+        var reference = jsRef;
+
+        jsRef = null;
+
+        if (reference != null && IsJSRuntimeAvailable)
         {
-            try
-            {
-                JSRuntime.InvokeVoid("Radzen.removeShortcut", GetId());
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (InvalidOperationException)
-            {
-            }
+            reference.InvokeVoid("dispose");
+            reference.DisposeFireAndForget();
         }
 
         base.Dispose();
