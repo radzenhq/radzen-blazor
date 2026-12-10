@@ -31,10 +31,9 @@ namespace Radzen.Blazor
         private readonly HashSet<ChatMessage> takenMessages = new();
 
         private sealed record QueuedMessage(ChatMessage UserMessage, Microsoft.Extensions.AI.ChatMessage Request, string? Model, string? SystemPrompt, double? Temperature, int? MaxTokens, string? Endpoint, string? Proxy, string? ApiKey, string? ApiKeyHeader);
-        private bool preventDefault;
         private bool typing;
         private int messagesVersion;
-        private ElementReference inputElement;
+        private RadzenAIChatInput? input;
         private ElementReference messagesContainer;
         private bool scrollToEnd = true;
         private CancellationTokenSource cts = new();
@@ -301,43 +300,29 @@ namespace Radzen.Blazor
         [Parameter]
         public EventCallback<ChatAttachmentAddingEventArgs> AttachmentAdding { get; set; }
 
-        private readonly List<ChatAttachment> pendingAttachments = new();
-        private readonly string attachInputId = $"rz-chat-attach-{Guid.NewGuid():N}";
-
         /// <summary>
         /// Gets the attachments that will be sent with the next message.
         /// </summary>
-        public IReadOnlyList<ChatAttachment> PendingAttachments => pendingAttachments;
+        public IReadOnlyList<ChatAttachment> PendingAttachments => input?.PendingAttachments ?? [];
 
         /// <summary>
         /// Adds an attachment to the next message as it is: <see cref="AttachmentAdding"/>, <see cref="MaxAttachmentSize"/> and <see cref="MaxTotalAttachmentSize"/> apply only to files the user picks.
         /// </summary>
         /// <param name="attachment">The attachment.</param>
-        public void AddAttachment(ChatAttachment attachment)
-        {
-            ArgumentNullException.ThrowIfNull(attachment);
-            pendingAttachments.Add(attachment);
-            InvokeAsync(StateHasChanged);
-        }
+        public void AddAttachment(ChatAttachment attachment) => Composer.AddAttachment(attachment);
 
         /// <summary>
         /// Removes an attachment from the next message.
         /// </summary>
         /// <param name="attachment">The attachment.</param>
-        public void RemoveAttachment(ChatAttachment attachment)
-        {
-            pendingAttachments.Remove(attachment);
-            InvokeAsync(StateHasChanged);
-        }
+        public void RemoveAttachment(ChatAttachment attachment) => input?.RemoveAttachment(attachment);
 
         /// <summary>
         /// Removes all pending attachments.
         /// </summary>
-        public void ClearAttachments()
-        {
-            pendingAttachments.Clear();
-            InvokeAsync(StateHasChanged);
-        }
+        public void ClearAttachments() => input?.ClearAttachments();
+
+        private RadzenAIChatInput Composer => input ?? throw new InvalidOperationException($"The {nameof(RadzenAIChat)} input has not been rendered.");
 
         /// <summary>
         /// Stops the response that is being generated. The text received so far is kept.
@@ -358,7 +343,10 @@ namespace Radzen.Blazor
                         texts.Add(queued.UserMessage.Content);
                     }
 
-                    pendingAttachments.AddRange(queued.UserMessage.Attachments);
+                    foreach (var attachment in queued.UserMessage.Attachments)
+                    {
+                        Composer.AddAttachment(attachment);
+                    }
                 }
 
                 if (CurrentInput.Length > 0)
@@ -382,7 +370,7 @@ namespace Radzen.Blazor
         /// <summary>
         /// Focuses the input.
         /// </summary>
-        public ValueTask FocusAsync() => inputElement.Context != null ? inputElement.FocusAsync() : ValueTask.CompletedTask;
+        public ValueTask FocusAsync() => input?.FocusAsync() ?? ValueTask.CompletedTask;
 
         private async Task SetInput(string value)
         {
@@ -394,47 +382,6 @@ namespace Radzen.Blazor
             CurrentInput = value;
             Input = value;
             await InputChanged.InvokeAsync(value);
-        }
-
-        private async Task OnFilesSelected(InputFileChangeEventArgs args)
-        {
-            foreach (var file in args.GetMultipleFiles())
-            {
-                try
-                {
-                    using var stream = file.OpenReadStream(MaxAttachmentSize);
-                    using var memory = new System.IO.MemoryStream();
-                    await stream.CopyToAsync(memory);
-
-                    var attachment = new ChatAttachment { Name = file.Name, MediaType = string.IsNullOrEmpty(file.ContentType) ? ChatAttachment.GetMediaType(file.Name) : file.ContentType, Data = memory.ToArray() };
-
-                    if (AttachmentAdding.HasDelegate)
-                    {
-                        var adding = new ChatAttachmentAddingEventArgs(attachment);
-                        await AttachmentAdding.InvokeAsync(adding);
-
-                        if (adding.Cancel)
-                        {
-                            continue;
-                        }
-
-                        attachment = adding.Attachment ?? attachment;
-                    }
-
-                    if (MaxTotalAttachmentSize != null && pendingAttachments.Sum(pending => (long)pending.Data.Length) + attachment.Data.Length > MaxTotalAttachmentSize)
-                    {
-                        throw new System.IO.IOException($"Attaching {attachment.Name} ({attachment.Data.Length} bytes) would exceed the total attachment limit of {MaxTotalAttachmentSize} bytes.");
-                    }
-
-                    pendingAttachments.Add(attachment);
-                }
-                catch (Exception exception) when (exception is System.IO.IOException or InvalidOperationException)
-                {
-                    await Error.InvokeAsync(exception);
-                }
-            }
-
-            await InvokeAsync(StateHasChanged);
         }
 
         [Inject]
@@ -457,34 +404,6 @@ namespace Radzen.Blazor
         {
             scrollToEnd = true;
             InvokeAsync(StateHasChanged);
-        }
-
-        private void OnRemoveAttachmentClick(ChatAttachment attachment)
-        {
-            Tooltips.Close();
-            RemoveAttachment(attachment);
-        }
-
-        private void OnStopClick()
-        {
-            Tooltips.Close();
-            Stop();
-        }
-
-        private async Task OnSendClick()
-        {
-            Tooltips.Close();
-            await OnSendMessage();
-        }
-
-        private async Task OnAttachClick()
-        {
-            Tooltips.Close();
-
-            if (JSRuntime != null)
-            {
-                await JSRuntime.InvokeVoidAsync("Radzen.clickElement", attachInputId);
-            }
         }
 
         private string FormatUsage(ChatMessage message)
@@ -763,15 +682,15 @@ namespace Radzen.Blazor
         /// <param name="apiKeyHeader">Optional API key header name to override the configured header.</param>
         public async Task SendMessage(string content, string? model = null, string? systemPrompt = null, double? temperature = null, int? maxTokens = null, string? endpoint = null, string? proxy = null, string? apiKey = null, string? apiKeyHeader = null)
         {
-            if ((string.IsNullOrWhiteSpace(content) && pendingAttachments.Count == 0) || Disabled || (IsLoading && !QueueMessages))
+            if ((string.IsNullOrWhiteSpace(content) && PendingAttachments.Count == 0) || Disabled || (IsLoading && !QueueMessages))
             {
                 return;
             }
 
             content ??= string.Empty;
 
-            var attachments = pendingAttachments.ToList();
-            pendingAttachments.Clear();
+            var attachments = PendingAttachments.ToList();
+            input?.ClearAttachments();
 
             var userMessage = AddMessage(content, true);
             userMessage.Attachments = attachments;
@@ -1271,33 +1190,7 @@ namespace Radzen.Blazor
             }
         }
 
-        private Task OnKeyDown(KeyboardEventArgs e)
-        {
-            if (e.Key == "Enter" && !e.ShiftKey && JSRuntime != null)
-            {
-                return OnEnter();
-            }
-
-            preventDefault = false;
-            RenderInput();
-            return Task.CompletedTask;
-        }
-
-        private async Task OnEnter()
-        {
-            await JSRuntime!.InvokeAsync<string>("Radzen.setInputValue", inputElement, "");
-            preventDefault = true;
-            await OnSendMessage();
-            preventDefault = false;
-        }
-
-        private async Task OnSendMessage()
-        {
-            if (!string.IsNullOrWhiteSpace(CurrentInput) || pendingAttachments.Count > 0)
-            {
-                await SendMessage(CurrentInput);
-            }
-        }
+        private Task OnSend(AIChatInputSendEventArgs args) => SendMessage(args.Text);
 
         private async Task OnClearChat()
         {

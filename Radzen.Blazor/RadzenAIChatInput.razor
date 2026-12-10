@@ -1,0 +1,94 @@
+@using Radzen
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+
+@inherits RadzenComponent
+
+@if (Visible)
+{
+    <div @ref="@Element" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+        @if (pendingAttachments.Count > 0)
+        {
+            <div class="rz-chat-attachments">
+                @foreach (var attachment in pendingAttachments)
+                {
+                    <span class="rz-chat-attachment" @key="attachment">
+                        @if (attachment.IsImage)
+                        {
+                            <img src="@attachment.Url" alt="@attachment.Name" class="rz-chat-attachment-thumb" />
+                        }
+                        else
+                        {
+                            <RadzenIcon Icon="attach_file" />
+                        }
+                        <span class="rz-chat-attachment-name" title="@attachment.Name">@attachment.Name</span>
+                        <RadzenButton Icon="close" Size="ButtonSize.ExtraSmall" Variant="Variant.Text" ButtonStyle="ButtonStyle.Base" Disabled="@(Disabled || Responding)" Click="@(() => OnRemoveAttachmentClick(attachment))" class="rz-chat-attachment-remove"
+                                      @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.AIChat_RemoveAttachmentTitle)))"
+                                      MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.AIChat_RemoveAttachmentTitle)), TooltipPosition.Top)" MouseLeave="@Tooltips.Hide" />
+                    </span>
+                }
+            </div>
+        }
+        @if (HeaderTemplate != null)
+        {
+            <div class="rz-chat-input-header">@HeaderTemplate</div>
+        }
+        <div class="rz-chat-input-inner">
+            <textarea @ref="inputElement"
+                      value="@CurrentValue"
+                      @oninput="OnInput"
+                      @onkeydown="OnKeyDown"
+                      @onkeydown:preventDefault="preventDefault"
+                      class="rz-textarea rz-chat-textarea"
+                      placeholder="@Placeholder"
+                      disabled="@Disabled"
+                      readonly="@ReadOnly"
+                      rows="1"
+                      @attributes="@InputAttributes"></textarea>
+            <div class="rz-chat-input-actions">
+                @if (AllowAttachments)
+                {
+                    <InputFile id="@attachInputId" OnChange="@OnFilesSelected" multiple accept="@AcceptedAttachmentTypes" style="display: none" />
+                    <RadzenButton Icon="attach_file"
+                                  ButtonStyle="ButtonStyle.Base"
+                                  Variant="Variant.Text"
+                                  Disabled="@(Responding || Disabled || ReadOnly)"
+                                  Click="@OnAttachClick"
+                                  @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.AIChat_AttachTitle)))"
+                                  MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.AIChat_AttachTitle)), TooltipPosition.Top)"
+                                  MouseLeave="@Tooltips.Hide"
+                                  class="rz-chat-attach-btn" />
+                }
+                @if (Responding)
+                {
+                    <RadzenButton Icon="@StopButtonIcon"
+                                  Text="@StopButtonText"
+                                  ButtonStyle="ButtonStyle.Danger"
+                                  Variant="Variant.Text"
+                                  Click="@OnStopClick"
+                                  @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.AIChat_StopTitle)), string.IsNullOrEmpty(StopButtonText))"
+                                  MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.AIChat_StopTitle)), TooltipPosition.Top)"
+                                  MouseLeave="@Tooltips.Hide"
+                                  class="rz-chat-stop-btn" />
+                }
+                @if (!Responding || SendWhileResponding)
+                {
+                    <RadzenButton Icon="@SendButtonIcon"
+                                  Text="@SendButtonText"
+                                  ButtonStyle="ButtonStyle.Primary"
+                                  Variant="@(string.IsNullOrEmpty(SendButtonText) ? Variant.Text : Variant.Filled)"
+                                  Disabled="@((string.IsNullOrWhiteSpace(CurrentValue) && pendingAttachments.Count == 0) || Disabled)"
+                                  Click="@OnSendClick"
+                                  @attributes="@Tooltips.Attributes(Localize(nameof(RadzenStrings.AIChat_SendTitle)), string.IsNullOrEmpty(SendButtonText))"
+                                  MouseEnter="@Tooltips.Show(Localize(nameof(RadzenStrings.AIChat_SendTitle)), TooltipPosition.Top)"
+                                  MouseLeave="@Tooltips.Hide"
+                                  class="rz-chat-send-btn" />
+                }
+            </div>
+        </div>
+        @if (FooterTemplate != null)
+        {
+            <div class="rz-chat-input-footer">@FooterTemplate</div>
+        }
+    </div>
+}
