@@ -215,7 +215,6 @@ $avatar-group-popup-padding: 0.5rem !default;
 .rz-avatar-group-popup {
   display: none;
   position: absolute;
-  z-index: 1001;
   max-height: 20rem;
   overflow: auto;
   padding: var(--rz-avatar-group-popup-padding);
