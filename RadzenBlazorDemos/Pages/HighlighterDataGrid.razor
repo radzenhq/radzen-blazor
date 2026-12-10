@@ -1,0 +1,54 @@
+@using RadzenBlazorDemos.Models.Northwind
+
+@inherits DbContextPage
+
+<RadzenStack Gap="1rem">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenLabel Text="Search customers:" Component="HighlighterGridSearch" />
+        <RadzenTextBox @bind-Value="@search" Immediate="true" Placeholder="e.g. mar or berlin" Name="HighlighterGridSearch" Style="width: 16rem" />
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">@Filtered.Count() of @customers.Count customers</RadzenText>
+    </RadzenStack>
+
+    <RadzenDataGrid Data="@Filtered" TItem="Customer" AllowPaging="true" PageSize="6" AllowSorting="true">
+        <Columns>
+            <RadzenDataGridColumn Property="@nameof(Customer.CompanyName)" Title="Company">
+                <Template>
+                    <RadzenHighlighter Text="@context.CompanyName" Highlight="@search" IgnoreDiacritics="true" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn Property="@nameof(Customer.ContactName)" Title="Contact">
+                <Template>
+                    <RadzenHighlighter Text="@context.ContactName" Highlight="@search" IgnoreDiacritics="true" />
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn Property="@nameof(Customer.City)" Title="City" Width="12rem">
+                <Template>
+                    <RadzenHighlighter Text="@context.City" Highlight="@search" IgnoreDiacritics="true" />
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</RadzenStack>
+
+@code {
+    string search = "mar";
+
+    List<Customer> customers = new();
+
+    IEnumerable<Customer> Filtered => string.IsNullOrWhiteSpace(search)
+        ? customers
+        : customers.Where(c => Matches(c.CompanyName) || Matches(c.ContactName) || Matches(c.City));
+
+    bool Matches(string value)
+    {
+        return value != null && System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(value, search,
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        customers = dbContext.Customers.ToList();
+    }
+}

@@ -1,0 +1,43 @@
+@using RadzenBlazorDemos.Models.Northwind
+
+@inherits DbContextPage
+
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="2rem">
+        <RadzenStack Gap="0.5rem">
+            <RadzenLabel Text="AutoComplete, FilterOperator StartsWith" Component="HighlighterAutoComplete" />
+            <RadzenAutoComplete @ref="@autoComplete" @bind-Value="@companyName" Data="@customers" TextProperty="@nameof(Customer.CompanyName)" FilterOperator="StringFilterOperator.StartsWith" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                Placeholder="Type e.g. la" Name="HighlighterAutoComplete" Style="width: 20rem">
+                <Template>
+                    <RadzenHighlighter Text="@context.CompanyName" Highlight="@autoComplete.SearchText" FilterOperator="StringFilterOperator.StartsWith" />
+                </Template>
+            </RadzenAutoComplete>
+        </RadzenStack>
+
+        <RadzenStack Gap="0.5rem">
+            <RadzenLabel Text="DropDown with filtering" Component="HighlighterDropDown" />
+            <RadzenDropDown @bind-Value="@customerId" @bind-SearchText="@searchText" Data="@customers" TextProperty="@nameof(Customer.CompanyName)" ValueProperty="@nameof(Customer.CustomerID)"
+                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" AllowClear="true" Placeholder="Open and type e.g. market" Name="HighlighterDropDown" Style="width: 20rem">
+                <Template>
+                    <RadzenHighlighter Text="@((context as Customer).CompanyName)" Highlight="@searchText" />
+                </Template>
+            </RadzenDropDown>
+        </RadzenStack>
+    </RadzenStack>
+</div>
+
+@code {
+    RadzenAutoComplete autoComplete;
+    string companyName;
+    string customerId;
+    string searchText;
+
+    IEnumerable<Customer> customers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        customers = dbContext.Customers.ToList();
+    }
+}

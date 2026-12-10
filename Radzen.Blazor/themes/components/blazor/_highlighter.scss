@@ -1,0 +1,19 @@
+$highlighter-match-background-color: var(--rz-warning-lighter) !default;
+$highlighter-match-color: inherit !default;
+$highlighter-match-font-weight: inherit !default;
+$highlighter-match-border-radius: 0.125rem !default;
+
+.rz-highlighter-match {
+    padding: 0;
+    background-color: var(--rz-highlighter-match-background-color);
+    color: var(--rz-highlighter-match-color);
+    font-weight: var(--rz-highlighter-match-font-weight);
+    border-radius: var(--rz-highlighter-match-border-radius);
+}
+
+@media (forced-colors: active) {
+    .rz-highlighter-match {
+        background-color: Mark;
+        color: MarkText;
+    }
+}

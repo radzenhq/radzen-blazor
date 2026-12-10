@@ -1,0 +1,61 @@
+@page "/highlighter"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Highlighter
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    The Blazor Highlighter displays text and marks the parts that match a search term - in search results, dropdown items and data grid cells.
+</RadzenText>
+
+<RadzenText Anchor="highlighter#highlighter" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Highlight text
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Text</code> to the text to display and <code>Highlight</code> to the search term. Matching ignores case unless <code>CaseSensitive</code> is set.
+    <code>IgnoreDiacritics</code> also ignores accents, so <em>cafe</em> matches <em>café</em>. <code>WholeWord</code> skips matches inside longer words and <code>UntilNextBoundary</code> extends a match to the end of its word.
+</RadzenText>
+<RadzenExample ComponentName="Highlighter" Example="HighlighterConfig">
+    <HighlighterConfig />
+</RadzenExample>
+
+<RadzenText Anchor="highlighter#multiple-terms" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Multiple terms
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Delimiters</code> to the characters that split <code>Highlight</code> into separate terms, for example a space to highlight every word the user typed. Use <code>Highlights</code> to pass a list of terms. Overlapping matches are merged into one.
+</RadzenText>
+<RadzenExample ComponentName="Highlighter" Example="HighlighterMultiple">
+    <HighlighterMultiple />
+</RadzenExample>
+
+<RadzenText Anchor="highlighter#autocomplete-dropdown" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    AutoComplete and DropDown
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the Highlighter in the item <code>Template</code> to show why an item matched. Set <code>FilterOperator</code> to the operator the component filters with, so that only the part which made the item match is highlighted -
+    with <code>StartsWith</code> a term is highlighted only at the start of the text and with <code>EndsWith</code> only at the end.
+</RadzenText>
+<RadzenExample ComponentName="Highlighter" Example="HighlighterDropDowns">
+    <HighlighterDropDowns />
+</RadzenExample>
+
+<RadzenText Anchor="highlighter#datagrid" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    DataGrid search
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Use the Highlighter in the column <code>Template</code> to mark the search text in the cells of a filtered DataGrid.
+</RadzenText>
+<RadzenExample ComponentName="Highlighter" Example="HighlighterDataGrid">
+    <HighlighterDataGrid />
+</RadzenExample>
+
+<RadzenText Anchor="highlighter#match-template" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Match style and template
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Matches are rendered as <code>mark</code> elements. Change how they look with <code>MatchClass</code> and <code>MatchStyle</code>, or the <code>--rz-highlighter-match-background-color</code> CSS variable.
+    Use <code>MatchTemplate</code> to render a match as any other content and <code>MaxMatches</code> to limit how many matches are highlighted. The text is always rendered as text, never as markup.
+</RadzenText>
+<RadzenExample ComponentName="Highlighter" Example="HighlighterTemplate">
+    <HighlighterTemplate />
+</RadzenExample>
