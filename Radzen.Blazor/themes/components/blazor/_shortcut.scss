@@ -1,8 +1,8 @@
 $kbd-background-color: var(--rz-base-background-color) !default;
 $kbd-color: var(--rz-text-color) !default;
-$kbd-border: var(--rz-border-normal) !default;
+$kbd-border: var(--rz-border-width) solid color-mix(in srgb, currentColor 20%, transparent) !default;
 $kbd-border-radius: var(--rz-border-radius) !default;
-$kbd-shadow: 0 1px 0 0 var(--rz-base-400) !default;
+$kbd-shadow: 0 1px 0 0 color-mix(in srgb, currentColor 35%, transparent) !default;
 $kbd-font-size: 0.75rem !default;
 
 .rz-shortcut-scope {
