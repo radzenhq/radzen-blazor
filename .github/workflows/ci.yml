@@ -65,6 +65,17 @@ jobs:
     # IL3050 surface is inherent to dynamic-data binding (it can never reach zero). See the comment in
     # TrimmingContractTests.cs.
 
+  popup-teardown-e2e:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Run popup teardown check
+      working-directory: e2e
+      run: |
+        npm install
+        npx playwright install --with-deps chromium
+        node popup-teardown.mjs
+
   # Optional: faithful browser repro - publish the WASM app trimmed and drive it with Playwright.
   # Fails until the DAM fix lands (the drive throws over the trimmed model). See e2e/README.md.
   trim-wasm-e2e:

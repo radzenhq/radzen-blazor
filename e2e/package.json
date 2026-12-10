@@ -7,7 +7,8 @@
   "scripts": {
     "smoke": "node trim-smoke.mjs",
     "crawl": "node demos-crawl.mjs",
-    "deep-crawl": "node demos-deep-crawl.mjs"
+    "deep-crawl": "node demos-deep-crawl.mjs",
+    "popups": "node popup-teardown.mjs"
   },
   "devDependencies": {
     "playwright": "^1.48.0"

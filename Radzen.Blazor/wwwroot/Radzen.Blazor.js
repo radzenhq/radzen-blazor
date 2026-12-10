@@ -3721,7 +3721,7 @@ window.Radzen = {
       }
       if (popup.__radzenHome && popup.__radzenHome.isConnected) {
           popup.__radzenHome.appendChild(popup);
-      } else if (popup.parentNode === document.body) {
+      } else if (popup.__radzenHome && popup.parentNode === document.body) {
           document.body.removeChild(popup);
       }
       delete popup.__radzenHome;
