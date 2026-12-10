@@ -12,6 +12,7 @@ $profile-menu-item-icon-width: var(--rz-icon-size) !default;
 $profile-menu-item-icon-height: $profile-menu-item-icon-width !default;
 $profile-menu-item-icon-font-size: $profile-menu-item-icon-height !default;
 $profile-menu-item-icon-margin-inline: 0 0.5rem !default;
+$profile-menu-toggle-gap: 0.25rem !default;
 
 ul.rz-profile-menu {
   box-sizing: border-box;
@@ -25,6 +26,11 @@ ul.rz-profile-menu {
   border-inline-start: var(--rz-profile-menu-border);
   position: relative;
   z-index: 3;
+
+  > .rz-navigation-item > .rz-navigation-item-wrapper > .rz-navigation-item-link {
+    overflow: visible;
+    gap: var(--rz-profile-menu-toggle-gap);
+  }
 
   > .rz-navigation-item > [role="button"]:focus {
     outline: var(--rz-outline-normal);
