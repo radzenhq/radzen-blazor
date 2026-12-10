@@ -62,9 +62,9 @@ public partial class RadzenDivider : RadzenComponentWithChildren
     /// <summary>
     /// Gets or sets how the line is drawn - solid, dashed or dotted.
     /// </summary>
-    /// <value>The line type. Default is <see cref="LineType.Solid"/>.</value>
+    /// <value>The line type. Default is <c>null</c>, which uses the theme's line style (solid in the built-in themes).</value>
     [Parameter]
-    public LineType LineType { get; set; } = LineType.Solid;
+    public LineType? LineType { get; set; }
 
     /// <summary>
     /// Gets or sets the thickness of the line as a CSS length, for example <c>2px</c>. When not set, the theme value is used.
@@ -148,8 +148,9 @@ public partial class RadzenDivider : RadzenComponentWithChildren
     protected override string GetComponentCssClass() => ClassList.Create("rz-divider")
                                                                  .Add("rz-divider-horizontal", Orientation == Orientation.Horizontal)
                                                                  .Add("rz-divider-vertical", Orientation == Orientation.Vertical)
-                                                                 .Add("rz-divider-dashed", LineType == LineType.Dashed)
-                                                                 .Add("rz-divider-dotted", LineType == LineType.Dotted)
+                                                                 .Add("rz-divider-solid", LineType == Radzen.Blazor.LineType.Solid)
+                                                                 .Add("rz-divider-dashed", LineType == Radzen.Blazor.LineType.Dashed)
+                                                                 .Add("rz-divider-dotted", LineType == Radzen.Blazor.LineType.Dotted)
                                                                  .Add("rz-divider-with-content", HasContent)
                                                                  .Add("rz-divider-align-start", HasContent && Alignment == DividerAlignment.Start)
                                                                  .Add("rz-divider-align-end", HasContent && Alignment == DividerAlignment.End)

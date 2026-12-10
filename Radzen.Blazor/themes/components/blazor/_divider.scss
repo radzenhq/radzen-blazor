@@ -1,5 +1,6 @@
 $divider-color: var(--rz-base-300) !default;
 $divider-thickness: 1px !default;
+$divider-line-style: solid !default;
 $divider-gap: 0 !default;
 $divider-inset: 0 !default;
 $divider-content-gap: 0.75rem !default;
@@ -9,8 +10,6 @@ $divider-content-font-size: 0.875rem !default;
 $divider-vertical-min-size: 1.25rem !default;
 
 .rz-divider {
-    --rz-divider-line-style: solid;
-
     box-sizing: border-box;
     display: flex;
     flex: none;
@@ -34,6 +33,10 @@ $divider-vertical-min-size: 1.25rem !default;
     &:not(.rz-divider-with-content)::after {
         display: none;
     }
+}
+
+.rz-divider-solid {
+    --rz-divider-line-style: solid;
 }
 
 .rz-divider-dashed {

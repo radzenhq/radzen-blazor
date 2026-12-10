@@ -87,7 +87,18 @@ namespace Radzen.Blazor.Tests
             Assert.DoesNotContain("rz-divider-align-start", element.ClassList);
         }
 
+        [Fact]
+        public void Divider_NoLineType_RendersNoLineTypeClass()
+        {
+            using var ctx = CreateContext();
+
+            var element = ctx.RenderComponent<RadzenDivider>().Find("div");
+
+            Assert.DoesNotContain(element.ClassList, c => c is "rz-divider-solid" or "rz-divider-dashed" or "rz-divider-dotted");
+        }
+
         [Theory]
+        [InlineData(LineType.Solid, "rz-divider-solid")]
         [InlineData(LineType.Dashed, "rz-divider-dashed")]
         [InlineData(LineType.Dotted, "rz-divider-dotted")]
         public void Divider_Renders_LineTypeClass(LineType lineType, string expected)
