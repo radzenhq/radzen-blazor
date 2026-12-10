@@ -4964,6 +4964,111 @@ window.Radzen = {
         if (!ref.navTooltipPoints.length && ref.navHideTooltip) ref.navHideTooltip();
     },
 
+  createOverlay: function (ref) {
+    var content = null;
+    if (ref && ref.children) {
+      for (var i = 0; i < ref.children.length; i++) {
+        if (ref.children[i].classList.contains('rz-overlay-content')) {
+          content = ref.children[i];
+          break;
+        }
+      }
+    }
+    if (!content) return { dispose: function () { } };
+
+    var restore = null;
+
+    var onFocusOut = function (e) {
+      if (content.hasAttribute('inert') && e.target && e.target.focus) {
+        restore = e.target;
+      }
+    };
+
+    var observer = new MutationObserver(function () {
+      var active = document.activeElement;
+      if (content.hasAttribute('inert')) {
+        if (active && active !== document.body && content.contains(active)) {
+          restore = active;
+        }
+        return;
+      }
+      var target = restore;
+      restore = null;
+      if (target && target.isConnected && (!active || active === document.body)) {
+        try { target.focus({ preventScroll: true }); } catch (e) { }
+      }
+    });
+
+    content.addEventListener('focusout', onFocusOut);
+    observer.observe(content, { attributes: true, attributeFilter: ['inert'] });
+
+    return {
+      dispose: function () {
+        observer.disconnect();
+        content.removeEventListener('focusout', onFocusOut);
+        restore = null;
+      }
+    };
+  },
+
+  createFullScreenOverlay: function (id, closable) {
+    var el = document.getElementById(id);
+    var previous = document.activeElement;
+    if (previous === document.body) previous = null;
+
+    var restoreFocus = function () {
+      var target = previous;
+      previous = null;
+      var active = document.activeElement;
+      if (target && target.isConnected && (!active || active === document.body)) {
+        try { target.focus({ preventScroll: true }); } catch (error) { }
+      }
+    };
+
+    if (!el || typeof el.showModal !== 'function') {
+      return { update: function () { }, dispose: restoreFocus };
+    }
+
+    var disposed = false;
+
+    var dismiss = function (e) {
+      e.preventDefault();
+      if (closable) el.click();
+    };
+    var onKeyDown = function (e) {
+      if (e.key === 'Escape') dismiss(e);
+    };
+    var onClose = function () {
+      if (!disposed && el.isConnected) {
+        try { el.showModal(); } catch (error) { }
+      }
+    };
+
+    el.addEventListener('cancel', dismiss);
+    el.addEventListener('keydown', onKeyDown);
+    el.addEventListener('close', onClose);
+
+    try {
+      el.removeAttribute('open');
+      el.showModal();
+    } catch (error) {
+      el.setAttribute('open', '');
+    }
+
+    return {
+      update: function (value) {
+        closable = value;
+      },
+      dispose: function () {
+        disposed = true;
+        el.removeEventListener('cancel', dismiss);
+        el.removeEventListener('keydown', onKeyDown);
+        el.removeEventListener('close', onClose);
+        restoreFocus();
+      }
+    };
+  },
+
   createToolbar: function (ref) {
     if (!ref || ref._rzToolbar) return;
 

@@ -1,0 +1,25 @@
+<div class="rz-p-12 rz-text-align-center">
+    <RadzenButton Text="Import data (3 s)" Icon="upload" Click="@Import" />
+
+    <RadzenOverlay IsBusy="@importing" FullScreen="true" Blur="true" BusyIndicatorSize="ProgressBarCircularSize.Large" Text="@($"Importing... step {step} of 3")" />
+</div>
+
+@code {
+    bool importing;
+    int step = 1;
+
+    async Task Import()
+    {
+        importing = true;
+
+        for (step = 1; step <= 3; step++)
+        {
+            StateHasChanged();
+
+            await Task.Delay(1000);
+        }
+
+        step = 1;
+        importing = false;
+    }
+}

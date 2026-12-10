@@ -1,0 +1,40 @@
+@inherits RadzenComponentWithChildren
+
+@if (Visible)
+{
+    @if (ChildContent != null)
+    {
+        <div @ref="@Element" aria-busy="@(IsBlocking ? "true" : null)" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+            <div class="rz-overlay-content" inert="@IsBlocking">@ChildContent</div>
+            @if (IsBlocking)
+            {
+                @RenderOverlay(false)
+            }
+        </div>
+    }
+    else if (IsBlocking)
+    {
+        @RenderOverlay(true)
+    }
+}
+
+@code {
+    RenderFragment Body => @<div class="rz-overlay-body" role="@(FullScreen ? "status" : null)" aria-live="@(FullScreen ? "polite" : null)" @onclick:stopPropagation="@(Template != null)">
+        @if (Template != null)
+        {
+            @Template
+        }
+        else
+        {
+            @if (ShowBusyIndicator)
+            {
+                <RadzenProgressBarCircular Mode="ProgressBarMode.Indeterminate" ShowValue="false" Size="@BusyIndicatorSize" ProgressBarStyle="@BusyIndicatorStyle"
+                                           AriaLabel="@(string.IsNullOrEmpty(Text) ? Localize(nameof(RadzenStrings.Overlay_BusyAriaLabel)) : null)" aria-hidden="@(string.IsNullOrEmpty(Text) ? null : "true")" />
+            }
+            @if (!string.IsNullOrEmpty(Text))
+            {
+                <span class="rz-overlay-text">@Text</span>
+            }
+        }
+    </div>;
+}

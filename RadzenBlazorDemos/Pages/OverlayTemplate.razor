@@ -1,0 +1,37 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="2rem">
+        <RadzenCard class="rz-p-0" Style="width: 320px; overflow: hidden">
+            <RadzenOverlay @bind-IsBusy="@locked" Blur="true">
+                <ChildContent>
+                    <RadzenStack Gap="0.5rem" class="rz-p-4">
+                        <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">Sales report</RadzenText>
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Revenue grew 12% compared to the previous quarter, driven by repeat customers in Germany and France.</RadzenText>
+                        <RadzenButton Text="Download" Icon="download" Variant="Variant.Outlined" Style="align-self: flex-start" />
+                    </RadzenStack>
+                </ChildContent>
+                <Template>
+                    <RadzenIcon Icon="lock" Style="font-size: 2rem" />
+                    <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">Upgrade to see this report</RadzenText>
+                    <RadzenButton Text="Unlock" Size="ButtonSize.Small" Click="@(() => locked = false)" />
+                </Template>
+            </RadzenOverlay>
+        </RadzenCard>
+
+        <RadzenCard Style="width: 320px; position: relative; overflow: hidden">
+            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">Release notes</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2">An overlay without child content covers its closest positioned ancestor - this card. Click the overlay to close it.</RadzenText>
+            <RadzenButton Text="Show overlay" Variant="Variant.Outlined" Click="@(() => dimmed = true)" />
+
+            <RadzenOverlay @bind-IsBusy="@dimmed" CloseOnClick="true" ShowBusyIndicator="false" Text="Click to dismiss" />
+        </RadzenCard>
+    </RadzenStack>
+
+    <RadzenStack AlignItems="AlignItems.Center" class="rz-mt-6">
+        <RadzenButton Text="Lock the report again" Variant="Variant.Text" Click="@(() => locked = true)" Disabled="@locked" />
+    </RadzenStack>
+</div>
+
+@code {
+    bool locked = true;
+    bool dimmed;
+}
