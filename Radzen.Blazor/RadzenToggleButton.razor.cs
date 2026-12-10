@@ -301,7 +301,7 @@ namespace Radzen.Blazor
         /// <inheritdoc />
         protected override string GetComponentCssClass() => ClassList.Create("rz-button rz-toggle-button")
                 .Add("rz-button-icon-only", string.IsNullOrEmpty(Text) && !string.IsNullOrEmpty(Icon))
-                .AddButtonSize(Size)
+                .AddButtonSize(GroupSize)
                 .AddVariant(CurrentVariant)
                 .AddButtonStyle(CurrentButtonStyle)
                 .AddShade(CurrentShade)
@@ -310,9 +310,9 @@ namespace Radzen.Blazor
                 .Add("rz-state-active", HasValue)
                 .ToString();
 
-        private Shade CurrentShade => HasValue ? ToggleShade : Shade;
-        private ButtonStyle CurrentButtonStyle => HasValue ? ToggleButtonStyle : ButtonStyle;
-        private Variant CurrentVariant => HasValue && ToggleVariant.HasValue ? ToggleVariant.Value : Variant;
+        private Shade CurrentShade => HasValue ? ToggleShade : GroupShade;
+        private ButtonStyle CurrentButtonStyle => HasValue ? ToggleButtonStyle : GroupButtonStyle;
+        private Variant CurrentVariant => HasValue && ToggleVariant.HasValue ? ToggleVariant.Value : GroupVariant;
 
         /// <summary>
         /// Gets or sets the ToggleButton style.

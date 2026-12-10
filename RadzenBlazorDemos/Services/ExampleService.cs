@@ -2542,6 +2542,23 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
+                    Toc = [ new () { Text = "ButtonGroup", Anchor = "#button-group" }, new () { Text = "Toggle buttons, split buttons and individual styles", Anchor = "#mixed" }, new () { Text = "ButtonGroup or SelectBar", Anchor = "#selectbar" } ],
+                    Name = "ButtonGroup",
+                    Title = "Blazor ButtonGroup Component | Free Radzen Blazor",
+                    Description = "The Blazor ButtonGroup joins buttons, toggle buttons and split buttons into a single control with a common style, variant and size.",
+                    Path = "button-group",
+                    Icon = "\ue8f3",
+                    Tags = new [] { "button", "group", "buttongroup", "segmented", "joined", "toggle", "split" },
+                    Related = new [] { "button", "toggle-button", "selectbar", "toolbar" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I give all buttons in a Blazor ButtonGroup the same style?", Answer = "Set ButtonStyle, Variant, Shade and Size on RadzenButtonGroup. They apply to every button in the group, and a button that sets one of them itself keeps its own value." },
+                        new FaqItem { Question = "Can I disable a whole ButtonGroup?", Answer = "Yes. Set Disabled on RadzenButtonGroup to disable all buttons in it at once." }
+                    }
+                },
+                new Example
+                {
                     Toc = [ new () { Text = "Get and Set the value of CheckBox", Anchor = "#get-set-value" }, new () { Text = "Get and Set the value of CheckBox using Value and Change event", Anchor = "#value-and-change-event" }, new () { Text = "TriState CheckBox", Anchor = "#tristate-checkbox" }, new () { Text = "Disabled CheckBox", Anchor = "#disabled-checkbox" }, new () { Text = "ReadOnly CheckBox", Anchor = "#readonly-checkbox" }, new () { Text = "Keyboard Navigation", Anchor = "#keyboard-navigation" } ],
                     Name = "CheckBox",
                     Title = "Blazor CheckBox Component | Free Radzen Blazor",

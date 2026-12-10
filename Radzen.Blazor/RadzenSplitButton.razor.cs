@@ -136,7 +136,23 @@ namespace Radzen.Blazor
         /// Gets a value indicating whether this instance is disabled.
         /// </summary>
         /// <value><c>true</c> if this instance is disabled; otherwise, <c>false</c>.</value>
-        public bool IsDisabled { get => Disabled || IsBusy; }
+        public bool IsDisabled { get => Disabled || IsBusy || ButtonGroup?.Disabled == true; }
+
+        /// <summary>
+        /// Gets or sets the <see cref="RadzenButtonGroup" /> that contains the button. The button takes the style, variant, shade and size of the group unless it sets them itself.
+        /// </summary>
+        [CascadingParameter]
+        public RadzenButtonGroup? ButtonGroup { get; set; }
+
+        ButtonGroupParameters ownParameters;
+
+        ButtonStyle GroupButtonStyle => ButtonGroup?.ButtonStyle is ButtonStyle value && !ownParameters.HasFlag(ButtonGroupParameters.ButtonStyle) ? value : ButtonStyle;
+
+        Variant GroupVariant => ButtonGroup?.Variant is Variant value && !ownParameters.HasFlag(ButtonGroupParameters.Variant) ? value : Variant;
+
+        Shade GroupShade => ButtonGroup?.Shade is Shade value && !ownParameters.HasFlag(ButtonGroupParameters.Shade) ? value : Shade;
+
+        ButtonSize GroupSize => ButtonGroup?.Size is ButtonSize value && !ownParameters.HasFlag(ButtonGroupParameters.Size) ? value : Size;
 
         /// <summary>
         /// Gets or sets a value indicating whether this <see cref="RadzenSplitButton"/> is disabled.
@@ -295,24 +311,24 @@ namespace Radzen.Blazor
         private string ToggleButtonId => $"{GetId()}-toggle";
 
         string ButtonClass => ClassList.Create("rz-button")
-                                       .AddButtonSize(Size)
-                                       .AddVariant(Variant)
-                                       .AddButtonStyle(ButtonStyle)
-                                       .AddShade(Shade)
+                                       .AddButtonSize(GroupSize)
+                                       .AddVariant(GroupVariant)
+                                       .AddButtonStyle(GroupButtonStyle)
+                                       .AddShade(GroupShade)
                                        .Add("rz-button-icon-only", string.IsNullOrEmpty(Text) && !string.IsNullOrEmpty(Icon))
                                        .AddDisabled(IsDisabled)
                                        .ToString();
 
         string PopupButtonClass => ClassList.Create("rz-splitbutton-menubutton rz-button rz-button-icon-only")
-                                            .AddButtonSize(Size)
-                                            .AddVariant(Variant)
-                                            .AddButtonStyle(ButtonStyle)
-                                            .AddShade(Shade)
+                                            .AddButtonSize(GroupSize)
+                                            .AddVariant(GroupVariant)
+                                            .AddButtonStyle(GroupButtonStyle)
+                                            .AddShade(GroupShade)
                                             .AddDisabled(IsDisabled)
                                             .ToString();
 
         string PopupMenuClass => ClassList.Create("rz-splitbutton-menu")
-                                          .Add(Size switch
+                                          .Add(GroupSize switch
                                           {
                                               ButtonSize.ExtraSmall => "rz-input-xs",
                                               ButtonSize.Small => "rz-input-sm",
@@ -324,7 +340,7 @@ namespace Radzen.Blazor
         /// <inheritdoc />
         protected override string GetComponentCssClass()
         {
-            return Disabled ? "rz-splitbutton rz-buttonset rz-state-disabled" : "rz-splitbutton rz-buttonset";
+            return Disabled || ButtonGroup?.Disabled == true ? "rz-splitbutton rz-buttonset rz-state-disabled" : "rz-splitbutton rz-buttonset";
         }
 
         bool _visibleChanged;
@@ -336,6 +352,8 @@ namespace Radzen.Blazor
             {
                 _visibleChanged = true;
             }
+
+            ownParameters = RadzenButtonGroup.GetOwnParameters(parameters);
 
             await base.SetParametersAsync(parameters);
         }

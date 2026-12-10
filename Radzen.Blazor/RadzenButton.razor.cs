@@ -166,7 +166,31 @@ namespace Radzen.Blazor
         /// The button is disabled if either <see cref="Disabled"/> is true or <see cref="IsBusy"/> is true.
         /// </summary>
         /// <value><c>true</c> if the button is disabled or busy; otherwise, <c>false</c>.</value>
-        public bool IsDisabled { get => Disabled || IsBusy; }
+        public bool IsDisabled { get => Disabled || IsBusy || ButtonGroup?.Disabled == true; }
+
+        /// <summary>
+        /// Gets or sets the <see cref="RadzenButtonGroup" /> that contains the button. The button takes the style, variant, shade and size of the group unless it sets them itself.
+        /// </summary>
+        [CascadingParameter]
+        public RadzenButtonGroup? ButtonGroup { get; set; }
+
+        ButtonGroupParameters ownParameters;
+
+        internal ButtonStyle GroupButtonStyle => ButtonGroup?.ButtonStyle is ButtonStyle value && !ownParameters.HasFlag(ButtonGroupParameters.ButtonStyle) ? value : ButtonStyle;
+
+        internal Variant GroupVariant => ButtonGroup?.Variant is Variant value && !ownParameters.HasFlag(ButtonGroupParameters.Variant) ? value : Variant;
+
+        internal Shade GroupShade => ButtonGroup?.Shade is Shade value && !ownParameters.HasFlag(ButtonGroupParameters.Shade) ? value : Shade;
+
+        internal ButtonSize GroupSize => ButtonGroup?.Size is ButtonSize value && !ownParameters.HasFlag(ButtonGroupParameters.Size) ? value : Size;
+
+        /// <inheritdoc />
+        public override Task SetParametersAsync(ParameterView parameters)
+        {
+            ownParameters = RadzenButtonGroup.GetOwnParameters(parameters);
+
+            return base.SetParametersAsync(parameters);
+        }
 
 
         bool clicking;
@@ -197,11 +221,11 @@ namespace Radzen.Blazor
 
         /// <inheritdoc />
         protected override string GetComponentCssClass() => ClassList.Create("rz-button")
-                                                                     .AddButtonSize(Size)
-                                                                     .AddVariant(Variant)
-                                                                     .AddButtonStyle(ButtonStyle)
+                                                                     .AddButtonSize(GroupSize)
+                                                                     .AddVariant(GroupVariant)
+                                                                     .AddButtonStyle(GroupButtonStyle)
                                                                      .AddDisabled(IsDisabled)
-                                                                     .AddShade(Shade)
+                                                                     .AddShade(GroupShade)
                                                                      .Add($"rz-button-icon-only", string.IsNullOrEmpty(Text) && !string.IsNullOrEmpty(Icon))
                                                                      .ToString();
     }
