@@ -1,4 +1,5 @@
 $button-group-gap: 1px !default;
+$button-group-outlined-item: ':is(.rz-variant-outlined, .rz-splitbutton:has(> .rz-variant-outlined))';
 
 .rz-button-group {
     box-sizing: border-box;
@@ -40,7 +41,7 @@ $button-group-gap: 1px !default;
         border-end-end-radius: 0;
     }
 
-    > .rz-variant-outlined + .rz-variant-outlined {
+    > #{$button-group-outlined-item} + #{$button-group-outlined-item} {
         margin-inline-start: calc(-1 * var(--rz-border-width) - var(--rz-button-group-gap));
     }
 }
@@ -60,7 +61,7 @@ $button-group-gap: 1px !default;
         border-end-end-radius: 0;
     }
 
-    > .rz-variant-outlined + .rz-variant-outlined {
+    > #{$button-group-outlined-item} + #{$button-group-outlined-item} {
         margin-block-start: calc(-1 * var(--rz-border-width) - var(--rz-button-group-gap));
     }
 }
