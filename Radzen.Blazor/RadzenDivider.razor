@@ -1,0 +1,28 @@
+@inherits RadzenComponentWithChildren
+
+@if (Visible)
+{
+    <div @ref="@Element" role="@(Decorative ? "presentation" : "separator")" aria-orientation="@AriaOrientation" aria-label="@AriaLabel"
+         @attributes="Attributes" class="@GetCssClass()" style="@GetStyle()" id="@GetId()">
+        @if (HasContent)
+        {
+            <span class="rz-divider-content">
+                @if (ChildContent != null)
+                {
+                    @ChildContent
+                }
+                else
+                {
+                    @if (!string.IsNullOrEmpty(Icon))
+                    {
+                        <i class="notranslate rz-divider-icon rzi" aria-hidden="true">@Icon</i>
+                    }
+                    @if (!string.IsNullOrEmpty(Text))
+                    {
+                        <span class="rz-divider-text">@Text</span>
+                    }
+                }
+            </span>
+        }
+    </div>
+}

@@ -1,0 +1,32 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="1rem" class="rz-p-4 rz-mb-6 rz-border-radius-1" Style="border: var(--rz-grid-cell-border);">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Text:" Component="DividerText" />
+            <RadzenTextBox @bind-Value="@text" Name="DividerText" Style="width: 8rem" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Alignment:" />
+            <RadzenSelectBar @bind-Value="@alignment" TextProperty="Text" ValueProperty="Value" Data="@(Enum.GetValues<DividerAlignment>().Select(t => new { Text = $"{t}", Value = t }))" Size="ButtonSize.Small" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="LineType:" />
+            <RadzenSelectBar @bind-Value="@lineType" TextProperty="Text" ValueProperty="Value" Data="@(Enum.GetValues<LineType>().Select(t => new { Text = $"{t}", Value = t }))" Size="ButtonSize.Small" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenCard class="rz-mx-auto" Style="max-width: 480px">
+        <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-m-0">Shipping address</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Obere Str. 57, 12209 Berlin, Germany</RadzenText>
+
+        <RadzenDivider Text="@text" Alignment="@alignment" LineType="@lineType" Gap="1rem" />
+
+        <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-m-0">Billing address</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Avda. de la Constitución 2222, 05021 México D.F., Mexico</RadzenText>
+    </RadzenCard>
+</div>
+
+@code {
+    string text = "";
+    DividerAlignment alignment = DividerAlignment.Center;
+    LineType lineType = LineType.Solid;
+}

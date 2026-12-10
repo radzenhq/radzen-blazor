@@ -1,0 +1,36 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Gap="2rem" AlignItems="AlignItems.Center">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLink Path="/divider" Text="Overview" />
+            <RadzenDivider Orientation="Orientation.Vertical" />
+            <RadzenLink Path="/divider" Text="Pricing" />
+            <RadzenDivider Orientation="Orientation.Vertical" />
+            <RadzenLink Path="/divider" Text="Documentation" />
+        </RadzenStack>
+
+        <RadzenCard>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem">
+                <RadzenStack Gap="0">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">Revenue</RadzenText>
+                    <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">$48,200</RadzenText>
+                </RadzenStack>
+                <RadzenDivider Orientation="Orientation.Vertical" />
+                <RadzenStack Gap="0">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">Orders</RadzenText>
+                    <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">830</RadzenText>
+                </RadzenStack>
+                <RadzenDivider Orientation="Orientation.Vertical" LineType="LineType.Dashed" />
+                <RadzenStack Gap="0">
+                    <RadzenText TextStyle="TextStyle.Overline" class="rz-m-0">Customers</RadzenText>
+                    <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">91</RadzenText>
+                </RadzenStack>
+            </RadzenStack>
+        </RadzenCard>
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1.5rem" Style="height: 10rem">
+            <RadzenButton Text="Create an account" Style="align-self: center" />
+            <RadzenDivider Orientation="Orientation.Vertical" Text="OR" />
+            <RadzenButton Text="Continue as guest" ButtonStyle="ButtonStyle.Base" Variant="Variant.Flat" Style="align-self: center" />
+        </RadzenStack>
+    </RadzenStack>
+</div>
