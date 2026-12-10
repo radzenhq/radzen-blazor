@@ -271,6 +271,29 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task RadzenAIChat_KeepsTextTypedWhileResponding()
+        {
+            var (ctx, _) = CreateContext();
+            using var __ = ctx;
+
+            var component = ctx.RenderComponent<RadzenAIChat>(parameters => parameters.Add(p => p.SystemPrompt, "slow"));
+
+            var send = component.InvokeAsync(() => component.Instance.SendMessage("First"));
+
+            component.WaitForAssertion(() => Assert.Contains("word", component.Instance.GetMessages()[1].Content));
+
+            component.Find("textarea").Input("Draft");
+            var streamed = component.Instance.GetMessages()[1].Content;
+
+            component.WaitForAssertion(() => Assert.NotEqual(streamed, component.Instance.GetMessages()[1].Content));
+            Assert.Equal("Draft", component.Find("textarea").GetAttribute("value"));
+            Assert.Equal("Draft", component.Instance.Input);
+
+            await component.InvokeAsync(() => component.Instance.Stop());
+            await send;
+        }
+
+        [Fact]
         public async Task RadzenAIChat_StopDropsQueuedMessagesAndRestoresTheirText()
         {
             var (ctx, client) = CreateContext();
