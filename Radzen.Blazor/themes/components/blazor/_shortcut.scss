@@ -37,9 +37,9 @@ $kbd-font-size: 0.75rem !default;
 
 .rz-kbd {
     box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;
+    align-content: center;
+    text-align: center;
     min-width: 1.75em;
     height: 1.75em;
     padding: 0 0.4em;
@@ -52,6 +52,7 @@ $kbd-font-size: 0.75rem !default;
     font-size: 1em;
     font-weight: 500;
     line-height: 1;
+    text-box: trim-both cap alphabetic;
 
     abbr {
         text-decoration: none;
