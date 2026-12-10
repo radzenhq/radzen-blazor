@@ -63,12 +63,23 @@ $kbd-font-size: 0.75rem !default;
 
 .rz-button .rz-shortcut-label {
     margin-inline-start: 0.5rem;
+    font-size: 0.75em;
 
     .rz-kbd {
+        min-width: 1.5em;
+        height: 1.5em;
         border-color: currentColor;
         background-color: transparent;
         box-shadow: none;
         color: inherit;
         opacity: 0.85;
     }
+}
+
+.rz-button .rz-shortcut-label-sm {
+    font-size: calc(0.75em * 0.875);
+}
+
+.rz-button .rz-shortcut-label-lg {
+    font-size: calc(0.75em * 1.25);
 }
