@@ -16,7 +16,7 @@ namespace RadzenBlazorDemos
         {
             Name = "Overview",
             Path = "/",
-            Description = "155+ free, open-source Blazor UI components for data-rich web apps. DataGrid, Scheduler, Charts, Forms, and more. MIT licensed.",
+            Description = "160+ free, open-source Blazor UI components for data-rich web apps. DataGrid, Scheduler, Charts, Forms, and more. MIT licensed.",
             Icon = "\ue88a"
         },
         new Example
@@ -4535,7 +4535,7 @@ namespace RadzenBlazorDemos
                         new FaqItem { Question = "Are the Blazor templates free?", Answer = "The Issues Dashboard sample is free and open source. The healthcare, real estate and repair workshop website templates are premium and come with a Radzen Blazor subscription." },
                         new FaqItem { Question = "What does a website template include?", Answer = "Each template is a complete multi-page Blazor website. The real estate template, for example, has a home page with top listings, a properties page with filtering, property details, agent pages and an about page." },
                         new FaqItem { Question = "Can I see a template before I buy it?", Answer = "Yes. Every template has a live preview that opens in your browser." },
-                        new FaqItem { Question = "Which components do the templates use?", Answer = "They are built with Radzen Blazor Components, so you can change and extend them with the same 155+ components you use in the rest of your app." }
+                        new FaqItem { Question = "Which components do the templates use?", Answer = "They are built with Radzen Blazor Components, so you can change and extend them with the same 160+ components you use in the rest of your app." }
                     }
                 },
                 new Example
@@ -5427,12 +5427,12 @@ namespace RadzenBlazorDemos
                 return example.Title ?? $"Blazor {example.Name} | Free Radzen Blazor";
             }
 
-            return "Free Blazor Components | 155+ UI controls by Radzen";
+            return "Free Blazor Components | 160+ UI controls by Radzen";
         }
 
         public string DescriptionFor(Example example)
         {
-            return example?.Description ?? "Free, open-source (MIT) Blazor component library with 155+ native UI controls - DataGrid, Scheduler, Charts, Spreadsheet, forms and more - for ASP.NET Core.";
+            return example?.Description ?? "Free, open-source (MIT) Blazor component library with 160+ native UI controls - DataGrid, Scheduler, Charts, Spreadsheet, forms and more - for ASP.NET Core.";
         }
     }
 }

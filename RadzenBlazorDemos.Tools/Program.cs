@@ -332,7 +332,7 @@ class Program
 
         sb.AppendLine("# Radzen Blazor Components");
         sb.AppendLine();
-        sb.AppendLine("> The most comprehensive free UI component library for Blazor - 155+ native components with free Material, Standard, Default, Humanistic and Software themes, each in light and dark. Free and open source under the MIT license, including commercial use. The only Blazor component library with a companion visual IDE (Radzen Blazor Studio) and an MCP server for AI-assisted development.");
+        sb.AppendLine("> The most comprehensive free UI component library for Blazor - 160+ native components with free Material, Standard, Default, Humanistic and Software themes, each in light and dark. Free and open source under the MIT license, including commercial use. The only Blazor component library with a companion visual IDE (Radzen Blazor Studio) and an MCP server for AI-assisted development.");
         sb.AppendLine();
         sb.AppendLine("Written entirely in C# with no JavaScript framework dependencies. Includes DataGrid, Scheduler, Gantt, PivotDataGrid, an Excel-like Spreadsheet with formulas and XLSX import/export, and 30+ chart types drawn in C# as SVG with no JavaScript charting library (gallery: https://blazor.radzen.com/charts). Supports Blazor Server, Blazor WebAssembly, .NET MAUI Blazor Hybrid, and the Blazor Web App model on .NET 9, .NET 10 and .NET 11. Built with accessibility in mind (WCAG 2.2, keyboard navigation). Used at Microsoft, NASA, Porsche, Dell, Siemens, and DHL.");
         sb.AppendLine();
