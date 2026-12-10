@@ -19,6 +19,14 @@ $overlay-fullscreen-zindex: 2000 !default;
 
 .rz-overlay-container {
     position: relative;
+
+    &:has(> .rz-overlay-content > .rz-data-grid:only-child) {
+        border-radius: var(--rz-grid-border-radius);
+    }
+
+    &:has(> .rz-overlay-content > .rz-card:only-child) {
+        border-radius: var(--rz-card-border-radius);
+    }
 }
 
 .rz-overlay {
