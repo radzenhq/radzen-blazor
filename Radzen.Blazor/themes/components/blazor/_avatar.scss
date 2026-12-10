@@ -124,24 +124,7 @@ $avatar-group-popup-padding: 0.5rem !default;
   }
 }
 
-@each $style, $map in map.merge($severity-styles-map, $base-styles-map) {
-  .rz-avatar-#{$style} {
-    @each $name, $value in $map {
-      @if $style == 'dark' {
-        #{$name}: #{$value};
-      }
-      @else if $style == 'light' {
-        #{$name}: #{$value};
-      }
-      @else {
-        #{$name}: #{$value};
-        @if $name == 'background-color' {
-          @include filled-shades($style);
-        }
-      }
-    }
-  }
-}
+@include filled-styles('.rz-avatar-');
 
 @each $style, $map in map.merge($severity-styles-map, $base-styles-map) {
   @if $style != 'dark' and $style != 'light' {
