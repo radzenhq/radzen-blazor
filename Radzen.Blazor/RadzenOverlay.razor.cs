@@ -125,6 +125,7 @@ public partial class RadzenOverlay : RadzenComponentWithChildren
 
     /// <summary>
     /// Gets or sets the z-index of the overlay. When not set, the theme value is used.
+    /// Has no effect when <see cref="FullScreen"/> is true: the full screen overlay is shown in the browser top layer, above all other content.
     /// </summary>
     [Parameter]
     public int? ZIndex { get; set; }
@@ -148,8 +149,8 @@ public partial class RadzenOverlay : RadzenComponentWithChildren
     {
         get
         {
-            var delay = Delay > 0 ? $"--rz-overlay-delay:{Delay.ToString(CultureInfo.InvariantCulture)}ms;" : null;
-            var zIndex = ZIndex.HasValue ? $"--rz-overlay-z:{ZIndex.Value.ToString(CultureInfo.InvariantCulture)};" : null;
+            var delay = Delay > 0 ? $"animation-delay:{Delay.ToString(CultureInfo.InvariantCulture)}ms;" : null;
+            var zIndex = ZIndex.HasValue && !FullScreen ? $"z-index:{ZIndex.Value.ToString(CultureInfo.InvariantCulture)};" : null;
 
             return delay == null && zIndex == null ? null : $"{delay}{zIndex}";
         }

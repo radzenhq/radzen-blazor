@@ -139,7 +139,7 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
-        public void Overlay_Renders_DelayAndZIndexAsCssVariables()
+        public void Overlay_Renders_DelayAndZIndexInStyle()
         {
             using var ctx = CreateContext();
 
@@ -149,8 +149,23 @@ namespace Radzen.Blazor.Tests
                 .Add(x => x.ZIndex, 5)
                 .AddChildContent("content")).Find(".rz-overlay").GetAttribute("style");
 
-            Assert.Contains("--rz-overlay-delay:250ms;", style);
-            Assert.Contains("--rz-overlay-z:5;", style);
+            Assert.Contains("animation-delay:250ms;", style);
+            Assert.Contains("z-index:5;", style);
+        }
+
+        [Fact]
+        public void Overlay_FullScreen_IgnoresZIndex()
+        {
+            using var ctx = CreateContext();
+
+            var style = ctx.RenderComponent<RadzenOverlay>(p => p
+                .Add(x => x.IsBusy, true)
+                .Add(x => x.FullScreen, true)
+                .Add(x => x.Delay, 250)
+                .Add(x => x.ZIndex, 5)).Find(".rz-overlay").GetAttribute("style");
+
+            Assert.Contains("animation-delay:250ms;", style);
+            Assert.DoesNotContain("z-index", style);
         }
 
         [Fact]
