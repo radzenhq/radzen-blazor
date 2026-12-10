@@ -65,14 +65,18 @@ $kbd-font-size: 0.75rem !default;
     margin-inline-start: 0.5rem;
     font-size: 0.75em;
 
+    .rz-shortcut-label-then,
+    .rz-shortcut-label-plus {
+        opacity: 1;
+    }
+
     .rz-kbd {
         min-width: 1.5em;
         height: 1.5em;
-        border-color: currentColor;
+        border-color: color-mix(in srgb, currentColor 70%, transparent);
         background-color: transparent;
         box-shadow: none;
         color: inherit;
-        opacity: 0.85;
     }
 }
 
