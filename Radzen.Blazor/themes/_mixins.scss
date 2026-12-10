@@ -117,6 +117,23 @@
   &.rz-shade-darker { background-color: var(--rz-#{$style}-darker); color: var(--rz-on-#{$style}-darker); }
 }
 
+// Filled colors of a component for every style in $severity-styles-map and $base-styles-map.
+// $selector is the class prefix the style name is appended to, e.g. '.rz-badge-' or '.rz-button.rz-'.
+// @content is added to each style rule.
+@mixin filled-styles($selector) {
+  @each $style, $map in map.merge($severity-styles-map, $base-styles-map) {
+    #{$selector}#{$style} {
+      @each $name, $value in $map {
+        #{$name}: #{$value};
+        @if $name == 'background-color' and $style != 'dark' and $style != 'light' {
+          @include filled-shades($style);
+        }
+      }
+      @content;
+    }
+  }
+}
+
 @mixin outlined-shades($style, $map, $border-prop: 'box-shadow') {
   $use-bc: $border-prop == 'border-color';
   $bg: map.get($map, background-color);

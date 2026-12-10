@@ -119,24 +119,7 @@ $chip-list-gap: 0.5rem !default;
   }
 }
 
-@each $style, $map in map.merge($severity-styles-map, $base-styles-map) {
-  .rz-chip-#{$style} {
-    @each $name, $value in $map {
-      @if $style == 'dark' {
-        #{$name}: #{$value};
-      }
-      @else if $style == 'light' {
-        #{$name}: #{$value};
-      }
-      @else {
-        #{$name}: #{$value};
-        @if $name == 'background-color' {
-          @include filled-shades($style);
-        }
-      }
-    }
-  }
-}
+@include filled-styles('.rz-chip-');
 
 @each $style, $map in map.merge($severity-styles-map, $base-styles-map) {
   .rz-variant-outlined.rz-chip-#{$style} {

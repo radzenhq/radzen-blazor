@@ -191,25 +191,9 @@ $button-sizes: map.merge(
   }
 }
 
-@each $style, $button in map.merge($severity-styles-map, $base-styles-map) {
-  .rz-button.rz-#{$style} {
-    @each $name, $value in $button {
-      @if $style == 'dark' {
-        #{$name}: #{$value};
-      } 
-      @else if $style == 'light' {
-        #{$name}: #{$value};
-      } 
-      @else {
-        #{$name}: #{$value};
-        @if $name == 'background-color' {
-          @include filled-shades($style);
-        }
-      }
-    }
-    &.rz-variant-flat {
-      box-shadow: none !important;
-    }
+@include filled-styles('.rz-button.rz-') {
+  &.rz-variant-flat {
+    box-shadow: none !important;
   }
 }
 
