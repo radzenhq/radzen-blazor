@@ -10,3 +10,10 @@ $highlighter-match-border-radius: 0.125rem !default;
     font-weight: var(--rz-highlighter-match-font-weight);
     border-radius: var(--rz-highlighter-match-border-radius);
 }
+
+@media (forced-colors: active) {
+    .rz-highlighter-match {
+        background-color: Mark;
+        color: MarkText;
+    }
+}
