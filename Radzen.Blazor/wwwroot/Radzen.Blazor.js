@@ -3667,7 +3667,7 @@ window.Radzen = {
              document.activeElement.closest('.rz-multiselect-filter-container') !== null))) {
         var elementToFocus = Radzen.activeElement;
         setTimeout(function () {
-            if (e && e.target && e.target.tabIndex != -1 && !(popup && popup.contains(e.target))) {
+            if (e && e.target && e.target.isConnected && e.target.tabIndex != -1 && !(popup && popup.contains(e.target))) {
                 elementToFocus = e.target;
             }
             if (elementToFocus && (document.activeElement == null || document.activeElement == document.body || popup && popup.contains(document.activeElement))) {
