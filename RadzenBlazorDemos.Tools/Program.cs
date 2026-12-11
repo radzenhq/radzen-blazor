@@ -27,7 +27,6 @@ class Program
     {
         "Overview",
         "Get Started",
-        "AI",
         "Support",
         "Accessibility",
         "UI Blocks",
@@ -52,6 +51,13 @@ class Program
     };
 
     static readonly string[] ExcludedPrefixes = ["Templates", "UIBlocks"];
+
+    static readonly HashSet<string> ExcludedPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ai",
+    };
+
+    static bool IsExcludedPath(string path) => ExcludedPaths.Contains(path.TrimStart('/'));
 
     static bool IsExcluded(string filePath)
     {
@@ -413,7 +419,7 @@ class Program
             foreach (var child in node.Children)
                 CollectLinkInfosRecursive(child, newAncestors, apiRoutes, links);
         }
-        else if (!string.IsNullOrEmpty(node.Path))
+        else if (!string.IsNullOrEmpty(node.Path) && !IsExcludedPath(node.Path))
         {
             var path = node.Path.TrimStart('/');
             var (_, parentDisplayName) = ResolveComponentForNode(node, ancestors, apiRoutes);
@@ -472,7 +478,7 @@ class Program
 
         foreach (var (node, categoryName, ancestors) in allLeaves)
         {
-            if (string.IsNullOrEmpty(node.Path))
+            if (string.IsNullOrEmpty(node.Path) || IsExcludedPath(node.Path))
                 continue;
 
             var path = node.Path.TrimStart('/');
