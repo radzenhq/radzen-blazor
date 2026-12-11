@@ -1,3 +1,5 @@
+$aiprompt-output-background-color: var(--rz-base-200) !default;
+
 .rz-aiprompt {
     display: flex;
     flex-direction: column;
@@ -33,7 +35,7 @@
         gap: 0.5rem;
         padding: 0.75rem;
         border-radius: var(--rz-border-radius);
-        background-color: var(--rz-base-200);
+        background-color: var(--rz-aiprompt-output-background-color);
     }
 
     .rz-aiprompt-output-content {
