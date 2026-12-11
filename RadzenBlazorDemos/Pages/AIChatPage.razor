@@ -51,6 +51,21 @@
     <AIChatLayout />
 </RadzenExample>
 
+<RadzenText Anchor="aichat#input" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Standalone input
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    <strong>RadzenAIChatInput</strong> is the box <strong>AIChat</strong> composes messages in, as a component of its own: the text box, the attachments and the send and stop buttons, without a conversation.
+    Use it to compose the first message on a start page and show the chat once it is sent. <code>@@bind-Value</code> reads or sets the text and <code>Send</code> receives the text and the attachments;
+    the input is not cleared, so set <code>Value</code> and call <code>ClearAttachments</code> when you keep it on the page. <code>HeaderTemplate</code> and <code>FooterTemplate</code> render above and below the text box,
+    <code>InputAttributes</code> go to the text box, for example <code>aria-label</code>, and <code>Responding="true"</code> shows the stop button, which raises <code>Stop</code>.
+    <code>SendButtonText</code>, <code>SendButtonIcon</code>, <code>AllowAttachments</code>, <code>AcceptedAttachmentTypes</code>, <code>MaxAttachmentSize</code>, <code>AttachmentAdding</code> and <code>Error</code> work as they do on <strong>AIChat</strong>.
+    This demo passes the first message and its attachments to a <strong>RadzenAIChat</strong> with <code>AddAttachment</code> and <code>SendMessage</code>.
+</RadzenText>
+<RadzenExample ComponentName="AIChatInput" Example="AIChatInput">
+    <AIChatInput />
+</RadzenExample>
+
 <RadzenText Anchor="aichat#events" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
     Events and interactions
 </RadzenText>
