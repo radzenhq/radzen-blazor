@@ -897,6 +897,7 @@ namespace Radzen.Blazor {
         public static string InlineAIPrompt_ReplaceSelectionText { get { return ResourceManager.GetString("InlineAIPrompt_ReplaceSelectionText", resourceCulture); } }
         public static string InlineAIPrompt_AppendText { get { return ResourceManager.GetString("InlineAIPrompt_AppendText", resourceCulture); } }
         public static string InlineAIPrompt_DiscardText { get { return ResourceManager.GetString("InlineAIPrompt_DiscardText", resourceCulture); } }
+        public static string InlineAIPrompt_OutputAriaLabel { get { return ResourceManager.GetString("InlineAIPrompt_OutputAriaLabel", resourceCulture); } }
         public static string SmartPasteButton_Text { get { return ResourceManager.GetString("SmartPasteButton_Text", resourceCulture); } }
         public static string SmartPasteButton_Title { get { return ResourceManager.GetString("SmartPasteButton_Title", resourceCulture); } }
         public static string AIPrompt_Placeholder { get { return ResourceManager.GetString("AIPrompt_Placeholder", resourceCulture); } }
@@ -904,6 +905,9 @@ namespace Radzen.Blazor {
         public static string AIPrompt_StopText { get { return ResourceManager.GetString("AIPrompt_StopText", resourceCulture); } }
         public static string AIPrompt_CopyTitle { get { return ResourceManager.GetString("AIPrompt_CopyTitle", resourceCulture); } }
         public static string AIPrompt_RetryTitle { get { return ResourceManager.GetString("AIPrompt_RetryTitle", resourceCulture); } }
+        public static string AIPrompt_GeneratingStatusText { get { return ResourceManager.GetString("AIPrompt_GeneratingStatusText", resourceCulture); } }
+        public static string AIPrompt_GeneratedStatusText { get { return ResourceManager.GetString("AIPrompt_GeneratedStatusText", resourceCulture); } }
+        public static string AIPrompt_StoppedStatusText { get { return ResourceManager.GetString("AIPrompt_StoppedStatusText", resourceCulture); } }
         public static string Toolbar_MoreAriaLabel { get { return ResourceManager.GetString("Toolbar_MoreAriaLabel", resourceCulture); } }
         public static string Overlay_BusyAriaLabel { get { return ResourceManager.GetString("Overlay_BusyAriaLabel", resourceCulture); } }
     }

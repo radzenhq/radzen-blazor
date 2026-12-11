@@ -31,6 +31,8 @@ namespace Radzen.Blazor
         private string? lastPrompt;
         private AIPromptCommand? lastCommand;
         private CancellationTokenSource? cts;
+        private ElementReference input;
+        private string? status;
 
         /// <summary>
         /// Gets or sets the prompt text.
@@ -101,6 +103,12 @@ namespace Radzen.Blazor
         public RenderFragment<string?>? OutputTemplate { get; set; }
 
         /// <summary>
+        /// Specifies additional custom attributes that will be rendered by the element that contains the output.
+        /// </summary>
+        [Parameter]
+        public IReadOnlyDictionary<string, object>? OutputAttributes { get; set; }
+
+        /// <summary>
         /// Specifies additional custom attributes that will be rendered by the input.
         /// </summary>
         [Parameter]
@@ -137,6 +145,30 @@ namespace Radzen.Blazor
         /// </summary>
         [Parameter]
         public string CopyTitle { get => copyTitle ?? Localize(nameof(RadzenStrings.AIPrompt_CopyTitle)); set => copyTitle = value; }
+
+        private string? generatingStatusText;
+
+        /// <summary>
+        /// Gets or sets the message announced to assistive technology when the generation starts.
+        /// </summary>
+        [Parameter]
+        public string GeneratingStatusText { get => generatingStatusText ?? Localize(nameof(RadzenStrings.AIPrompt_GeneratingStatusText)); set => generatingStatusText = value; }
+
+        private string? generatedStatusText;
+
+        /// <summary>
+        /// Gets or sets the message announced to assistive technology when the generation completes.
+        /// </summary>
+        [Parameter]
+        public string GeneratedStatusText { get => generatedStatusText ?? Localize(nameof(RadzenStrings.AIPrompt_GeneratedStatusText)); set => generatedStatusText = value; }
+
+        private string? stoppedStatusText;
+
+        /// <summary>
+        /// Gets or sets the message announced to assistive technology when the generation is stopped.
+        /// </summary>
+        [Parameter]
+        public string StoppedStatusText { get => stoppedStatusText ?? Localize(nameof(RadzenStrings.AIPrompt_StoppedStatusText)); set => stoppedStatusText = value; }
 
         private string? retryTitle;
 
@@ -237,12 +269,33 @@ namespace Radzen.Blazor
         }
 
         /// <summary>
+        /// Sets the focus on the prompt input.
+        /// </summary>
+        public async ValueTask FocusAsync()
+        {
+            await input.FocusAsync();
+        }
+
+        private async Task GenerateOrStop()
+        {
+            if (IsGenerating)
+            {
+                Stop();
+            }
+            else
+            {
+                await Generate();
+            }
+        }
+
+        /// <summary>
         /// Clears the output.
         /// </summary>
         public async Task Clear()
         {
             Stop();
             Output = null;
+            status = null;
             lastPrompt = null;
             lastCommand = null;
             await OutputChanged.InvokeAsync(null);
@@ -279,12 +332,24 @@ namespace Radzen.Blazor
             lastCommand = command;
             lastCommandInput = command != null ? context : null;
 
+            if (JSRuntime != null)
+            {
+                await JSRuntime.InvokeVoidAsync("Radzen.rememberFocusWithin", Element);
+            }
+
             IsGenerating = true;
+            status = GeneratingStatusText;
             Output = string.Empty;
             await OutputChanged.InvokeAsync(Output);
             await InvokeAsync(StateHasChanged);
 
+            if (JSRuntime != null)
+            {
+                await JSRuntime.InvokeVoidAsync("Radzen.restoreFocusWithin", Element, ".rz-aiprompt-stop, .rz-aiprompt-generate");
+            }
+
             var text = new StringBuilder();
+            string? result = null;
 
             try
             {
@@ -312,10 +377,13 @@ namespace Radzen.Blazor
                     await InvokeAsync(StateHasChanged);
                 }
 
+                result = GeneratedStatusText;
+
                 await Generated.InvokeAsync(new AIPromptGeneratedEventArgs { Prompt = prompt, Command = command, Output = Output ?? string.Empty });
             }
             catch (OperationCanceledException)
             {
+                result = StoppedStatusText;
             }
             catch (Exception exception)
             {
@@ -326,6 +394,7 @@ namespace Radzen.Blazor
                 else
                 {
                     Output = exception.Message;
+                    result = exception.Message;
                     await OutputChanged.InvokeAsync(Output);
                 }
             }
@@ -334,6 +403,7 @@ namespace Radzen.Blazor
                 if (cts == null || cts.Token == token)
                 {
                     IsGenerating = false;
+                    status = result;
                 }
 
                 await InvokeAsync(StateHasChanged);

@@ -3754,6 +3754,21 @@ window.Radzen = {
         }
     }
   },
+  rememberFocusWithin: function (el) {
+      if (!el) return;
+      var active = document.activeElement;
+      el.__rzFocusWithin = !!active && active.tagName === 'BUTTON' && el.contains(active);
+  },
+  restoreFocusWithin: function (el, selector) {
+      if (!el || !el.__rzFocusWithin) return;
+      el.__rzFocusWithin = false;
+      var active = document.activeElement;
+      if (active && active !== document.body && active.isConnected && !active.disabled) return;
+      var target = el.querySelector(selector);
+      if (target && !target.disabled) {
+          target.focus({ preventScroll: true });
+      }
+  },
   focusFirstFocusableElement: function (el) {
       var focusable = Radzen.getFocusableElements(el);
       if (!focusable || !focusable.length) return;

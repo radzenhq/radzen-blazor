@@ -50,6 +50,11 @@ $aiprompt-output-background-color: var(--rz-base-200) !default;
         .rz-markdown {
             white-space: normal;
         }
+
+        &:focus-visible {
+            outline: var(--rz-outline-focus);
+            outline-offset: var(--rz-outline-offset);
+        }
     }
 
     .rz-aiprompt-streaming-icon {

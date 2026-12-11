@@ -340,6 +340,128 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task AIPrompt_AnnouncesGenerationStatus()
+        {
+            var (ctx, client) = CreateContext((_, _) => "Done");
+            using var _ = ctx;
+
+            RadzenAIPrompt? prompt = null;
+            var statuses = new List<string>();
+            var busy = false;
+
+            var component = ctx.RenderComponent<RadzenAIPrompt>();
+
+            Assert.Equal(string.Empty, component.Find(".rz-aiprompt-status[role=status]").TextContent);
+
+            prompt = component.Instance;
+            component.OnMarkupUpdated += (_, _) =>
+            {
+                var status = component.Find(".rz-aiprompt-status").TextContent;
+
+                if (statuses.LastOrDefault() != status)
+                {
+                    statuses.Add(status);
+                }
+
+                busy |= component.FindAll(".rz-aiprompt-output-content[aria-busy=true]").Count > 0;
+            };
+
+            await component.InvokeAsync(() => prompt.Generate("Summarize"));
+
+            component.WaitForAssertion(() => Assert.Equal("Answer ready", component.Find(".rz-aiprompt-status").TextContent));
+
+            Assert.Equal(new[] { "Generating answer", "Answer ready" }, statuses);
+            Assert.True(busy);
+            Assert.False(component.Find(".rz-aiprompt-output-content").HasAttribute("aria-busy"));
+        }
+
+        [Fact]
+        public void AIPrompt_OutputAttributes_AreRenderedByTheOutputElement()
+        {
+            var (ctx, client) = CreateContext((_, _) => "text");
+            using var _ = ctx;
+
+            var component = ctx.RenderComponent<RadzenAIPrompt>(parameters => parameters
+                .Add(p => p.Output, "text")
+                .Add(p => p.OutputAttributes, new Dictionary<string, object> { ["tabindex"] = "0" }));
+
+            Assert.Equal("0", component.Find(".rz-aiprompt-output-content").GetAttribute("tabindex"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.OutputAttributes, null));
+
+            Assert.False(component.Find(".rz-aiprompt-output-content").HasAttribute("tabindex"));
+        }
+
+        [Fact]
+        public async Task InlineAIPrompt_OutputIsAFocusableNamedGroup()
+        {
+            var (ctx, client) = CreateContext((_, _) => "Improved text");
+            using var _ = ctx;
+
+            var component = ctx.RenderComponent<RadzenInlineAIPrompt>(parameters => parameters.Add(p => p.Value, "text"));
+
+            await component.InvokeAsync(() => component.Instance.OpenAsync());
+            component.WaitForAssertion(() => Assert.Contains("rz-aiprompt-textarea", component.Markup));
+
+            var prompt = component.FindComponent<RadzenAIPrompt>();
+
+            await component.InvokeAsync(() => prompt.Instance.Generate("Fix"));
+            component.WaitForAssertion(() => Assert.Contains("rz-inline-aiprompt-actions", component.Markup));
+
+            var output = component.Find(".rz-aiprompt-output-content");
+            Assert.Equal("0", output.GetAttribute("tabindex"));
+            Assert.Equal("group", output.GetAttribute("role"));
+            Assert.Equal("Answer", output.GetAttribute("aria-label"));
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.OutputAriaLabel, "Result"));
+            Assert.Equal("Result", component.Find(".rz-aiprompt-output-content").GetAttribute("aria-label"));
+        }
+
+        [Fact]
+        public async Task AIPrompt_KeepsOneGenerateButtonAndRestoresFocusWhenGenerationStarts()
+        {
+            var (ctx, client) = CreateContext((_, _) => "Done");
+            using var _ = ctx;
+
+            var component = ctx.RenderComponent<RadzenAIPrompt>(parameters => parameters.Add(p => p.Value, "Summarize"));
+
+            Assert.Single(component.FindAll(".rz-aiprompt-input button"));
+            Assert.Single(component.FindAll("button.rz-aiprompt-generate"));
+            Assert.Empty(component.FindAll("button.rz-aiprompt-stop"));
+
+            var sawStop = false;
+            component.OnMarkupUpdated += (_, _) => sawStop |= component.FindAll(".rz-aiprompt-input button.rz-aiprompt-stop").Count == 1 && component.FindAll(".rz-aiprompt-input button").Count == 1;
+
+            await component.InvokeAsync(() => component.Find("button.rz-aiprompt-generate").Click());
+
+            component.WaitForAssertion(() => Assert.False(component.Instance.IsGenerating));
+
+            Assert.True(sawStop);
+            Assert.Single(component.FindAll("button.rz-aiprompt-generate"));
+            Assert.Contains(ctx.JSInterop.Invocations, invocation => invocation.Identifier == "Radzen.rememberFocusWithin");
+            Assert.Contains(ctx.JSInterop.Invocations, invocation => invocation.Identifier == "Radzen.restoreFocusWithin" && (string?)invocation.Arguments[1] == ".rz-aiprompt-stop, .rz-aiprompt-generate");
+        }
+
+        [Fact]
+        public async Task InlineAIPrompt_DiscardMovesFocusToThePromptInput()
+        {
+            var (ctx, client) = CreateContext((_, _) => "Improved text");
+            using var _ = ctx;
+
+            var component = ctx.RenderComponent<RadzenInlineAIPrompt>(parameters => parameters.Add(p => p.Value, "text"));
+
+            await component.InvokeAsync(() => component.Instance.OpenAsync());
+            component.WaitForAssertion(() => Assert.Contains("rz-aiprompt-textarea", component.Markup));
+            await component.InvokeAsync(() => component.FindComponent<RadzenAIPrompt>().Instance.Generate("Fix"));
+            component.WaitForAssertion(() => Assert.Contains("rz-inline-aiprompt-discard", component.Markup));
+
+            await component.InvokeAsync(() => component.Find("button.rz-inline-aiprompt-discard").Click());
+
+            component.WaitForAssertion(() => Assert.DoesNotContain("rz-inline-aiprompt-actions", component.Markup));
+            ctx.JSInterop.VerifyFocusAsyncInvoke();
+        }
+
+        [Fact]
         public async Task InlineAIPrompt_ReplacesOnlyTheSelectionOfTheTarget()
         {
             var (ctx, client) = CreateContext((messages, _) => "QUICK");

@@ -2640,6 +2640,15 @@
   <data name="AIPrompt_RetryTitle" xml:space="preserve">
     <value>Regenerate</value>
   </data>
+  <data name="AIPrompt_GeneratingStatusText" xml:space="preserve">
+    <value>Generating answer</value>
+  </data>
+  <data name="AIPrompt_GeneratedStatusText" xml:space="preserve">
+    <value>Answer ready</value>
+  </data>
+  <data name="AIPrompt_StoppedStatusText" xml:space="preserve">
+    <value>Generation stopped</value>
+  </data>
   <data name="AIChat_Reasoning" xml:space="preserve">
     <value>Reasoning</value>
   </data>
@@ -2675,6 +2684,9 @@
   </data>
   <data name="InlineAIPrompt_DiscardText" xml:space="preserve">
     <value>Discard</value>
+  </data>
+  <data name="InlineAIPrompt_OutputAriaLabel" xml:space="preserve">
+    <value>Answer</value>
   </data>
   <data name="AppearanceToggle_AriaLabel" xml:space="preserve">
     <value>Dark theme</value>

@@ -35,6 +35,7 @@ namespace Radzen.Blazor
         private string? replaceSelectionText;
         private string? appendText;
         private string? discardText;
+        private string? outputAriaLabel;
 
         /// <summary>
         /// Gets or sets the text of the field the assistant works on.
@@ -158,6 +159,12 @@ namespace Radzen.Blazor
         public string DiscardText { get => discardText ?? Localize(nameof(RadzenStrings.InlineAIPrompt_DiscardText)); set => discardText = value; }
 
         /// <summary>
+        /// Gets or sets the accessible name of the scrollable group that shows the output. Default is "Answer".
+        /// </summary>
+        [Parameter]
+        public string OutputAriaLabel { get => outputAriaLabel ?? Localize(nameof(RadzenStrings.InlineAIPrompt_OutputAriaLabel)); set => outputAriaLabel = value; }
+
+        /// <summary>
         /// Gets or sets the style of the button. Default is <see cref="ButtonStyle.Base"/>.
         /// </summary>
         [Parameter]
@@ -228,6 +235,13 @@ namespace Radzen.Blazor
         public string? Output => output;
 
         private string PopupId => $"{GetId()}-popup";
+
+        private Dictionary<string, object> OutputAttributes => new()
+        {
+            ["tabindex"] = "0",
+            ["role"] = "group",
+            ["aria-label"] = OutputAriaLabel
+        };
 
         /// <inheritdoc />
         protected override string GetComponentCssClass() => ClassList.Create("rz-inline-aiprompt").Add("rz-state-disabled", Disabled).ToString();
@@ -354,6 +368,16 @@ namespace Radzen.Blazor
             await Applied.InvokeAsync(value);
             await Discard();
             await CloseAsync();
+        }
+
+        private async Task DiscardAndFocus()
+        {
+            await Discard();
+
+            if (prompt != null)
+            {
+                await prompt.FocusAsync();
+            }
         }
 
         private async Task Discard()

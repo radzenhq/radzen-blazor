@@ -3,17 +3,14 @@
 @if (Visible)
 {
     <div @ref="@Element" @attributes="Attributes" class="@GetCssClass()" style="@Style" id="@GetId()">
+        <div class="rz-sr-only rz-aiprompt-status" role="status">@status</div>
         <div class="rz-aiprompt-input">
-            <textarea class="rz-textarea rz-aiprompt-textarea" placeholder="@Placeholder" @bind="@Value" @bind:event="oninput" @bind:after="@OnInput" rows="2" disabled="@Disabled"
+            <textarea @ref="@input" class="rz-textarea rz-aiprompt-textarea" placeholder="@Placeholder" @bind="@Value" @bind:event="oninput" @bind:after="@OnInput" rows="2" disabled="@Disabled"
                       @onkeydown="@OnKeyDown" @attributes="@InputAttributes"></textarea>
-            @if (IsGenerating)
-            {
-                <RadzenButton Icon="stop" Text="@StopText" ButtonStyle="ButtonStyle.Base" Variant="Variant.Outlined" Click="@Stop" class="rz-aiprompt-stop" />
-            }
-            else
-            {
-                <RadzenButton Icon="auto_awesome" Text="@GenerateText" Disabled="@(Disabled || string.IsNullOrWhiteSpace(Value))" Click="@(() => Generate())" class="rz-aiprompt-generate" />
-            }
+            <RadzenButton Icon="@(IsGenerating ? "stop" : "auto_awesome")" Text="@(IsGenerating ? StopText : GenerateText)"
+                          ButtonStyle="@(IsGenerating ? ButtonStyle.Base : ButtonStyle.Primary)" Variant="@(IsGenerating ? Variant.Outlined : Variant.Filled)"
+                          Disabled="@(!IsGenerating && (Disabled || string.IsNullOrWhiteSpace(Value)))" Click="@GenerateOrStop"
+                          class="@(IsGenerating ? "rz-aiprompt-stop" : "rz-aiprompt-generate")" />
         </div>
         @if (Suggestions != null && Suggestions.Any())
         {
@@ -27,7 +24,7 @@
         @if (ShowOutput && (IsGenerating || !string.IsNullOrEmpty(Output)))
         {
             <div class="rz-aiprompt-output">
-                <div class="rz-aiprompt-output-content">
+                <div class="rz-aiprompt-output-content" @attributes="@OutputAttributes" aria-busy="@(IsGenerating ? "true" : null)">
                     @if (IsGenerating)
                     {
                         <RadzenMarkdown Text="@Output" AllowHtml="@AllowHtml" /><RadzenIcon Icon="more_horiz" class="rz-aiprompt-streaming-icon" />
