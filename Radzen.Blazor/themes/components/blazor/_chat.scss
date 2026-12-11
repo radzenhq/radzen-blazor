@@ -24,6 +24,7 @@ $rz-chat-tool-call-border: var(--rz-border-normal) !default;
 $rz-chat-tool-call-border-radius: var(--rz-border-radius) !default;
 $rz-chat-tool-call-background-color: var(--rz-base-background-color) !default;
 $rz-chat-tool-call-color: var(--rz-text-color) !default;
+$rz-chat-tool-call-code-background-color: var(--rz-base-200) !default;
 
 // Chat Component Styles - ChatGPT-like UI
 .rz-chat {
@@ -586,7 +587,7 @@ $rz-chat-tool-call-color: var(--rz-text-color) !default;
         margin: 0;
         padding: 0.375rem 0.5rem;
         border-radius: calc(var(--rz-chat-tool-call-border-radius) / 2);
-        background-color: var(--rz-base-200);
+        background-color: var(--rz-chat-tool-call-code-background-color);
         font-family: var(--rz-font-family-monospace, monospace);
         font-size: 0.75rem;
         line-height: 1.4;
