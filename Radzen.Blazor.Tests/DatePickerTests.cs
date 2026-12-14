@@ -1698,7 +1698,7 @@ namespace Radzen.Blazor.Tests
             component.Find(".rz-hour-picker input").Input("15");
             component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
 
-            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "18").ParentElement.Click();
+            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "18").ParentElement!.Click();
 
             Assert.NotNull(lastValueChanged);
             Assert.Equal(new DateTime(2026, 12, 18, 9, 0, 0), lastValueChanged.Value);
@@ -1727,7 +1727,7 @@ namespace Radzen.Blazor.Tests
 
             component.Find(".rz-minute-picker .rz-numeric-up").Click();
 
-            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "14").ParentElement.Click();
+            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "14").ParentElement!.Click();
 
             Assert.NotNull(lastValueChanged);
             Assert.Equal(min, lastValueChanged.Value);
