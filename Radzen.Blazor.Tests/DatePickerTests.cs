@@ -1594,6 +1594,115 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void DatePicker_WithOkButton_HourIncrementAtMax_DoesNotCommitValueAboveMax()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var max = new DateTime(2026, 12, 19, 9, 0, 0, DateTimeKind.Utc);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Min, new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc));
+                parameters.Add(p => p.Max, max);
+                parameters.Add(p => p.MinutesStep, "10");
+                parameters.Add(p => p.DateFormat, "dd/MM/yyyy HH:mm");
+                parameters.Add(p => p.Value, max);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-hour-picker .rz-numeric-up").Click();
+            component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.True(lastValueChanged.Value <= max);
+            Assert.Equal(9, lastValueChanged.Value.Hour);
+            Assert.Contains("09:00", component.Find(".rz-inputtext").GetAttribute("value"));
+        }
+
+        [Fact]
+        public void DatePicker_WithOkButton_MinuteIncrementAtMax_DoesNotCommitValueAboveMax()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var max = new DateTime(2026, 12, 19, 9, 0, 0);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Max, max);
+                parameters.Add(p => p.Value, max);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-minute-picker .rz-numeric-up").Click();
+            component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.Equal(max, lastValueChanged.Value);
+        }
+
+        [Fact]
+        public void DatePicker_WithOkButton_TypedHourAboveMax_IsClampedOnOk()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var max = new DateTime(2026, 12, 19, 9, 0, 0);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Max, max);
+                parameters.Add(p => p.Value, max);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-hour-picker input").Input("15");
+            component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.Equal(max, lastValueChanged.Value);
+        }
+
+        [Fact]
+        public void DatePicker_WithOkButton_HourDecrementAtMin_DoesNotCommitValueBelowMin()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var min = new DateTime(2026, 12, 14, 9, 0, 0);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Min, min);
+                parameters.Add(p => p.Value, min);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-hour-picker .rz-numeric-down").Click();
+            component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.Equal(min, lastValueChanged.Value);
+        }
+
+        [Fact]
         public void DatePicker_WithOkButton_DayCommits_ThenTimeRevertsOnClose()
         {
             using var ctx = new TestContext();
