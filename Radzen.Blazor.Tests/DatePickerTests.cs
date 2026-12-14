@@ -1677,6 +1677,63 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void DatePicker_WithOkButton_TypedHourClampedOnOk_DoesNotLeakIntoNextDaySelection()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var max = new DateTime(2026, 12, 19, 9, 0, 0);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Max, max);
+                parameters.Add(p => p.Value, max);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-hour-picker input").Input("15");
+            component.FindAll(".rz-button-text").First(x => x.TextContent == "Ok").Click();
+
+            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "18").ParentElement.Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.Equal(new DateTime(2026, 12, 18, 9, 0, 0), lastValueChanged.Value);
+        }
+
+        [Fact]
+        public void DatePicker_WithOkButton_ClampedMinuteSpin_DoesNotLeakIntoNextDaySelection()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var min = new DateTime(2026, 12, 14, 14, 15, 0);
+            var max = new DateTime(2026, 12, 19, 9, 30, 0);
+            DateTime? lastValueChanged = null;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters =>
+            {
+                parameters.Add(p => p.ShowTime, true);
+                parameters.Add(p => p.ShowTimeOkButton, true);
+                parameters.Add(p => p.Min, min);
+                parameters.Add(p => p.Max, max);
+                parameters.Add(p => p.Value, max);
+                parameters.Add(p => p.ValueChanged, args => { lastValueChanged = args; });
+            });
+
+            component.Find(".rz-minute-picker .rz-numeric-up").Click();
+
+            component.FindAll("td:not(.rz-calendar-other-month) span").First(e => e.TextContent == "14").ParentElement.Click();
+
+            Assert.NotNull(lastValueChanged);
+            Assert.Equal(min, lastValueChanged.Value);
+        }
+
+        [Fact]
         public void DatePicker_WithOkButton_HourDecrementAtMin_DoesNotCommitValueBelowMin()
         {
             using var ctx = new TestContext();
