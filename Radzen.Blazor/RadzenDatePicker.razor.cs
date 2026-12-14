@@ -804,9 +804,8 @@ namespace Radzen.Blazor
 
             var newHour = (CurrentDate.Hour + 12) % 24;
 
-            var newValue = ClampToMinMax(new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, newHour, CurrentDate.Minute, CurrentDate.Second));
+            var newValue = new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, newHour, CurrentDate.Minute, CurrentDate.Second);
 
-            hour = newValue.Hour;
             await UpdateValueFromTime(newValue);
         }
 
@@ -888,6 +887,12 @@ namespace Radzen.Blazor
 
             newValue = ClampToMinMax(newValue);
 
+            // The time is now held by CurrentDate; drop typed values so OnOkClick
+            // cannot re-apply a component that was clamped away.
+            hour = null;
+            minutes = null;
+            seconds = null;
+
             if (ShowTimeOkButton && !Immediate)
             {
                 if (!_hasUncommittedTimeChange)
@@ -965,25 +970,22 @@ namespace Radzen.Blazor
                 newSecond = string.IsNullOrEmpty(SecondsStep) ? 59 : 0;
             }
 
-            var newValue = ClampToMinMax(new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, newHour > 23 || newHour < 0 ? 0 : newHour, newMinute, newSecond));
+            var newValue = new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, newHour > 23 || newHour < 0 ? 0 : newHour, newMinute, newSecond);
 
-            hour = newValue.Hour;
             await UpdateValueFromTime(newValue);
         }
 
         async Task UpdateMinutes(int v)
         {
-            var newValue = ClampToMinMax(new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, CurrentDate.Hour, v, CurrentDate.Second));
+            var newValue = new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, CurrentDate.Hour, v, CurrentDate.Second);
 
-            minutes = newValue.Minute;
             await UpdateValueFromTime(newValue);
         }
 
         async Task UpdateSeconds(int v)
         {
-            var newValue = ClampToMinMax(new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, CurrentDate.Hour, CurrentDate.Minute, v));
+            var newValue = new DateTime(CurrentDate.Year, CurrentDate.Month, CurrentDate.Day, CurrentDate.Hour, CurrentDate.Minute, v);
 
-            seconds = newValue.Second;
             await UpdateValueFromTime(newValue);
         }
 
@@ -1056,6 +1058,10 @@ namespace Radzen.Blazor
                 {
                     date = new DateTime(date.Year, date.Month, date.Day, date.Hour, date.Minute, seconds.Value);
                 }
+
+                hour = null;
+                minutes = null;
+                seconds = null;
 
                 Value = ClampToMinMax(date);
 
