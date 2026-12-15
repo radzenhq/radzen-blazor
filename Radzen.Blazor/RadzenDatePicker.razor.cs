@@ -887,8 +887,6 @@ namespace Radzen.Blazor
 
             newValue = ClampToMinMax(newValue);
 
-            // The time is now held by CurrentDate; drop typed values so OnOkClick
-            // cannot re-apply a component that was clamped away.
             hour = null;
             minutes = null;
             seconds = null;
@@ -1037,6 +1035,10 @@ namespace Radzen.Blazor
 
             if(Min.HasValue && CurrentDate < Min.Value || Max.HasValue && CurrentDate > Max.Value)
             {
+                hour = null;
+                minutes = null;
+                seconds = null;
+
                 return;
             }
 
