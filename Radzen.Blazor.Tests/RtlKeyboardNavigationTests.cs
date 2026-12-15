@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Radzen.Blazor.Tests
 {
-    // In right-to-left layouts the items are mirrored, so ArrowLeft moves to the next item
-    // and ArrowRight to the previous one (same as RadzenToolbar).
     public class RtlKeyboardNavigationTests
     {
         static TestContext CreateContext(bool rtl)
