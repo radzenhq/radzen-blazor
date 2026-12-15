@@ -1,21 +1,3 @@
-if (!Element.prototype.matches) {
-  Element.prototype.matches =
-    Element.prototype.msMatchesSelector ||
-    Element.prototype.webkitMatchesSelector;
-}
-
-if (!Element.prototype.closest) {
-  Element.prototype.closest = function (s) {
-    var el = this;
-
-    do {
-      if (el.matches(s)) return el;
-      el = el.parentElement || el.parentNode;
-    } while (el !== null && el.nodeType === 1);
-    return null;
-  };
-}
-
 // Suppress "DotNetObjectReference already disposed" promise rejections during component teardown.
 function suppressDisposed(promise) {
   if (promise && typeof promise.catch === 'function') {
@@ -3122,11 +3104,7 @@ window.Radzen = {
       var rect = popup.getBoundingClientRect();
       var parentRect = parent ? parent.getBoundingClientRect() : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
 
-      if (/Edge/.test(navigator.userAgent)) {
-          var scrollTop = document.body.scrollTop;
-      } else {
-          var scrollTop = document.documentElement.scrollTop;
-      }
+      var scrollTop = document.documentElement.scrollTop;
 
       var top = parentRect.bottom + scrollTop;
 
@@ -3159,13 +3137,8 @@ window.Radzen = {
 
     var parentRect = parent ? parent.getBoundingClientRect() : { top: y || 0, bottom: 0, left: x || 0, right: 0, width: 0, height: 0 };
 
-    if (/Edge/.test(navigator.userAgent)) {
-      var scrollLeft = document.body.scrollLeft;
-      var scrollTop = document.body.scrollTop;
-    } else {
-      var scrollLeft = document.documentElement.scrollLeft;
-      var scrollTop = document.documentElement.scrollTop;
-    }
+    var scrollLeft = document.documentElement.scrollLeft;
+    var scrollTop = document.documentElement.scrollTop;
 
     var top = y ? y : parentRect.bottom;
     var left = x ? x : parentRect.left;
@@ -3457,7 +3430,7 @@ window.Radzen = {
                 var chromeHeight = popRect.height - itemsWrapper.getBoundingClientRect().height;
                 var spaceBelow = viewportBottom - pRect.bottom - 5 - chromeHeight;
                 var spaceAbove = pRect.top - viewportTop - 5 - chromeHeight;
-                var sTop = /Edge/.test(navigator.userAgent) ? document.body.scrollTop : document.documentElement.scrollTop;
+                var sTop = document.documentElement.scrollTop;
                 if (spaceBelow >= spaceAbove) {
                     popup.style.top = (pRect.bottom + sTop) + 'px';
                     itemsWrapper.style.maxHeight = Math.max(60, spaceBelow) + 'px';
@@ -7978,13 +7951,8 @@ window.Radzen = {
           if (ghost) {
               ghost.style.display = 'block';
 
-              if (/Edge/.test(navigator.userAgent)) {
-                  var scrollLeft = document.body.scrollLeft;
-                  var scrollTop = document.body.scrollTop;
-              } else {
-                  var scrollLeft = document.documentElement.scrollLeft;
-                  var scrollTop = document.documentElement.scrollTop;
-              }
+              var scrollLeft = document.documentElement.scrollLeft;
+              var scrollTop = document.documentElement.scrollTop;
 
               ghost.style.top = e.clientY + scrollTop + 10 + 'px';
               ghost.style.left = e.clientX + scrollLeft + 10 + 'px';
