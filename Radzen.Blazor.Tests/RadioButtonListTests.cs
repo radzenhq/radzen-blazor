@@ -1,4 +1,5 @@
 using Bunit;
+using System.Linq;
 using Microsoft.AspNetCore.Components;
 using System.Collections.Generic;
 using Xunit;
@@ -484,6 +485,27 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(2, value);
             group = component.Find("[role=radiogroup]");
             Assert.DoesNotContain(group.Attributes, attr => attr.Name.Contains("preventdefault", System.StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void RadioButtonList_DataItems_HaveIds_ForActiveDescendant()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenRadioButtonList<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new List<string> { "Option 1", "Option 2", "Option 3" });
+            });
+
+            component.Find("[role=radiogroup]").Focus();
+            component.Find("[role=radiogroup]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowRight" });
+
+            var ids = component.FindAll("[role=radio]").Select(r => r.GetAttribute("id")).ToList();
+
+            Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
+            Assert.Equal(ids.Count, ids.Distinct().Count());
+            Assert.Equal(ids[1], component.Find("[role=radiogroup]").GetAttribute("aria-activedescendant"));
         }
     }
 }

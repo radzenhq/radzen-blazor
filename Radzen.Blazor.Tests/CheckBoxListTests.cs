@@ -413,6 +413,7 @@ namespace Radzen.Blazor.Tests
 
             var firstId = component.FindAll("div[role=\"checkbox\"]")[0].GetAttribute("id");
 
+            Assert.False(string.IsNullOrEmpty(firstId));
             Assert.Equal(firstId, component.Find("div.rz-checkbox-list").GetAttribute("aria-activedescendant"));
         }
 
@@ -434,6 +435,7 @@ namespace Radzen.Blazor.Tests
 
             var secondId = component.FindAll("div[role=\"checkbox\"]")[1].GetAttribute("id");
 
+            Assert.False(string.IsNullOrEmpty(secondId));
             Assert.Equal(secondId, component.Find("div.rz-checkbox-list").GetAttribute("aria-activedescendant"));
         }
 
