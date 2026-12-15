@@ -573,7 +573,7 @@ namespace Radzen.Blazor
 
         async Task OnTabKeyDown(KeyboardEventArgs args, RadzenStepsItem step, int index)
         {
-            var key = args.Code != null ? args.Code : args.Key;
+            var key = await GetLogicalArrowKeyAsync(args.Code != null ? args.Code : args.Key);
 
             if (key == "Space" || key == "Enter")
             {

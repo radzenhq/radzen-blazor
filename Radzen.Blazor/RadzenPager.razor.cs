@@ -630,10 +630,10 @@ namespace Radzen.Blazor
         /// Handles the key down event.
         /// </summary>
         /// <param name="args">The <see cref="KeyboardEventArgs"/> instance containing the event data.</param>
-        protected virtual Task OnKeyDown(KeyboardEventArgs args)
+        protected virtual async Task OnKeyDown(KeyboardEventArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
-            var key = args.Code != null ? args.Code : args.Key;
+            var key = await GetLogicalArrowKeyAsync(args.Code != null ? args.Code : args.Key);
 
             var numberOfDisplayedPages = Math.Min(endPage + 1, PageNumbersCount);
 
@@ -671,8 +671,6 @@ namespace Radzen.Blazor
                 preventKeyDown = false;
                 stopKeydownPropagation = false;
             }
-
-            return Task.CompletedTask;
         }
 
         bool shouldFocus;
