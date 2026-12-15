@@ -2,12 +2,8 @@
   <!-- 
     Common build properties for all projects in the Radzen.Blazor solution.
     
-    To use this file:
-    1. Rename to Directory.Build.props (remove .sample extension)
-    2. Adjust settings based on your needs
-    3. Review the analyzer settings in .editorconfig
-    
-    This file will be automatically imported by all projects in subdirectories.
+    This file is automatically imported by all projects in subdirectories.
+    Analyzer settings live in .editorconfig.
   -->
 
   <PropertyGroup Label="Language Configuration">

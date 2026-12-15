@@ -49,11 +49,11 @@ jobs:
         dotnet-version: 11.0.x
 
     - name: Test
-      # Includes TrimmingContractTests (TRIMMING_AUDIT.md). These fail until the audit fixes land.
+      # Includes TrimmingContractTests.
       run: dotnet test Radzen.Blazor.Tests/Radzen.Blazor.Tests.csproj -p:SkipRadzenAnalyzers=true
 
-    # Runtime trimming gate: publish the console consumer trimmed and run it. Exit 1 until the library
-    # annotates the item-typed component generics with [DynamicallyAccessedMembers]. See e2e/README.md.
+    # Runtime trimming gate: publish the console consumer trimmed and run it. Exits 1 if the item-typed
+    # component generics lose their [DynamicallyAccessedMembers] annotations. See e2e/README.md.
     - name: Trimming runtime gate (console)
       if: ${{ !cancelled() }}
       run: |
@@ -76,8 +76,8 @@ jobs:
         npx playwright install --with-deps chromium
         node popup-teardown.mjs
 
-  # Optional: faithful browser repro - publish the WASM app trimmed and drive it with Playwright.
-  # Fails until the DAM fix lands (the drive throws over the trimmed model). See e2e/README.md.
+  # Faithful browser repro - publish the WASM app trimmed and drive it with Playwright.
+  # Fails if the DAM annotations regress (the drive throws over the trimmed model). See e2e/README.md.
   trim-wasm-e2e:
     runs-on: ubuntu-latest
     steps:
@@ -108,7 +108,7 @@ jobs:
   # Runs on every CI build: publish the demos with the WASM client member-trimmed (Radzen.Blazor
   # from local source), serve via the host, crawl high-risk component pages. Catches Radzen-OWN
   # render/JS-interop trim regressions across the full component surface (complements the synthetic
-  # trim-wasm-e2e gate). Runs on the runner. See e2e/DEMOS_TRIM_FINDINGS.md.
+  # trim-wasm-e2e gate). Runs on the runner.
   demos-trim-crawl:
     runs-on: ubuntu-latest
     steps:
@@ -155,7 +155,7 @@ jobs:
   # PivotDataGrid aggregates, Upload, HtmlEditor, Spreadsheet, Chart, Dialog, Scheduler)
   # through a real interaction and watches for #blazor-error-ui / pageerror / console.error.
   # Exercises the reflection / dynamic-LINQ / anonymous-object / [JSInvokable] / interop
-  # paths that a load-only crawl never touches. See e2e/DEMOS_DEEP_FINDINGS.md.
+  # paths that a load-only crawl never touches.
   #
   # NON-BLOCKING for now (continue-on-error): DOM interactions can be flaky on a cold
   # runner. Promote to blocking once it has proven stable across a few runs.

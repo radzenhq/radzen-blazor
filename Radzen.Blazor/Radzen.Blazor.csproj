@@ -8,7 +8,6 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
     <RazorLangVersion>7.0</RazorLangVersion>
-    <LangVersion>latest</LangVersion>
     <OutputType>Library</OutputType>
     <IsPackable>true</IsPackable>
     <PackageId>Radzen.Blazor</PackageId>
