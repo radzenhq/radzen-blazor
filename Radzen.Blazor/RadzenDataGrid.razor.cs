@@ -2550,6 +2550,12 @@ namespace Radzen.Blazor
             return Data.Any();
         }
 
+        // Blank rows keep the grid at its page height until the first rows arrive, instead of collapsing it or showing EmptyText.
+        internal bool ShowLoadingRows()
+        {
+            return IsLoading && PageSize > 0 && !IsVirtualizationAllowed() && itemsToInsert.Count == 0 && !HasAnyData();
+        }
+
         IList<TItem>? _value;
 
         /// <summary>

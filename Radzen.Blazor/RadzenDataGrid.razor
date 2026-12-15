@@ -277,7 +277,34 @@
                     }
                 </thead>
                 <tbody role="rowgroup">
-                    @if (Data != null)
+                    @if (ShowLoadingRows())
+                    {
+                        @for (var i = 0; i < PageSize; i++)
+                        {
+                            <tr role="row" class="rz-datatable-placeholder-row" aria-hidden="true">
+                                @if (ShowGroupExpandColumn)
+                                {
+                                    @foreach (var g in Groups)
+                                    {
+                                        <td role="gridcell" class="rz-col-icon"></td>
+                                    }
+                                }
+                                @if (Template != null && ShowExpandColumn)
+                                {
+                                    <td role="gridcell" class="rz-col-icon"></td>
+                                }
+                                @foreach (var column in renderColumns)
+                                {
+                                    @ColumnSpacerBefore(column, "td")
+                                    <td role="gridcell" colspan="@column.GetColSpan()" class="@getFrozenColumnClass(column)" style="@column.GetStyle(true)">
+                                        <span class="rz-cell-data">&nbsp;</span>
+                                    </td>
+                                }
+                                @ColumnSpacerAfter("td")
+                            </tr>
+                        }
+                    }
+                    else if (Data != null)
                     {
                         @if (!ShowEmptyMessage || Count > 0 && (IsVirtualizationAllowed() ? Count > 0 && HasAnyData() : true) || LoadData.HasDelegate && HasAnyData() || itemsToInsert.Count > 0)
                         {

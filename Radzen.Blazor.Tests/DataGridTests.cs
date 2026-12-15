@@ -693,6 +693,67 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void DataGrid_Renders_PageSizePlaceholderRows_WhileLoadingWithoutData()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var component = ctx.RenderComponent<RadzenDataGrid<dynamic>>(parameterBuilder =>
+            {
+                parameterBuilder.Add(p => p.IsLoading, true);
+                parameterBuilder.Add(p => p.PageSize, 5);
+                parameterBuilder.Add<RenderFragment>(p => p.Columns, builder =>
+                {
+                    builder.OpenComponent(0, typeof(RadzenDataGridColumn<dynamic>));
+                    builder.AddAttribute(1, "Property", "Id");
+                    builder.CloseComponent();
+                    builder.OpenComponent(2, typeof(RadzenDataGridColumn<dynamic>));
+                    builder.AddAttribute(3, "Property", "Name");
+                    builder.CloseComponent();
+                });
+            });
+
+            var rows = component.FindAll("tbody tr.rz-datatable-placeholder-row");
+            Assert.Equal(5, rows.Count);
+            Assert.All(rows, row => Assert.Equal(2, row.QuerySelectorAll("td").Length));
+            Assert.Empty(component.FindAll(".rz-datatable-emptymessage"));
+
+            component.SetParametersAndRender(parameters => parameters.Add<IEnumerable<dynamic>>(p => p.Data, Array.Empty<dynamic>()));
+
+            Assert.Equal(5, component.FindAll("tbody tr.rz-datatable-placeholder-row").Count);
+            Assert.DoesNotContain("No records to display.", component.Markup);
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.IsLoading, false));
+
+            Assert.Empty(component.FindAll("tbody tr.rz-datatable-placeholder-row"));
+            Assert.Contains("No records to display.", component.Markup);
+        }
+
+        [Fact]
+        public void DataGrid_KeepsRows_WhileLoadingWithData()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.JSInterop.SetupModule("_content/Radzen.Blazor/Radzen.Blazor.js");
+
+            var component = ctx.RenderComponent<RadzenDataGrid<dynamic>>(parameterBuilder =>
+            {
+                parameterBuilder.Add(p => p.IsLoading, true);
+                parameterBuilder.Add<IEnumerable<dynamic>>(p => p.Data, new[] { new { Id = 1 }, new { Id = 2 } });
+                parameterBuilder.Add<RenderFragment>(p => p.Columns, builder =>
+                {
+                    builder.OpenComponent(0, typeof(RadzenDataGridColumn<dynamic>));
+                    builder.AddAttribute(1, "Property", "Id");
+                    builder.CloseComponent();
+                });
+            });
+
+            Assert.Empty(component.FindAll("tbody tr.rz-datatable-placeholder-row"));
+            Assert.Equal(2, component.FindAll("tbody tr.rz-data-row").Count);
+        }
+
+        [Fact]
         public void DataGrid_Renders_EmptyText()
         {
             string emptyText = "Lorem Ipsum";
