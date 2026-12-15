@@ -240,6 +240,29 @@ namespace Radzen
         protected bool IsJSRuntimeAvailable { get; set; }
 
         /// <summary>
+        /// Swaps ArrowLeft and ArrowRight when the component is rendered right-to-left,
+        /// so that horizontal keyboard navigation follows the visual order of the items.
+        /// </summary>
+        internal async Task<string> GetLogicalArrowKeyAsync(string key)
+        {
+            if ((key == "ArrowLeft" || key == "ArrowRight") && JSRuntime != null)
+            {
+                try
+                {
+                    if (await JSRuntime.InvokeAsync<bool>("Radzen.isRTL", Element))
+                    {
+                        return key == "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+                    }
+                }
+                catch (Exception)
+                {
+                }
+            }
+
+            return key;
+        }
+
+        /// <summary>
         /// Called by the Blazor runtime.
         /// </summary>
         protected override void OnInitialized()

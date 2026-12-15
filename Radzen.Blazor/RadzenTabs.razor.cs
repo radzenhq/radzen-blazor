@@ -942,7 +942,7 @@ namespace Radzen.Blazor
 
         async Task OnKeyPress(KeyboardEventArgs args)
         {
-            var key = args.Code != null ? args.Code : args.Key;
+            var key = await GetLogicalArrowKeyAsync(args.Code != null ? args.Code : args.Key);
 
             var navigableTabs = NavigableTabs();
 

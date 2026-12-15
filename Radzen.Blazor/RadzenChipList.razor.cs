@@ -295,7 +295,7 @@ namespace Radzen.Blazor
 
         internal async Task OnKeyPress(KeyboardEventArgs args)
         {
-            var key = args.Code ?? args.Key;
+            var key = await GetLogicalArrowKeyAsync(args.Code ?? args.Key);
             var count = allItems.Count;
             if (count == 0)
             {

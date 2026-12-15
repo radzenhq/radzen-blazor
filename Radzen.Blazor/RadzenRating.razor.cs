@@ -101,7 +101,7 @@ namespace Radzen.Blazor
 
         async Task OnKeyDown(KeyboardEventArgs args, int index)
         {
-            var key = args.Code != null ? args.Code : args.Key;
+            var key = await GetLogicalArrowKeyAsync(args.Code != null ? args.Code : args.Key);
 
             if (key == "ArrowRight" || key == "ArrowUp" || key == "ArrowLeft" || key == "ArrowDown")
             {
