@@ -1,4 +1,5 @@
 using Bunit;
+using System.Linq;
 using Xunit;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -314,6 +315,27 @@ namespace Radzen.Blazor.Tests
             });
 
             Assert.Contains("aria-labelledby=\"label-id\"", component.Markup);
+        }
+
+        [Fact]
+        public void SelectBar_DataItems_HaveIds_ForActiveDescendant()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenSelectBar<string>>(parameters =>
+            {
+                parameters.Add(p => p.Data, new List<string> { "Option 1", "Option 2", "Option 3" });
+            });
+
+            component.Find("div[role=\"radiogroup\"]").Focus();
+            component.Find("div[role=\"radiogroup\"]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Code = "ArrowRight" });
+
+            var ids = component.FindAll("div[role=\"radiogroup\"] button").Select(b => b.GetAttribute("id")).ToList();
+
+            Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
+            Assert.Equal(ids.Count, ids.Distinct().Count());
+            Assert.Equal(ids[1], component.Find("div[role=\"radiogroup\"]").GetAttribute("aria-activedescendant"));
         }
     }
 }
