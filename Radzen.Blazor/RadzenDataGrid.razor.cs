@@ -738,13 +738,76 @@ namespace Radzen.Blazor
                 return virtualDataItems.ElementAtOrDefault(index);
             }
 
-            index = focusedIndex - 1;
+            var rowIndex = focusedIndex - 1;
             if (FilterRowActive)
             {
-                index = index - 1;
+                rowIndex = rowIndex - 1;
             }
 
-            return PagedView.ElementAtOrDefault(index);
+            if (!HasDetailRows())
+            {
+                index = rowIndex;
+                return PagedView.ElementAtOrDefault(index);
+            }
+
+            var row = 0;
+            index = 0;
+            foreach (var item in PagedView)
+            {
+                if (row == rowIndex)
+                {
+                    return item;
+                }
+
+                row++;
+
+                if (HasDetailRow(item))
+                {
+                    if (row == rowIndex)
+                    {
+                        break;
+                    }
+
+                    row++;
+                }
+
+                index++;
+            }
+
+            index = -1;
+            return default;
+        }
+
+        int DetailRowsAbove(List<TItem> pagedItems, int index)
+        {
+            return HasDetailRows() ? pagedItems.Take(index).Count(HasDetailRow) : 0;
+        }
+
+        bool TryGetFocusedRowItem([NotNullWhen(true)] out TItem? item)
+        {
+            item = focusedIndex > 0 && !IsVirtualizationAllowed() ? GetFocusedItem() : default;
+            return item != null;
+        }
+
+        void SyncFocusedIndex(TItem item)
+        {
+            var pagedItems = PagedView.ToList();
+            var index = pagedItems.FindIndex(x => ItemEquals(x, item));
+
+            if (index >= 0)
+            {
+                focusedIndex = index + DetailRowsAbove(pagedItems, index) + 1 + (FilterRowActive ? 1 : 0);
+            }
+        }
+
+        bool HasDetailRows()
+        {
+            return expandedItems.Count > 0 && (Template != null || EditTemplate != null);
+        }
+
+        bool HasDetailRow(TItem item)
+        {
+            return (Template != null || (EditTemplate != null && IsRowInEditMode(item))) && IsRowExpanded(item);
         }
 
         internal Func<bool>? HasActiveDescendant { get; set; }
@@ -3565,6 +3628,8 @@ namespace Radzen.Blazor
                 return;
             }
 
+            var hasFocusedItem = TryGetFocusedRowItem(out var focusedItem);
+
             foreach (TItem item in items)
             {
                 if (!ContainsItemKey(expandedItems, item))
@@ -3582,6 +3647,12 @@ namespace Radzen.Blazor
                     }
                 }
             }
+
+            if (hasFocusedItem)
+            {
+                SyncFocusedIndex(focusedItem!);
+            }
+
             await InvokeAsync(StateHasChanged);
         }
 
@@ -3619,12 +3690,19 @@ namespace Radzen.Blazor
 
         private async Task CollapseItem(TItem item)
         {
+            var hasFocusedItem = TryGetFocusedRowItem(out var focusedItem);
+
             expandedItems.Remove(FindItemKey(expandedItems.Keys, item));
             await RowCollapse.InvokeAsync(item);
 
             if (childData.Remove(FindItemKey(childData.Keys, item)))
             {
                 _view = null;
+            }
+
+            if (hasFocusedItem)
+            {
+                SyncFocusedIndex(focusedItem!);
             }
         }
 
@@ -3672,6 +3750,23 @@ namespace Radzen.Blazor
         }
 
         internal async System.Threading.Tasks.Task ExpandItem(TItem item)
+        {
+            var hasFocusedItem = TryGetFocusedRowItem(out var focusedItem);
+
+            try
+            {
+                await ToggleExpandedItem(item);
+            }
+            finally
+            {
+                if (hasFocusedItem)
+                {
+                    SyncFocusedIndex(focusedItem!);
+                }
+            }
+        }
+
+        async System.Threading.Tasks.Task ToggleExpandedItem(TItem item)
         {
             if (ExpandMode == DataGridExpandMode.Single && expandedItems.Keys.Count > 0 && !LoadChildData.HasDelegate)
             {
@@ -3898,14 +3993,15 @@ namespace Radzen.Blazor
 
         internal async System.Threading.Tasks.Task OnRowSelect(TItem item, bool raiseChange = true)
         {
-            var focusedIndexResult = PagedView.ToList()
+            var pagedItems = PagedView.ToList();
+            var focusedIndexResult = pagedItems
                 .Select((x, i) => new { Item = x, Index = i })
                 .Where(itemWithIndex => ItemEquals(itemWithIndex.Item, item))
                 .FirstOrDefault();
 
             if (focusedIndexResult != null)
             {
-                focusedIndex = focusedIndexResult.Index + 1;
+                focusedIndex = focusedIndexResult.Index + DetailRowsAbove(pagedItems, focusedIndexResult.Index) + 1;
             }
 
             if (IsVirtualizationAllowed() && Groups.Count == 0)

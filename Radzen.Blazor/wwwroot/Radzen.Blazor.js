@@ -2324,6 +2324,9 @@ window.Radzen = {
 
     var rows = (cellIndex != null && thead && thead.rows && thead.rows.length ? [...thead.rows] : []).concat(tbody && tbody.rows && tbody.rows.length ? [...tbody.rows] : []);
     var dataStartIndex = rows.length - (tbody && tbody.rows ? tbody.rows.length : 0);
+    var isDetailRow = function (row) {
+        return !!row && row.classList.contains('rz-expanded-row-content');
+    };
     var virtualRowIndexOf = function (row) {
         var value = row && row.parentNode === tbody ? parseInt(row.getAttribute('aria-rowindex')) : NaN;
         return isNaN(value) ? -1 : value;
@@ -2363,13 +2366,13 @@ window.Radzen = {
     if (key == 'ArrowDown') {
         while (table.nextSelectedIndex < rows.length - 1) {
             table.nextSelectedIndex++;
-            if (!rows[table.nextSelectedIndex] || !rows[table.nextSelectedIndex].classList.contains('rz-state-disabled'))
+            if (!rows[table.nextSelectedIndex] || (!rows[table.nextSelectedIndex].classList.contains('rz-state-disabled') && !isDetailRow(rows[table.nextSelectedIndex])))
                 break;
         }
     } else if (key == 'ArrowUp') {
         while (table.nextSelectedIndex > 0) {
             table.nextSelectedIndex--;
-            if (!rows[table.nextSelectedIndex] || !rows[table.nextSelectedIndex].classList.contains('rz-state-disabled'))
+            if (!rows[table.nextSelectedIndex] || (!rows[table.nextSelectedIndex].classList.contains('rz-state-disabled') && !isDetailRow(rows[table.nextSelectedIndex])))
                 break;
         }
     } else if (key == 'ArrowRight') {
@@ -2447,6 +2450,10 @@ window.Radzen = {
         }
     }
 
+    while (table.nextSelectedIndex > 0 && isDetailRow(rows[table.nextSelectedIndex])) {
+        table.nextSelectedIndex--;
+    }
+
     var activeId = gridId + '-active-item';
     var setActiveDescendant = function (el) {
         var prev = document.getElementById(activeId);
@@ -2475,7 +2482,8 @@ window.Radzen = {
                     return;
                 }
 
-                var dataRows = [...tbody.rows];
+                var bodyRows = [...tbody.rows];
+                var dataRows = bodyRows.filter(function (bodyRow) { return !isDetailRow(bodyRow); });
                 var scrollerRect = pageScroller.getBoundingClientRect();
                 var visibleTop = scrollerRect.top + pageScroller.clientTop;
                 var visibleBottom = visibleTop + pageScroller.clientHeight;
@@ -2523,7 +2531,7 @@ window.Radzen = {
                 target.classList.add('rz-state-focused');
                 setActiveDescendant(target);
 
-                table.nextSelectedIndex = headerRowCount + dataRows.indexOf(target);
+                table.nextSelectedIndex = headerRowCount + bodyRows.indexOf(target);
                 resolve([table.nextSelectedIndex, table.nextSelectedCellIndex, virtualRowIndexOf(target)]);
             };
 
