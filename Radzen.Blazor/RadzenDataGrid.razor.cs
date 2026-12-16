@@ -727,18 +727,24 @@ namespace Radzen.Blazor
 
         TItem? GetFocusedItem()
         {
+            return GetFocusedItem(out _);
+        }
+
+        TItem? GetFocusedItem(out int index)
+        {
             if (IsVirtualizationAllowed() && focusedVirtualRowIndex > 0)
             {
-                return virtualDataItems.ElementAtOrDefault(focusedVirtualRowIndex - HeaderRowCount() - 1 - virtualItemsStartIndex);
+                index = focusedVirtualRowIndex - HeaderRowCount() - 1 - virtualItemsStartIndex;
+                return virtualDataItems.ElementAtOrDefault(index);
             }
 
-            var pagedViewIndex = focusedIndex - 1;
+            index = focusedIndex - 1;
             if (FilterRowActive)
             {
-                pagedViewIndex = pagedViewIndex - 1;
+                index = index - 1;
             }
 
-            return PagedView.ElementAtOrDefault(pagedViewIndex);
+            return PagedView.ElementAtOrDefault(index);
         }
 
         internal Func<bool>? HasActiveDescendant { get; set; }
@@ -840,7 +846,7 @@ namespace Radzen.Blazor
                 }
                 else if ((Template != null || LoadChildData.HasDelegate) && (key == "ArrowLeft" || key == "ArrowRight"))
                 {
-                    var item = GetFocusedItem();
+                    var item = GetFocusedItem(out var itemIndex);
                     if (item != null)
                     {
                         if (key == "ArrowLeft")
@@ -850,7 +856,10 @@ namespace Radzen.Blazor
                         }
                         else if (key == "ArrowRight")
                         {
-                            await ExpandItem(item);
+                            if (IsItemExpandable(item, itemIndex))
+                            {
+                                await ExpandItem(item);
+                            }
                             return;
                         }
                     }
@@ -3251,7 +3260,7 @@ namespace Radzen.Blazor
             });
         }
 
-        internal Tuple<Radzen.RowRenderEventArgs<TItem>, IReadOnlyDictionary<string, object>> RowAttributes(TItem item, int index)
+        Radzen.RowRenderEventArgs<TItem> CreateRowRenderArgs(TItem item, int index)
         {
             var args = new Radzen.RowRenderEventArgs<TItem>() { Data = item, Index = index, Expandable = Template != null || LoadChildData.HasDelegate };
 
@@ -3259,6 +3268,18 @@ namespace Radzen.Blazor
             {
                 RowRender(args);
             }
+
+            return args;
+        }
+
+        bool IsItemExpandable(TItem item, int index)
+        {
+            return RowRender == null || CreateRowRenderArgs(item, index).Expandable;
+        }
+
+        internal Tuple<Radzen.RowRenderEventArgs<TItem>, IReadOnlyDictionary<string, object>> RowAttributes(TItem item, int index)
+        {
+            var args = CreateRowRenderArgs(item, index);
 
             IReadOnlyDictionary<string, object> attributes;
             Dictionary<string, object>? dict = null;
