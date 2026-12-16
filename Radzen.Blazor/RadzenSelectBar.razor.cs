@@ -133,7 +133,6 @@ namespace Radzen.Blazor
         {
             allItems = items.Concat((Data != null ? Data.Cast<object>() : Enumerable.Empty<object>()).Select((i, index) =>
             {
-                // Items created from Data are not rendered as components, so they need an id for aria-activedescendant.
                 var item = new RadzenSelectBarItem() { UniqueID = $"{GetId()}-{index}" };
                 item.SetText($"{PropertyAccess.GetItemProperty(i, TextProperty)}");
                 item.SetValue(PropertyAccess.GetItemProperty(i, ValueProperty)!);
