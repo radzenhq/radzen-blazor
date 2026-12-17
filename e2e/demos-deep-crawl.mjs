@@ -157,6 +157,15 @@ async function need(page, selector, ctx, what = selector) {
   }
 }
 
+// Click an element that opens a popup. A popup closes when its scrollable parent scrolls,
+// so the scroll that click() does for an element below the fold closes the popup it opens.
+// Scroll first and let it settle, then click.
+async function openPopup(page, loc) {
+  await loc.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await loc.click();
+}
+
 // ---------------------------------------------------------------------------
 // 1. DataGrid filtering - dynamic LINQ + string.Contains/StartsWith.
 //    FilterMode.Simple text columns render an inline `.rz-cell-filter input.rz-textbox`
@@ -201,7 +210,7 @@ drive('DataGrid grouping (expand/collapse)', '/datagrid-grouping-api', async (pa
 //    the EnumExtensions.EnumAsKeyValuePair anonymous {Text,Value} objects.
 drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, ctx) => {
   const filterIcon = await need(page, 'button.rz-grid-filter-icon', ctx, 'column filter icon');
-  await filterIcon.click();
+  await openPopup(page, filterIcon);
   await page.waitForTimeout(ctx.settleMs);
   // Open the enum value dropdown inside the popup (this binds EnumAsKeyValuePair).
   const enumDropdown = page.locator('.rz-overlaypanel .rz-grid-filter .rz-dropdown').last();
@@ -231,7 +240,7 @@ drive('DataGrid enum filter popup', '/datagrid-enum-filter', async (page, ctx) =
 //     lookup search box (`.rz-lookup-search-input`), exercising filter-over-T.
 drive('DropDownDataGrid open + filter', '/dropdown-datagrid', async (page, ctx) => {
   const trigger = await need(page, '.rz-dropdown .rz-dropdown-trigger, .rz-dropdown', ctx, 'dropdown trigger');
-  await trigger.click();
+  await openPopup(page, trigger);
   await page.waitForTimeout(ctx.settleMs);
   const filterInput = page.locator('input.rz-lookup-search-input:visible').first();
   if (await filterInput.count()) {
