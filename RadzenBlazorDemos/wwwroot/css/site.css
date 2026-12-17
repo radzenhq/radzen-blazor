@@ -488,6 +488,24 @@ svg.illustration {
     padding: 2rem !important;
 }
 
+/* The banner keeps its own colors in every theme, dark ones included. */
+.promo-banner {
+    background: url("../images/cheers2027.jpg") no-repeat center top;
+    background-size: cover;
+}
+
+.promo-banner p {
+    padding: 20px 40px;
+    border-radius: 20px;
+    background-color: #FDF3C6;
+    color: #28363c;
+    font-weight: 500;
+}
+
+.promo-banner .rz-link {
+    color: #4340d2;
+}
+
 /* Responsive */
 
 @media (max-width: 1024px) {

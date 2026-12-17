@@ -48,6 +48,11 @@
                 <RadzenColumn Size="12">
                     <RadzenRow class="rz-mx-auto" Style="max-width: 1600px;">
                         <RadzenColumn Size="12" SizeMD=@(example?.Toc != null ? 10 : 12)>
+                            <RadzenStack class="rz-mx-0 rz-mx-sm-6 rz-mx-lg-12 rz-mx-xl-auto rz-mt-6 rz-p-6 rz-py-md-12 rz-mb-0 rz-mb-md-8 promo-banner" Style="max-width: 1760px; border-radius: var(--rz-card-border-radius)" Gap="0" AlignItems="Radzen.AlignItems.Center">
+                                <RadzenText class="rz-m-0" TextAlign="Radzen.TextAlign.Center">
+                                    New Year Promotion: Save <strong>$100 / €100</strong> with code <strong>CHEERS2027</strong> — valid until January 10, 2027. <RadzenLink Text="See Pricing" Path="https://www.radzen.com/pricing" target="_blank"></RadzenLink>
+                                </RadzenText>
+                            </RadzenStack>
                             <DemoBreadcrumb Example="@example" />
                             @Body
                             <DemoSeo Example="@example" />
