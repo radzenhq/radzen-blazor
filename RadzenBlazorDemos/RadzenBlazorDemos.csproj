@@ -33,6 +33,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Localization/RadzenTranslations.json" />
+    <EmbeddedResource Include="Pages\*.razor" Exclude="Pages\*Page.razor" LogicalName="RadzenBlazorDemos.ExampleSources.%(Filename)" WithCulture="false" />
+    <EmbeddedResource Include="Pages\DialogWithPage.razor" LogicalName="RadzenBlazorDemos.ExampleSources.%(Filename)" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.dll" />

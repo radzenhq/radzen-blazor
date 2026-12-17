@@ -104,7 +104,7 @@
         return await Http.GetStringAsync(PageSourceHref);
     }
 
-    string Clean(string source)
+    public static string Clean(string source)
     {
         return Regex.Replace(source, "</?RadzenExample[^>]*>\n", "");
     }
