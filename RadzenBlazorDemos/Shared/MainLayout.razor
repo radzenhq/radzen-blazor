@@ -35,7 +35,7 @@
                     <RadzenAppearanceToggle class="rz-mx-2" />
                     @* Tooltip anchor: 14px above the settings button center, so the tooltip arrow points at the middle of the button in every theme *@
                     <span @ref="premiumThemeTooltipAnchor" style="position: relative; top: -14px; width: 0; height: 0; margin-inline-start: calc(-1 * var(--rz-gap)); pointer-events: none;"></span>
-                    <RadzenSidebarToggle Icon="settings" Click="@(() => { TooltipService.Close(); configSidebarExpanded = !configSidebarExpanded; })" class="rz-m-0" />
+                    <RadzenSidebarToggle Icon="settings" Click="@ToggleConfigSidebar" class="rz-m-0" />
                 </RadzenStack>
             </RadzenColumn>
         </RadzenRow>
@@ -131,6 +131,8 @@
     <PanelMenu />
 </RadzenSidebar>
 <RadzenSidebar Responsive="false" Position="SidebarPosition.End" @bind-Expanded="@configSidebarExpanded" class="rz-sidebar-second" Style="--rz-sidebar-width: 370px; background-color: var(--rz-body-background-color); color: var(--rz-text-color);">
+    @if (configSidebarOpened)
+    {
     <RadzenStack class="rz-p-4" Gap="0">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
             <RadzenText TextStyle="TextStyle.H6" TagName="TagName.Div" class="rz-m-0">Demos Configuration</RadzenText>
@@ -173,6 +175,7 @@
             </Template>
         </RadzenListBox>
     </RadzenStack>
+    }
 </RadzenSidebar>
 </RadzenLayout>
 
@@ -194,6 +197,15 @@
     const string PremiumThemeTooltipKey = "rz-demos-premium-theme-tooltip-dismissed";
     bool sidebarExpanded = true;
     bool configSidebarExpanded = false;
+
+    bool configSidebarOpened;
+
+    void ToggleConfigSidebar()
+    {
+        TooltipService.Close();
+        configSidebarExpanded = !configSidebarExpanded;
+        configSidebarOpened |= configSidebarExpanded;
+    }
     bool rendered;
 
     Example example;
