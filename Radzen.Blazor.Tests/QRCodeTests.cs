@@ -1,5 +1,8 @@
 using Bunit;
 using Microsoft.JSInterop;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -72,7 +75,7 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
-        public void QRCode_Square_Renders_RectModules()
+        public void QRCode_Square_Renders_Modules_As_Single_Path()
         {
             using var ctx = new TestContext();
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -83,9 +86,49 @@ namespace Radzen.Blazor.Tests
                 p.Add(x => x.ModuleShape, QRCodeModuleShape.Square);
             });
 
-            // Square modules use <rect> with width="1" height="1"
-            Assert.Contains(@"width=""1"" height=""1""", component.Markup);
+            Assert.Single(component.FindAll("path"));
+            Assert.DoesNotContain(@"width=""1"" height=""1""", component.Markup);
             Assert.DoesNotContain("<circle", component.Markup);
+        }
+
+        [Theory]
+        [InlineData("AB", 4)]
+        [InlineData("https://blazor.radzen.com/qrcode", 0)]
+        public void QRCode_SquareModulesPath_Covers_Every_Dark_Data_Module_Once(string value, int quietZone)
+        {
+            var modules = RadzenQREncoder.EncodeUtf8(value, RadzenQREcc.Medium);
+            var n = modules.GetLength(0);
+            var expected = new HashSet<(int, int)>();
+
+            for (var r = 0; r < n; r++)
+            {
+                for (var c = 0; c < n; c++)
+                {
+                    var finder = (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+
+                    if (modules[r, c] && !finder)
+                    {
+                        expected.Add((c + quietZone, r + quietZone));
+                    }
+                }
+            }
+
+            var covered = new List<(int, int)>();
+
+            foreach (Match m in Regex.Matches(RadzenQRCode.SquareModulesPath(modules, quietZone), @"M(\d+) (\d+)h(\d+)v1h-\3z"))
+            {
+                var x = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                var y = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+                var length = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
+
+                for (var i = 0; i < length; i++)
+                {
+                    covered.Add((x + i, y));
+                }
+            }
+
+            Assert.Equal(expected.Count, covered.Count);
+            Assert.True(expected.SetEquals(covered));
         }
 
         [Fact]

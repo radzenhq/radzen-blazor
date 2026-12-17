@@ -45,27 +45,30 @@
         @DrawEye(qz, vb - 7 - qz, EyeShapeBottomLeft ?? EyeShape, EyeColorBottomLeft ?? EyeColor ?? Foreground, $"{GetId()}-eye-2")
 
         <!-- data modules (skip eye regions) -->
-        @for (var r = 0; r < n; r++)
+        @if (ModuleShape == QRCodeModuleShape.Square)
         {
-            for (var c = 0; c < n; c++)
+            <path d="@SquareModulesPath(modules, qz)" fill="@Foreground" />
+        }
+        else
+        {
+            for (var r = 0; r < n; r++)
             {
-                if (!modules[r, c]) continue;
-                if (IsFinderCell(r, c, n)) continue; // don't overdraw eyes
+                for (var c = 0; c < n; c++)
+                {
+                    if (!modules[r, c]) continue;
+                    if (IsFinderCell(r, c, n)) continue; // don't overdraw eyes
 
-                var x = c + qz; // quiet zone offset
-                var y = r + qz;
+                    var x = c + qz; // quiet zone offset
+                    var y = r + qz;
 
-                if (ModuleShape == QRCodeModuleShape.Circle)
-                {
-                    <circle cx="@Format(x + 0.5)" cy="@Format(y + 0.5)" r="0.5" fill="@Foreground" />
-                }
-                else if (ModuleShape == QRCodeModuleShape.Rounded)
-                {
-                    <rect x="@Format(x)" y="@Format(y)" width="1" height="1" rx="0.25" ry="0.25" fill="@Foreground" />
-                }
-                else
-                {
-                    <rect x="@Format(x)" y="@Format(y)" width="1" height="1" fill="@Foreground" />
+                    if (ModuleShape == QRCodeModuleShape.Circle)
+                    {
+                        <circle cx="@Format(x + 0.5)" cy="@Format(y + 0.5)" r="0.5" fill="@Foreground" />
+                    }
+                    else
+                    {
+                        <rect x="@Format(x)" y="@Format(y)" width="1" height="1" rx="0.25" ry="0.25" fill="@Foreground" />
+                    }
                 }
             }
         }

@@ -4,6 +4,7 @@ using Radzen.Blazor.Rendering;
 using System;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Radzen.Blazor
@@ -194,6 +195,38 @@ namespace Radzen.Blazor
             bool inTR = r < 7 && c >= n - 7;
             bool inBL = r >= n - 7 && c < 7;
             return inTL || inTR || inBL;
+        }
+
+        internal static string SquareModulesPath(bool[,] modules, int quietZone)
+        {
+            var n = modules.GetLength(0);
+            var path = new StringBuilder();
+
+            for (var r = 0; r < n; r++)
+            {
+                var c = 0;
+
+                while (c < n)
+                {
+                    if (!modules[r, c] || IsFinderCell(r, c, n))
+                    {
+                        c++;
+                        continue;
+                    }
+
+                    var start = c;
+
+                    while (c < n && modules[r, c] && !IsFinderCell(r, c, n))
+                    {
+                        c++;
+                    }
+
+                    var length = c - start;
+                    path.Append(CultureInfo.InvariantCulture, $"M{start + quietZone} {r + quietZone}h{length}v1h-{length}z");
+                }
+            }
+
+            return path.ToString();
         }
 
         /// <summary>
