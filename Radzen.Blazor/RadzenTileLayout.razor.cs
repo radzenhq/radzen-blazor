@@ -226,6 +226,7 @@ namespace Radzen.Blazor
             }
 
             item.SetDragging(true);
+            StateHasChanged();
 
             var rect = await JSRuntime.InvokeAsync<Rect>("Radzen.clientRect", cellsElement);
 
@@ -421,7 +422,7 @@ namespace Radzen.Blazor
         private string GetOverlayStyle()
         {
             return string.Create(CultureInfo.InvariantCulture,
-                $"box-sizing: border-box; display: grid; position: absolute; inset: 0; width: 100%; min-height: 100%; padding: 0; border: 0; pointer-events: none; z-index: 2; {GetGridTracksStyle()}");
+                $"box-sizing: border-box; display: grid; position: absolute; inset: 0; width: 100%; min-height: 100%; padding: 0; border: 0; pointer-events: none; z-index: {(activeItem != null ? 2 : 0)}; {GetGridTracksStyle()}");
         }
 
         private static string GetOverlayCellStyle(int column, int row)

@@ -35,6 +35,10 @@ $tile-overlay-background-color: var(--rz-primary-lighter) !default;
   padding: 0;
   border: 0;
   pointer-events: none;
+  z-index: 0;
+}
+
+.rz-tile-layout-dragging > .rz-tile-layout-overlay {
   z-index: 2;
 }
 
