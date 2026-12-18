@@ -1,9 +1,11 @@
 ﻿@inject NotificationService NotificationService
 
-<div class="rz-p-12 rz-text-align-center">
+<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.Center" Wrap="FlexWrap.Wrap" Gap="1rem" class="rz-p-12">
     <RadzenButton Text="Show notification with duration progress" 
                   Click="@(args => ShowNotification(new NotificationMessage { Severity = NotificationSeverity.Info, Summary = "Info Click Summary", Detail = "Click Me", Duration = 4000, ShowProgress = true, CloseOnClick = true, Payload = DateTime.Now }))" />
-</div>
+    <RadzenButton Text="Show notification that stays open" ButtonStyle="ButtonStyle.Warning"
+                  Click="@(args => ShowNotification(new NotificationMessage { Severity = NotificationSeverity.Warning, Summary = "Stays open", Detail = "Close it with the close button", Duration = -1 }))" />
+</RadzenStack>
 
 @code {
     void ShowNotification(NotificationMessage message)

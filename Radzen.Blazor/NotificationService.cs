@@ -45,7 +45,7 @@ namespace Radzen
         /// <param name="severity">The severity.</param>
         /// <param name="summary">The summary.</param>
         /// <param name="detail">The detail.</param>
-        /// <param name="duration">The duration.</param>
+        /// <param name="duration">The duration. <see cref="System.Threading.Timeout.InfiniteTimeSpan"/> keeps the notification open until it is closed.</param>
         /// <param name="click">The click event.</param>
         public void Notify(NotificationSeverity severity, string summary,
             string detail, TimeSpan duration, Action<NotificationMessage>? click = null)
@@ -59,7 +59,7 @@ namespace Radzen
         /// <param name="severity">The severity.</param>
         /// <param name="summary">The summary.</param>
         /// <param name="detail">The detail.</param>
-        /// <param name="duration">The duration, default of 3 seconds.</param>
+        /// <param name="duration">The duration in milliseconds, default of 3 seconds. A negative value keeps the notification open until it is closed.</param>
         /// <param name="click">The click event.</param>
         /// <param name="closeOnClick">If true, then the notification will be closed when clicked on.</param>
         /// <param name="payload">Used to store a custom payload that can be retreived later in the click event handler.</param>
@@ -91,9 +91,11 @@ namespace Radzen
     public class NotificationMessage : IEquatable<NotificationMessage>
     {
         /// <summary>
-        /// Gets or sets the duration.
+        /// Gets or sets the duration in milliseconds after which the notification closes. A negative value,
+        /// such as -1 or <see cref="System.Threading.Timeout.Infinite"/>, keeps the notification open until the user
+        /// closes it or <see cref="NotificationService"/> removes it. <see cref="ShowProgress"/> has no effect then.
         /// </summary>
-        /// <value>The duration.</value>
+        /// <value>The duration in milliseconds. Defaults to 3000.</value>
         public double? Duration { get; set; } = 3000;
         /// <summary>
         /// Gets or sets the severity.

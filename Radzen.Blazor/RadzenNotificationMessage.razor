@@ -23,7 +23,7 @@
             </div>
             <button type="button" class="notranslate rzi rz-notification-close" aria-label="@(Message?.CloseAriaLabel ?? CloseAriaLabel)" @onclick="@Close" @onclick:stopPropagation="true"></button>
         </div>
-        <RadzenProgressBar ShowValue="false" Visible=@(Message?.Duration != null && Message.ShowProgress)
+        <RadzenProgressBar ShowValue="false" Visible=@(Message?.Duration != null && Message.ShowProgress && !persistent)
         Value=@progress Max="@(Message?.Duration ?? 0)" ProgressBarStyle=@GetProgressBarStyle() />
     </div>
 }
@@ -101,9 +101,18 @@
     System.Timers.Timer? timer;
     ElapsedEventHandler? timerElapsedHandler;
     CancellationTokenSource? closeCts;
+    bool persistent;
 
     protected override void OnInitialized()
     {
+        var duration = Message?.Duration ?? 3000;
+        persistent = !(duration >= 0);
+
+        if (persistent)
+        {
+            return;
+        }
+
         if (Message?.ShowProgress == true)
         {
             timer = new System.Timers.Timer() { Enabled = true };
@@ -112,7 +121,7 @@
         }
 
         closeCts = new CancellationTokenSource();
-        _ = CloseAfterDelayAsync(Convert.ToInt32(Message?.Duration ?? 3000), closeCts.Token);
+        _ = CloseAfterDelayAsync(Convert.ToInt32(Math.Min(duration, int.MaxValue)), closeCts.Token);
     }
 
     private void OnTimerElapsed(object? sender, ElapsedEventArgs args)
