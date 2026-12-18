@@ -29,8 +29,8 @@ Steps to reproduce the behavior:
 
 Alternatively make a new [playground](https://blazor.radzen.com/playground) snippet and paste its URL.
 1. Go to any live demo at https://blazor.radzen.com
-2. Click the **Edit Source** tab.
-3. Then click **Open in Playground**.
+2. Click the **View Code** tab.
+3. Then click **Run**.
 4. Reproduce the problem and save the snippet.
 5. Copy the snippet URL and provide it in the issue description.
 

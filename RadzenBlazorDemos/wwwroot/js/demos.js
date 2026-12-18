@@ -1,13 +1,20 @@
 var require = { paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs' } };
 var instances = {};
+var monacoLoader;
 function loadMonaco() {
-    return new Promise(function (resolve, reject) {
-        if (typeof window.require !== 'function') {
+    monacoLoader = monacoLoader || new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs/loader.min.js';
+        script.onload = function () {
+            window.require(['vs/editor/editor.main'], resolve, reject);
+        };
+        script.onerror = function () {
+            monacoLoader = null;
             reject(new Error('Monaco loader failed to load'));
-            return;
-        }
-        window.require(['vs/editor/editor.main'], resolve, reject);
+        };
+        document.head.appendChild(script);
     });
+    return monacoLoader;
 }
 async function createEditor(element, id, ref, options) {
     try {
@@ -29,14 +36,36 @@ async function createEditor(element, id, ref, options) {
     return instance;
 }
 
-function copy(id) {
-    var text = instances[id].getValue();
-    navigator.clipboard.writeText(text);
-}
+var colorizedSources = new WeakMap();
+document.addEventListener('click', function (e) {
+    var button = e.target.closest && e.target.closest('.code-viewer-copy');
+    if (button) {
+        var code = button.closest('.code-viewer').querySelector('.example-source code');
+        if (code) {
+            navigator.clipboard.writeText(colorizedSources.get(code) || code.textContent);
+        }
+    }
+});
 
-function updateEditorOptions(id, options) {
-    if (instances[id]) {
-        instances[id].updateOptions(options);
+document.addEventListener('copy', function (e) {
+    var selection = document.getSelection();
+    var node = selection && selection.anchorNode;
+    var element = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (element && element.closest('.example-source')) {
+        e.clipboardData.setData('text/plain', selection.toString().replace(/\u00a0/g, ' '));
+        e.preventDefault();
+    }
+});
+
+async function colorizeSource(element) {
+    try {
+        await loadMonaco();
+    } catch (e) {
+        return;
+    }
+    if (element.isConnected) {
+        colorizedSources.set(element, element.textContent);
+        await monaco.editor.colorizeElement(element, { theme: 'vs' });
     }
 }
 

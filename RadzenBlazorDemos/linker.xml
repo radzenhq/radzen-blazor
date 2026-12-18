@@ -1,7 +1,7 @@
 <linker>
-	<!-- The runtime Razor/Roslyn compiler behind Edit Source / Playground relies on the [EventHandler] metadata (e.g. oninput -> ChangeEventArgs) on Microsoft.AspNetCore.Components.Web.EventHandlers to recognize event attributes. Trimming removes that compile-time-only class, so handlers like @oninput=@(args => ...) become literal attributes and fail with CS1660 "Cannot convert lambda expression to type 'bool'". Preserve the assembly so demos compile online. -->
+	<!-- The runtime Razor/Roslyn compiler behind Playground relies on the [EventHandler] metadata (e.g. oninput -> ChangeEventArgs) on Microsoft.AspNetCore.Components.Web.EventHandlers to recognize event attributes. Trimming removes that compile-time-only class, so handlers like @oninput=@(args => ...) become literal attributes and fail with CS1660 "Cannot convert lambda expression to type 'bool'". Preserve the assembly so demos compile online. -->
 	<assembly fullname="Microsoft.AspNetCore.Components.Web" preserve="all"/>
-	<!-- The following types are referenced only by demo source compiled at runtime (Edit Source / Playground), so trimming removes members the runtime compiler needs. Preserve them so those demos compile online. -->
+	<!-- The following types are referenced only by demo source compiled at runtime (Playground), so trimming removes members the runtime compiler needs. Preserve them so those demos compile online. -->
 	<assembly fullname="System.Private.CoreLib">
 		<type fullname="System.Math" preserve="all"/>
 		<!-- Interpolated strings with alignment or format specifiers lower to AppendFormatted overloads the prebuilt demos do not all use, so the trimmer drops them and runtime-compiled demos fail to bind. -->

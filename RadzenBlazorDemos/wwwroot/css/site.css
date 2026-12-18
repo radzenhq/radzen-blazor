@@ -724,6 +724,19 @@ svg.illustration {
 }
 
 
+.example-source {
+    margin: 0;
+    padding: 1rem;
+    max-height: 500px;
+    overflow: auto;
+    background-color: #fffffe;
+    color: #000000;
+    font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 18px;
+    tab-size: 4;
+}
+
 .playground .code-editor {
     height: 100%;
     width: 100%;

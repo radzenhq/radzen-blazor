@@ -131,7 +131,7 @@
     <PanelMenu />
 </RadzenSidebar>
 <RadzenSidebar Responsive="false" Position="SidebarPosition.End" @bind-Expanded="@configSidebarExpanded" class="rz-sidebar-second" Style="--rz-sidebar-width: 370px; background-color: var(--rz-body-background-color); color: var(--rz-text-color);">
-    @if (configSidebarOpened)
+    @if (configSidebarExpanded)
     {
     <RadzenStack class="rz-p-4" Gap="0">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
@@ -198,13 +198,10 @@
     bool sidebarExpanded = true;
     bool configSidebarExpanded = false;
 
-    bool configSidebarOpened;
-
     void ToggleConfigSidebar()
     {
         TooltipService.Close();
         configSidebarExpanded = !configSidebarExpanded;
-        configSidebarOpened |= configSidebarExpanded;
     }
     bool rendered;
 

@@ -53,7 +53,6 @@ builder.Services.AddRadzenComponents();
 builder.Services.AddRadzenQueryStringThemeService();
 
 // Demo services
-builder.Services.AddScoped<CompilerService>();
 builder.Services.AddScoped<ExampleService>();
 
 builder.Services.AddDbContextFactory<NorthwindContext>();

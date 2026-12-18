@@ -39,68 +39,29 @@
 }
 </div>
 <RadzenCard class="rz-p-0 rz-material-3-demo-card">
-    @if (embeddedSource == null)
-    {
-    <RadzenTabs @bind-SelectedIndex="@selectedIndex" class="example-tabs">
+    <RadzenTabs RenderMode="TabRenderMode.Client" Change="@OnTabChange" class="example-tabs">
         <Tabs>
             <RadzenTabsItem Text="Example" Title="Example preview">
-                @(dynamicContent ?? ChildContent)
+                @ChildContent
             </RadzenTabsItem>
-            <RadzenTabsItem Text="Edit Source" Title="View and edit example source code">
-                <div class="source-tab-item rz-pb-2">
-                    <CodeViewer ComponentName="@ComponentName" @bind-Value="@source" ComponentSource="@Source" PageName="@ExampleUrl" Compiled="OnCompiled" />
+            <RadzenTabsItem Text="View Code" Title="View example source code">
+                <div class="source-tab-item">
+                    <CodeViewer @ref="codeViewers[0]" ComponentName="@ComponentName" ComponentSource="@Source" PageName="@ExampleUrl" Source="@embeddedSource" Run="true" />
                 </div>
             </RadzenTabsItem>
-            @foreach (var p in AdditionalSourceCodePages)
+            @{ var index = 1; }
+            @foreach (var file in AdditionalSourceCodePages)
             {
-            <RadzenTabsItem Text="@Path.GetFileName(p)" Icon="code">
-                <div class="source-tab-item rz-pb-2">
-                    <CodeViewer PageName="@p" ReadOnly="true" />
-                </div>
-            </RadzenTabsItem>
-            }
-        </Tabs>
-    </RadzenTabs>
-    }
-    else
-    {
-    <RadzenTabs RenderMode="TabRenderMode.Client" @bind-SelectedIndex="@selectedIndex" Change="@OnTabChange" class="example-tabs">
-        <Tabs>
-            <RadzenTabsItem Text="Example" Title="Example preview">
-                @(dynamicContent ?? ChildContent)
-            </RadzenTabsItem>
-            <RadzenTabsItem Text="Edit Source" Title="View and edit example source code">
-                <div class="source-tab-item rz-pb-2">
-                    <ExampleSource @ref="sourcePanel" Source="@embeddedSource">
-                        <CodeViewer ComponentName="@ComponentName" @bind-Value="@source" ComponentSource="@Source" PageName="@ExampleUrl" Compiled="OnCompiled" />
-                    </ExampleSource>
-                </div>
-            </RadzenTabsItem>
-            @foreach (var p in AdditionalSourceCodePages)
-            {
-            var file = p;
+            var i = index++;
             <RadzenTabsItem Text="@Path.GetFileName(file)" Icon="code">
-                <div class="source-tab-item rz-pb-2">
-                    <ExampleSource @ref="additionalPanels[file]">
-                        <CodeViewer PageName="@file" ReadOnly="true" />
-                    </ExampleSource>
+                <div class="source-tab-item">
+                    <CodeViewer @ref="codeViewers[i]" PageName="@file" />
                 </div>
             </RadzenTabsItem>
             }
         </Tabs>
     </RadzenTabs>
-    }
 </RadzenCard>
-
-@code {
-
-    private int selectedIndex = 0;
-}
-
-@code {
-
-    private RenderFragment dynamicContent;
-}
 
 @code {
 
@@ -143,13 +104,9 @@
 
     DateTime start;
 
-    string source ;
-
     string embeddedSource;
 
-    ExampleSource sourcePanel;
-
-    readonly Dictionary<string, ExampleSource> additionalPanels = new();
+    readonly Dictionary<int, CodeViewer> codeViewers = new();
 
     protected override void OnInitialized()
     {
@@ -163,19 +120,14 @@
         {
             using var reader = new StreamReader(stream);
             embeddedSource = CodeViewer.Clean(reader.ReadToEnd());
-            source = embeddedSource;
         }
     }
 
-    void OnTabChange(int index)
+    async Task OnTabChange(int index)
     {
-        if (index == 1)
+        if (codeViewers.TryGetValue(index - 1, out var viewer))
         {
-            sourcePanel?.Activate();
-        }
-        else if (index > 1 && AdditionalSourceCodePages.ElementAtOrDefault(index - 2) is string file && additionalPanels.TryGetValue(file, out var panel))
-        {
-            panel.Activate();
+            await viewer.ActivateAsync();
         }
     }
 
@@ -187,17 +139,6 @@
         {
             await JSRuntime.InvokeVoidAsync("console.log", $"Page {Name} render time is {(DateTime.Now - start).TotalMilliseconds} ms");
         }
-    }
-
-    void OnCompiled(Type type)
-    {
-        dynamicContent = builder =>
-        {
-            builder.OpenComponent(0, type);
-            builder.CloseComponent();
-        };
-
-        selectedIndex = 0;
     }
 
     public void Dispose()
