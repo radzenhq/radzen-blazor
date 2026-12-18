@@ -724,16 +724,6 @@ namespace Radzen.Blazor
             await OnLoadData(new Radzen.LoadDataArgs() { Skip = 0, Top = PageSize, OrderBy = "" });
         }
 
-        private string GetPropertyFilterExpression(string property, string filterCaseSensitivityOperator)
-        {
-            if (property == null)
-            {
-                property = "it";
-            }
-            var p = $@"({property} == null ? """" : {property})";
-            return $"{p}{filterCaseSensitivityOperator}.{Enum.GetName<StringFilterOperator>(FilterOperator)}(@0)";
-        }
-
         private bool IsColumnFilterPropertyTypeString(RadzenDataGridColumn<object> column)
         {
             if (column.Type == typeof(string))

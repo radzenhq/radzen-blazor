@@ -160,22 +160,6 @@ namespace Radzen.Blazor
                         .ToString();
         }
 
-        private string GetOnInput()
-        {
-            var minArg = Min.HasValue ? Min.Value.ToString(CultureInfo.InvariantCulture) : "null";
-            var maxArg = Max.HasValue ? Max.Value.ToString(CultureInfo.InvariantCulture) : "null";
-            string isNull = IsNullable.ToString().ToLowerInvariant();
-            return (Min != null || Max != null) ? $@"Radzen.numericOnInput(event, {minArg}, {maxArg}, {isNull})" : "";
-        }
-
-        private string GetOnPaste()
-        {
-            var minArg = Min.HasValue ? Min.Value.ToString(CultureInfo.InvariantCulture) : "null";
-            var maxArg = Max.HasValue ? Max.Value.ToString(CultureInfo.InvariantCulture) : "null";
-
-            return (Min != null || Max != null) ? $@"Radzen.numericOnPaste(event, {minArg}, {maxArg})" : "";
-        }
-
         bool? isNullable;
         bool IsNullable
         {

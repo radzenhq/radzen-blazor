@@ -410,16 +410,6 @@ namespace Radzen.Blazor
                                       .AddDisabled(Disabled)
                                       .ToString();
 
-        private string OpenScript()
-        {
-            if (Disabled)
-            {
-                return string.Empty;
-            }
-
-            return $"Radzen.openPopup(this.parentNode, '{PopupID}', true)";
-        }
-
         /// <summary>
         /// Gets or sets the size of the component.
         /// </summary>
