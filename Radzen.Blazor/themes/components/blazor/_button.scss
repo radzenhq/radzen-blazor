@@ -126,7 +126,7 @@ $button-sizes: map.merge(
   line-height: var(--rz-button-line-height);
   text-decoration: none;
   transition: var(--rz-button-transition);
-  -webkit-appearance: none;
+  appearance: none;
 
   &:focus {
     outline: var(--rz-outline-normal);

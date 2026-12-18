@@ -32,7 +32,7 @@ $rz-icon-optical-size: 48 !default;
   /* Support for Firefox. */
   -moz-osx-font-smoothing: grayscale;
 
-  /* Support for IE. */
+  /* Enable ligatures so icon names render as glyphs. */
   font-feature-settings: 'liga';
 }
 

@@ -122,7 +122,7 @@ $rz-carousel-border-radius: var(--rz-card-border-radius) !default;
     background-color: var(--rz-carousel-pager-button-background-color);
     color: var(--rz-carousel-pager-button-color);
     transition: var(--rz-button-transition);
-    -webkit-appearance: none;
+    appearance: none;
 
     &:hover {
         border: var(--rz-carousel-pager-button-hover-border);
