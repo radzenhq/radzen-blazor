@@ -24,7 +24,7 @@ $upload-button-background-color: var(--rz-primary) !default;
   .rz-button {
     @extend %button-sm;
     vertical-align: middle;
-    -webkit-appearance: none !important;
+    appearance: none !important;
   }
 }
 

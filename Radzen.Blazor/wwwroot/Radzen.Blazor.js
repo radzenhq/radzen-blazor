@@ -299,11 +299,8 @@ window.Radzen = {
     timeline.addEventListener('scroll', onTimeline);
     grid.addEventListener('wheel', onGridWheel, { passive: false });
 
-    var resizeObserver = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(runSyncAfterLayout);
-      resizeObserver.observe(root);
-    }
+    var resizeObserver = new ResizeObserver(runSyncAfterLayout);
+    resizeObserver.observe(root);
 
     Radzen[key] = {
       grid: grid,
@@ -720,10 +717,9 @@ window.Radzen = {
       if (frame === null) frame = requestAnimationFrame(measure);
     }
 
-    var resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    var resizeObserver = new ResizeObserver(schedule);
 
     function observe() {
-      if (!resizeObserver) return;
       resizeObserver.disconnect();
       resizeObserver.observe(tablist);
       if (more) resizeObserver.observe(more);
@@ -732,11 +728,11 @@ window.Radzen = {
       }
     }
 
-    var mutationObserver = typeof MutationObserver !== 'undefined' ? new MutationObserver(function () { observe(); schedule(); }) : null;
-    if (mutationObserver) mutationObserver.observe(tablist, { childList: true });
+    var mutationObserver = new MutationObserver(function () { observe(); schedule(); });
+    mutationObserver.observe(tablist, { childList: true });
 
     function onPopupKeydown(e) {
-      if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'Esc') {
+      if (e.key === 'Tab' || e.key === 'Escape') {
         Radzen.closePopup(popupId, instance, 'OnMorePopupClose', null, true);
         if (moreButton) moreButton.focus();
         if (e.key !== 'Tab') {
@@ -770,7 +766,7 @@ window.Radzen = {
 
     function onMoreButtonKeydown(e) {
       if (!popup || popup.style.display !== 'block') return;
-      if (e.key === 'Escape' || e.key === 'Esc') {
+      if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         Radzen.closePopup(popupId, instance, 'OnMorePopupClose', null, true);
@@ -809,8 +805,8 @@ window.Radzen = {
           cancelAnimationFrame(frame);
           frame = null;
         }
-        if (resizeObserver) resizeObserver.disconnect();
-        if (mutationObserver) mutationObserver.disconnect();
+        resizeObserver.disconnect();
+        mutationObserver.disconnect();
         window.removeEventListener('resize', schedule);
         if (popup) {
           popup.removeEventListener('keydown', onPopupKeydown);
@@ -947,10 +943,9 @@ window.Radzen = {
       scheduleReveal(true);
     }
 
-    var resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    var resizeObserver = new ResizeObserver(onResize);
 
     function observe() {
-      if (!resizeObserver) return;
       resizeObserver.disconnect();
       resizeObserver.observe(tablist);
       for (var i = 0; i < tablist.children.length; i++) {
@@ -958,7 +953,7 @@ window.Radzen = {
       }
     }
 
-    var mutationObserver = typeof MutationObserver !== 'undefined' ? new MutationObserver(function (records) {
+    var mutationObserver = new MutationObserver(function (records) {
       var structural = false;
       var tabChanged = false;
       for (var i = 0; i < records.length; i++) {
@@ -971,8 +966,8 @@ window.Radzen = {
       if (structural) observe();
       if (structural || tabChanged) schedule();
       if (tabChanged) scheduleReveal(false);
-    }) : null;
-    if (mutationObserver) mutationObserver.observe(tablist, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
+    });
+    mutationObserver.observe(tablist, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected'] });
 
     tablist.addEventListener('scroll', schedule, { passive: true });
     tablist.addEventListener('wheel', onUserScroll, { passive: true });
@@ -986,8 +981,8 @@ window.Radzen = {
       dispose: function () {
         if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
         if (revealFrame !== null) { cancelAnimationFrame(revealFrame); revealFrame = null; }
-        if (resizeObserver) resizeObserver.disconnect();
-        if (mutationObserver) mutationObserver.disconnect();
+        resizeObserver.disconnect();
+        mutationObserver.disconnect();
         tablist.removeEventListener('scroll', schedule);
         tablist.removeEventListener('wheel', onUserScroll);
         tablist.removeEventListener('touchstart', onUserScroll);
@@ -1644,13 +1639,9 @@ window.Radzen = {
           e.preventDefault();
       };
 
-      var pointerEvents = window.PointerEvent !== undefined;
-
-      panel.addEventListener(pointerEvents ? 'pointerdown' : 'mousedown', state.keyHandler);
+      panel.addEventListener('pointerdown', state.keyHandler);
       panel.addEventListener('click', state.clickHandler);
-      if (pointerEvents) {
-          panel.addEventListener('mousedown', state.mouseDown);
-      }
+      panel.addEventListener('mousedown', state.mouseDown);
       el.addEventListener('focusin', state.focusIn);
       el.addEventListener('focusout', state.focusOut);
 
@@ -1662,11 +1653,9 @@ window.Radzen = {
                   clearTimeout(state.closeTimeout);
               }
               restore();
-              panel.removeEventListener(pointerEvents ? 'pointerdown' : 'mousedown', state.keyHandler);
+              panel.removeEventListener('pointerdown', state.keyHandler);
               panel.removeEventListener('click', state.clickHandler);
-              if (pointerEvents) {
-                  panel.removeEventListener('mousedown', state.mouseDown);
-              }
+              panel.removeEventListener('mousedown', state.mouseDown);
               el.removeEventListener('focusin', state.focusIn);
               el.removeEventListener('focusout', state.focusOut);
               window.removeEventListener('resize', reposition);
@@ -2089,7 +2078,7 @@ window.Radzen = {
     if (ancestor) {
       comboboxes.push(ancestor);
     }
-    if (ul.id && window.CSS && CSS.escape) {
+    if (ul.id) {
       var escapedId = CSS.escape(ul.id);
       var matches = document.querySelectorAll(
         '[aria-controls="' + escapedId + '"][role="combobox"]'
@@ -3128,7 +3117,7 @@ window.Radzen = {
     if (parent.getAttribute && parent.getAttribute('aria-controls') === id) {
       control = parent;
     } else if (parent.querySelector) {
-      control = parent.querySelector('[aria-controls="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+      control = parent.querySelector('[aria-controls="' + CSS.escape(id) + '"]');
     }
     if (!control && parent.getAttribute && parent.getAttribute('role') === 'combobox') {
       control = parent;
@@ -3457,7 +3446,7 @@ window.Radzen = {
         delete popup.__contentResizeObserver;
     }
 
-    if (!position && parent && disableSmartPosition !== true && !popup.__viewportResizeHandler && typeof ResizeObserver !== 'undefined') {
+    if (!position && parent && disableSmartPosition !== true && !popup.__viewportResizeHandler) {
         var observedHeight = popup.getBoundingClientRect().height;
         popup.__contentResizeObserver = new ResizeObserver(function () {
             if (popup.style.display !== 'block') return;
@@ -3500,7 +3489,7 @@ window.Radzen = {
         popup.removeEventListener('keydown', popup.__escapeHandler, true);
     }
     popup.__escapeHandler = function (e) {
-        if (e.key === 'Escape' || e.key === 'Esc') {
+        if (e.key === 'Escape') {
             var menu = popup.querySelector('.rz-menu[role="menu"]');
             if (menu && menu.querySelector('.rz-navigation-item-active')) {
                 return;
@@ -5517,10 +5506,8 @@ window.Radzen = {
       attributeFilter: ['hidden', 'style', 'data-rz-overflow-mode', 'data-rz-overflow-order']
     });
 
-    if (window.ResizeObserver) {
-      state.resizeObserver = new ResizeObserver(refresh);
-      state.resizeObserver.observe(ref);
-    }
+    state.resizeObserver = new ResizeObserver(refresh);
+    state.resizeObserver.observe(ref);
 
     refresh();
   },
@@ -5547,10 +5534,7 @@ window.Radzen = {
       ref.resizeObserver.disconnect();
       delete ref.resizeObserver;
     }
-    if (ref.resizeHandler) {
-      window.removeEventListener('resize', ref.resizeHandler);
-      delete ref.resizeHandler;
-    }
+    delete ref.resizeHandler;
   },
   createResizable: function (ref, instance) {
     ref.resizeHandler = function () {
@@ -5559,12 +5543,8 @@ window.Radzen = {
       try { suppressDisposed(instance.invokeMethodAsync('Resize', rect.width, rect.height)); } catch { }
     };
 
-    if (window.ResizeObserver) {
-      ref.resizeObserver = new ResizeObserver(ref.resizeHandler);
-      ref.resizeObserver.observe(ref);
-    } else {
-      window.addEventListener('resize', ref.resizeHandler);
-    }
+    ref.resizeObserver = new ResizeObserver(ref.resizeHandler);
+    ref.resizeObserver.observe(ref);
 
     var self = this;
     ref._radzenDispose = function () { self.destroyResizable(ref); };
@@ -6011,7 +5991,7 @@ window.Radzen = {
         legendObserver.disconnect();
         legendObserver = null;
       }
-      var legend = observe && window.ResizeObserver ? ref.querySelector(':scope > .rz-legend') : null;
+      var legend = observe ? ref.querySelector(':scope > .rz-legend') : null;
       if (!legend) return;
       var lastSize = null;
       var lastVertical = null;
@@ -8936,15 +8916,12 @@ Radzen.createDataGridColumnVirtualization = function (el, ref) {
     return report();
   });
 
-  var resizeObserver = null;
-  if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(function () {
-      if (scroller.clientWidth !== lastWidth) {
-        report();
-      }
-    });
-    resizeObserver.observe(scroller);
-  }
+  var resizeObserver = new ResizeObserver(function () {
+    if (scroller.clientWidth !== lastWidth) {
+      report();
+    }
+  });
+  resizeObserver.observe(scroller);
 
   function columnOf(target) {
     var table = scroller.querySelector('.rz-grid-table');
@@ -8979,7 +8956,7 @@ Radzen.createDataGridColumnVirtualization = function (el, ref) {
   return { dispose: function () {
     disposed = true;
     scroll.dispose();
-    if (resizeObserver) resizeObserver.disconnect();
+    resizeObserver.disconnect();
     scroller.removeEventListener('focusin', onFocusIn);
     scroller.removeEventListener('focusout', onFocusOut);
   }};
@@ -9007,7 +8984,7 @@ Radzen.createDataGrid = function(el, ref) {
   el.addEventListener('mousedown', onMousedown);
   var table = el.querySelector('.rz-grid-table');
   var frozenObserver = null;
-  if (table && typeof ResizeObserver !== 'undefined') {
+  if (table) {
     frozenObserver = new ResizeObserver(function () {
       Radzen.updateFrozenColumnPositions(el);
       var headerRow = table.querySelector(':scope > thead > tr');
@@ -10004,7 +9981,7 @@ Radzen.scrollElementTo = (scrollable, left, top) => {
 };
 Radzen.linkLabel = function (el, name) {
   if (!el || !name || typeof el.setAttribute !== 'function') return;
-  var escaped = window.CSS && CSS.escape ? CSS.escape(name) : name.replace(/["\\]/g, '\\$&');
+  var escaped = CSS.escape(name);
   var label = document.querySelector('label[for="' + escaped + '"]');
   if (!label || el.contains(label)) return;
   if (!label.id) {

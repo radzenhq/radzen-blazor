@@ -618,7 +618,7 @@ $column-draggable-shadow: 0 8px 10px 0 rgba(0, 0, 0, 0.1) !default;
   flex-direction: column;
 
   &.rz-has-height {
-    // IE 11 can't size without that
+    // Zero base height so the flex layout, not the content, sizes the scrollable area.
     > .rz-datatable-scrollable-wrapper {
       height: 0;
 
