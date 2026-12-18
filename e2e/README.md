@@ -15,8 +15,9 @@ dotnet publish Radzen.Blazor.TrimRuntimeTest/Radzen.Blazor.TrimRuntimeTest.cspro
 ./Radzen.Blazor.TrimRuntimeTest/bin/Release/net11.0/<rid>/publish/Radzen.Blazor.TrimRuntimeTest
 ```
 
-Exit 1 today (getters trimmed). Exit 0 once the library annotates the item-typed component generics with
-`[DynamicallyAccessedMembers(PublicProperties | PublicFields)]`.
+Exits 0 when the item-typed component generics carry
+`[DynamicallyAccessedMembers(PublicProperties | PublicFields)]`, and 1 (listing the trimmed getters) if
+that annotation regresses.
 
 ## 2. WASM gate (faithful browser repro, optional)
 
@@ -31,5 +32,5 @@ cd e2e && npm install && npx playwright install chromium
 TRIM_URL=http://localhost:5050 node trim-smoke.mjs
 ```
 
-Exit 1 today (the drive throws over the trimmed model). Exit 0 once the DAM fix lands (rooting
-`RadzenDataGrid<Order>` preserves `Order`'s members app-wide).
+Exits 0 while the DAM annotations hold (rooting `RadzenDataGrid<Order>` preserves `Order`'s members
+app-wide), and 1 if they regress (the drive throws over the trimmed model).

@@ -13,14 +13,9 @@ using Xunit;
 
 namespace Radzen.Blazor.Tests
 {
-    // Executable form of TRIMMING_AUDIT.md. Each fact below is a trimming/AOT hazard the audit found.
-    //
-    // Tests 1-9 are EXPECTED TO FAIL on current code: they assert the suggested fix is in place, and the
-    // failure message names exactly what to add. As the audit remediations land (DAM annotations,
-    // RUC/RDC attributes, narrowed suppressions) each test turns green - so the
-    // suite doubles as the fix checklist and a permanent regression guard.
-    //
-    // Tests 10-11 are green-now regression guards for already-fixed hazard classes.
+    // Trimming/AOT contract for the library. Each fact pins down a trimming/AOT hazard that has been fixed
+    // (DAM annotations, RUC/RDC attributes, narrowed suppressions) so it cannot regress. A failure
+    // message names exactly what to add.
     public class TrimmingContractTests
     {
         private static readonly Assembly LibraryAssembly = typeof(Radzen.Blazor.RadzenCard).Assembly;
@@ -58,9 +53,9 @@ namespace Radzen.Blazor.Tests
         // ----- Test 2: H1-H4 / M1-M6 / M12 - data components bind by string Property/ValueProperty and
         // reflect over the consumer's model T. Their public generic parameter must carry
         // [DynamicallyAccessedMembers(PublicProperties|PublicFields)] so the trimmer keeps the consumer's
-        // model members. RED now: none are annotated (they rely on suppressions instead). Annotate the
-        // base classes first (PagedDataBoundComponent/DataBoundFormComponent/DropDownBase) so derived
-        // generics inherit, except those that derive from FormComponent<T> directly.
+        // model members. The base classes (PagedDataBoundComponent/DataBoundFormComponent/DropDownBase)
+        // carry the annotation so derived generics inherit it; components that derive from FormComponent<T>
+        // directly carry it themselves.
         // Bucket B exemptions: the value-typed input family. Here the generic parameter is the VALUE type
         // (T = the bound value), NOT the item type of the Data list. The items are bound through the
         // non-generic Data property and reflected by ValueProperty/TextProperty string names, so a DAM on
@@ -167,8 +162,8 @@ namespace Radzen.Blazor.Tests
 
         // ----- Test 4: M13/M31/M32 - APIs that take a System.Type and instantiate / open it must annotate
         // that parameter with [DynamicallyAccessedMembers] (PublicConstructors / All), like the existing
-        // DialogService.Open(Type). RED now: RadzenComponentActivator.Override(Type,Type) and
-        // DialogService.OpenSide(Type)/OpenSideAsync(Type) do not.
+        // DialogService.Open(Type). This covers RadzenComponentActivator.Override(Type,Type) and
+        // DialogService.OpenSide(Type)/OpenSideAsync(Type).
         [Fact]
         public void Type_Parameter_APIs_Have_DAM()
         {
@@ -185,7 +180,7 @@ namespace Radzen.Blazor.Tests
 
         // ----- Test 5: H11 - the public dynamic-LINQ API builds+compiles expression trees over arbitrary
         // T and cannot be made trim-safe; it must propagate [RequiresUnreferencedCode] so consumers are
-        // warned, instead of silencing the warning with a suppression. RED now: no RUC on these methods.
+        // warned, instead of silencing the warning with a suppression.
         [Fact]
         public void DynamicLinq_Public_Methods_Are_RequiresUnreferencedCode()
         {
@@ -310,8 +305,8 @@ namespace Radzen.Blazor.Tests
 
         // ----- Test 8: M7/M8 - RadzenDataGrid/RadzenPivotDataGrid carry broad CLASS-LEVEL trim
         // suppressions that auto-silence ALL future reflection warnings on the type. Suppressions must be
-        // scoped to the specific members that need them. RED now: both carry class-level IL2026/IL2070/
-        // IL2087 suppressions (among others).
+        // scoped to the specific members that need them; IL2026/IL2070/IL2087 must not be suppressed at
+        // class level.
         [Fact]
         public void Data_Components_Have_No_Blanket_ClassLevel_Suppressions()
         {
@@ -341,8 +336,7 @@ namespace Radzen.Blazor.Tests
 
         // ----- Test 9: M15/L6 - ExpressionSerializer serializes an enum filter value as a cast to the
         // enum's FullName, which forces deserialization to resolve the type by string via
-        // AppDomain...GetTypes() (trim/AOT hostile). It should emit a plain numeric value. RED now: the
-        // output contains the enum's FullName.
+        // AppDomain...GetTypes() (trim/AOT hostile). It must emit a plain numeric value instead.
         [Fact]
         public void ExpressionSerializer_Does_Not_Emit_Enum_FullName()
         {

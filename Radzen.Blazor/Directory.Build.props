@@ -29,7 +29,7 @@
     <!-- Enforce code style rules at build (e.g. csharp_prefer_braces). -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     
-    <!-- Don't treat warnings as errors (yet) - too many to fix immediately -->
+    <!-- Off by default; warning-clean projects (e.g. Radzen.Blazor) turn it on in their .csproj -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     
     <!-- Report all analyzer diagnostics -->

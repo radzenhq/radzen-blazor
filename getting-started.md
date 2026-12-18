@@ -31,7 +31,7 @@ More info is available in the <a href="https://learn.microsoft.com/en-us/aspnet/
 </p>
 <h3 id="install"><a href="#install">Install</a></h3>
 <p>
-The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a> nuget package.
+The Radzen Blazor components are distributed via the <a href="https://www.nuget.org/packages/Radzen.Blazor">Radzen.Blazor</a> nuget package.
 </p>
 <p>
   You can add the nuget package to your Blazor application in one of the following ways:
@@ -39,7 +39,7 @@ The Radzen Blazor components are distributed via the <a href="">Radzen.Blazor</a
 <ul>
   <li>Via Visual Studio's Nuget Package Manager <img src="https://blazor.radzen.com/images/nuget-explorer.png"></li>
   <li>Via command line <code>dotnet add package Radzen.Blazor</code></li>
-  <li>By editing your application's <code>.csproj</code> file and adding a package reference <code>lt;PackageReference Include="Radzen.Blazor" Version="*" /&gt;</code></li>
+  <li>By editing your application's <code>.csproj</code> file and adding a package reference <code>&lt;PackageReference Include="Radzen.Blazor" Version="*" /&gt;</code></li>
 </ul>
 <h3 id="import"><a href="#import">Import the namespaces</a></h3>
 <p>
