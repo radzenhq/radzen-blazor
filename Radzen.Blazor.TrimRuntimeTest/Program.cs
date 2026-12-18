@@ -1,4 +1,4 @@
-// Radzen.Blazor.TrimRuntimeTest - deterministic runtime trimming gate (TRIMMING_AUDIT.md, family H1-H4).
+// Radzen.Blazor.TrimRuntimeTest - deterministic runtime trimming gate (hazard family H1-H4).
 //
 // This is a CONSUMER of Radzen.Blazor. It instantiates the item-typed generic components with models
 // from a SEPARATE <IsTrimmable> assembly - exactly how a real app references a Shared/Models project -
@@ -6,13 +6,13 @@
 // property getters. Those getters are read by the components only via reflection (string Property=),
 // so nothing roots them unless a component flows [DynamicallyAccessedMembers] on its generic parameter.
 //
-//   RED today (exit 1): the component generic parameters carry no DAM -> the model getters are trimmed.
-//   GREEN (exit 0): once the library annotates the item-typed component generics with
-//                   [DynamicallyAccessedMembers(PublicProperties | PublicFields)], the trimmer keeps the
-//                   model's public members and every getter below survives.
+//   Exit 0: the item-typed component generics carry
+//           [DynamicallyAccessedMembers(PublicProperties | PublicFields)], so the trimmer keeps the
+//           model's public members and every getter below survives.
+//   Exit 1: an annotation was lost and the trimmer removed model getters (each one is listed).
 //
 // Note: a method that calls dynamic LINQ directly (DynamicExtensions/PropertyAccess) would NOT be a
-// valid red->green gate - the audit's fix for those is [RequiresUnreferencedCode] (a warning), which
+// valid gate - the fix for those is [RequiresUnreferencedCode] (a warning), which
 // does not preserve anything. The closed-generic-component instantiation below is the mechanism the
 // DAM fix actually repairs.
 

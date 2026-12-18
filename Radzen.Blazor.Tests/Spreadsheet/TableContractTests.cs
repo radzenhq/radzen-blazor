@@ -6,8 +6,7 @@ namespace Radzen.Blazor.Spreadsheet.Tests;
 
 #nullable enable
 
-// Contract for the new Table + TableColumn API. One [Fact] per behavior.
-// All tests fail today; each turns green as Pass 1B lands.
+// Contract for the Table + TableColumn API. One [Fact] per behavior.
 public class TableContractTests
 {
     private static (Workbook wb, Worksheet ws) NewSheet(int rows = 10, int cols = 5)
