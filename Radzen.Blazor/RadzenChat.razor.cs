@@ -118,7 +118,6 @@ namespace Radzen.Blazor
     /// </example>
     public partial class RadzenChat : RadzenComponent
     {
-        private List<ChatMessage> internalMessages { get; set; } = new();
         private string CurrentInput { get; set; } = string.Empty;
         private bool IsLoading { get; set; }
         private ElementReference inputElement;

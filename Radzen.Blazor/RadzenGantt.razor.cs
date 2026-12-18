@@ -1019,12 +1019,6 @@ namespace Radzen.Blazor
             GanttColumns.Remove(column);
         }
 
-        internal bool IsTreeColumn(RadzenGanttColumn<TItem> column)
-        {
-            // First declared RadzenGanttColumn is the tree column.
-            return GanttColumns.Count > 0 && ReferenceEquals(GanttColumns[0], column);
-        }
-
         internal sealed record GanttRow(TItem Item, int Level, bool HasChildren, bool IsExpanded);
 
         internal RadzenDataGrid<TItem>? grid;
@@ -1092,8 +1086,6 @@ namespace Radzen.Blazor
         internal IEnumerable<DayOfWeek> TimelineNonWorkingDays => NonWorkingDays;
         internal IEnumerable<GanttMarker>? TimelineMarkers => Markers;
         internal Action<GanttBarRenderEventArgs<TItem>>? TimelineTaskRender => TaskRender;
-        internal RenderFragment<TItem>? TimelineTaskTemplate => TaskTemplate;
-
         internal string RootStyle
         {
             get

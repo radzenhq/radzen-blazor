@@ -185,11 +185,6 @@ namespace Radzen.Blazor
         [Parameter]
         public int VirtualizationOverscanCount { get; set; }
 
-        internal void SetAllowVirtualization(bool allowVirtualization)
-        {
-            AllowVirtualization = allowVirtualization;
-        }
-
         internal Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize<TItem>? virtualize;
         internal Microsoft.AspNetCore.Components.Web.Virtualization.Virtualize<GroupResult>? groupVirtualize;
 
@@ -3916,11 +3911,6 @@ namespace Radzen.Blazor
         [Parameter]
         public DataGridGridLines GridLines { get; set; } = DataGridGridLines.Default;
 
-        internal static bool ShowGridLines(RadzenDataGridColumn<TItem> column)
-        {
-            return column.Columns != null || column.Parent != null;
-        }
-
         /// <summary>
         /// Gets or sets the ability to automatically goto the first page when sorting is changed.
         /// </summary>
@@ -4674,12 +4664,6 @@ namespace Radzen.Blazor
             .Add("rz-density-compact", Density == Density.Compact)
             .Add("rz-selectable", RowSelect.HasDelegate || ValueChanged.HasDelegate || SelectionMode == DataGridSelectionMode.Multiple)
             .ToString();
-
-        internal string getHeaderStyle()
-        {
-            var additionalStyle = Style != null && Style.Contains("height:", StringComparison.Ordinal) ? "padding-right: 17px;" : "";
-            return $"margin-left:0px;{additionalStyle}";
-        }
 
         /// <summary>
         /// Gets the query.

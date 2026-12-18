@@ -6,15 +6,6 @@
 @typeparam TItem
 @inherits PagedDataBoundComponent<TItem>
 
-@functions {
-    private bool IsRowHeaderExpanded(int level, List<string> parentValues)
-    {
-        if (level == 0) return true;
-        var pathKey = string.Join("|", parentValues);
-        return !_collapsedRowGroups.ContainsKey(pathKey) || !_collapsedRowGroups[pathKey];
-    }
-}
-
 <CascadingValue Value=this>
 @if (Columns != null)
 {

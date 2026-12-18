@@ -1304,43 +1304,6 @@ namespace Radzen.Blazor
         }
 
         /// <summary>
-        /// Gets the items for a specific row.
-        /// </summary>
-        /// <param name="pivotRow">The pivot row data.</param>
-        /// <returns>The items for this row.</returns>
-        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(TrimMessages.Trimming, TrimMessages.IL2026, Justification = TrimMessages.DataTypePreserved)]
-        private IQueryable<TItem> GetRowItems(PivotBodyRow pivotRow)
-        {
-            if (Data == null || pivotRows.Count == 0)
-            {
-                return Enumerable.Empty<TItem>().AsQueryable();
-            }
-
-            var items = PagedView;
-
-            // Filter items based on row header values. Ignore padded row header cells (they have null PathKey).
-            for (int i = 0; i < pivotRow.RowHeaderCells.Count && i < pivotRows.Count; i++)
-            {
-                var cell = pivotRow.RowHeaderCells[i];
-                if (cell.PathKey == null)
-                {
-                    continue; // Skip padding cells added to align depths
-                }
-
-                var pr = pivotRows[i];
-                if (pr?.Property != null)
-                {
-                    var property = pr.Property;
-                    var value = ExpressionSerializer.FormatValue(cell.Value ?? "") ?? "";
-                    items = property.Contains("it[", StringComparison.Ordinal) ?
-                           items.Where($@"it => {property} == {value}") : items.Where($@"i => i.{property} == {value}");
-                }
-            }
-
-            return items;
-        }
-
-        /// <summary>
         /// Toggles the drill down state for a column group.
         /// </summary>
         /// <param name="pathKey">The path key identifying the column group.</param>
@@ -1709,8 +1672,6 @@ namespace Radzen.Blazor
                 {
                     row.ValueCells.Add(bucketView != null ? GetAggregateValue(bucketView, aggregate) : null!);
                 }
-
-                row.VisibleColumnLeaves.Add(colPath);
             }
         }
 
@@ -1881,18 +1842,6 @@ namespace Radzen.Blazor
             return node.Children.Sum(GetLeafCount);
         }
 
-        private string? GetWidthForColumnPath(List<object> colPath)
-        {
-            if (colPath.Count == 0 || pivotColumns.Count == 0)
-            {
-                return null;
-            }
-
-            // For now, return the width of the first column
-            // In a more complex implementation, you might want to calculate based on the path
-            return pivotColumns[0].Width;
-        }
-
         /// <summary>
         /// Gets the frozen cell class for row headers based on their position.
         /// </summary>
@@ -1977,27 +1926,7 @@ namespace Radzen.Blazor
         {
             public List<RowHeaderCell> RowHeaderCells { get; set; } = new List<RowHeaderCell>();
             public List<object?> ValueCells { get; set; } = new List<object?>();
-            public List<List<object>> VisibleColumnLeaves { get; set; } = new List<List<object>>();
             public List<TItem> Items { get; set; } = new List<TItem>();
-        }
-
-        // Returns the union of all visible column leaves for the current view
-        private static List<List<object>> GetVisibleColumnLeaves(List<PivotBodyRow> rows)
-        {
-            var set = new HashSet<string>();
-            var result = new List<List<object>>();
-            foreach (var row in rows)
-            {
-                foreach (var colPath in row.VisibleColumnLeaves)
-                {
-                    var key = string.Join("|", colPath.Select(x => x?.ToString() ?? ""));
-                    if (set.Add(key))
-                    {
-                        result.Add(colPath);
-                    }
-                }
-            }
-            return result;
         }
 
         // Pads all PivotBodyRow.RowHeaderCells to the maximum depth among all rows
@@ -2082,18 +2011,6 @@ namespace Radzen.Blazor
             }
 
             await Task.CompletedTask;
-        }
-
-        /// <summary>
-        /// Gets the column for a header cell.
-        /// </summary>
-        private RadzenPivotColumn<TItem>? GetColumnForHeaderCell(ColumnHeaderCell cell)
-        {
-            if (cell.Level < pivotColumns.Count)
-            {
-                return pivotColumns[cell.Level];
-            }
-            return null;
         }
 
         /// <summary>

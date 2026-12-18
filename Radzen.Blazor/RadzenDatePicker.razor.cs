@@ -741,11 +741,6 @@ namespace Radzen.Blazor
             }
         }
 
-        internal string GetCalendarAriaLabel()
-        {
-            return GetMonthTitle(CurrentDate);
-        }
-
         internal string GetMonthTitle(DateTime month)
         {
             try

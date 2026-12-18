@@ -786,26 +786,6 @@ namespace Radzen.Blazor
         Task IRadzenSpiderChart.Refresh() => Refresh();
 
 
-        /// <summary>
-        /// Highlights a series on hover.
-        /// </summary>
-        internal void HighlightSeries(IRadzenSpiderSeries series)
-        {
-            HoveredSeries = series;
-            IsLegendHover = true;
-            InvokeAsync(StateHasChanged);
-        }
-
-        /// <summary>
-        /// Clears series highlight.
-        /// </summary>
-        internal void ClearHighlight()
-        {
-            HoveredSeries = null;
-            IsLegendHover = false;
-            InvokeAsync(StateHasChanged);
-        }
-
         private bool visibleChanged;
 
         /// <inheritdoc />
