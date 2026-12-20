@@ -176,6 +176,50 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task SplitsParallelToolCallsThatAllReportIndexZero()
+        {
+            // Gemini's OpenAI-compatible endpoint streams each parallel call as its own chunk with index 0 and a distinct id.
+            var (client, _) = CreateClient((_, _) => Sse(
+                """{"id":"resp-6","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"call_a","type":"function","function":{"name":"get_weather","arguments":"{\"city\":\"Sofia\"}"}}]}}]}""",
+                """{"id":"resp-6","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_b","type":"function","function":{"name":"get_time","arguments":"{\"zone\":"}}]}}]}""",
+                """{"id":"resp-6","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"UTC\"}"}}]},"finish_reason":"stop"}]}"""));
+
+            var updates = new List<ChatResponseUpdate>();
+
+            await foreach (var update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Weather and time?")]))
+            {
+                updates.Add(update);
+            }
+
+            var calls = updates.SelectMany(update => update.Contents.OfType<FunctionCallContent>()).ToList();
+            Assert.Equal(2, calls.Count);
+            Assert.Equal("call_a", calls[0].CallId);
+            Assert.Equal("get_weather", calls[0].Name);
+            Assert.Equal("Sofia", ((JsonElement)calls[0].Arguments!["city"]!).GetString());
+            Assert.Equal("call_b", calls[1].CallId);
+            Assert.Equal("get_time", calls[1].Name);
+            Assert.Equal("UTC", ((JsonElement)calls[1].Arguments!["zone"]!).GetString());
+        }
+
+        [Fact]
+        public async Task SplitsParallelToolCallsWithoutIdsByName()
+        {
+            var (client, _) = CreateClient((_, _) => Sse(
+                """{"id":"resp-7","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_weather","arguments":"{\"city\":\"Varna\"}"}}]}}]}""",
+                """{"id":"resp-7","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_time","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}"""));
+
+            var updates = new List<ChatResponseUpdate>();
+
+            await foreach (var update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Weather and time?")]))
+            {
+                updates.Add(update);
+            }
+
+            var calls = updates.SelectMany(update => update.Contents.OfType<FunctionCallContent>()).ToList();
+            Assert.Equal(["get_weather", "get_time"], calls.Select(call => call.Name));
+        }
+
+        [Fact]
         public async Task SendsToolsHistoryAndAuthorization()
         {
             var (client, handler) = CreateClient((_, _) => Sse("""{"id":"resp-3","choices":[{"index":0,"delta":{"content":"Sunny."},"finish_reason":"stop"}]}"""));
