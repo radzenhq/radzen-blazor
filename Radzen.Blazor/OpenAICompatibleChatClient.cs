@@ -310,17 +310,38 @@ public sealed class OpenAICompatibleChatClient : IChatClient
             return;
         }
 
-        var index = toolCall.TryGetProperty("index", out var indexElement) && indexElement.ValueKind == JsonValueKind.Number && indexElement.TryGetInt32(out var parsedIndex) ? parsedIndex : toolCalls.Count;
+        var index = 0;
+        var hasIndex = toolCall.TryGetProperty("index", out var indexElement) && indexElement.ValueKind == JsonValueKind.Number && indexElement.TryGetInt32(out index);
+        var id = toolCall.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String ? idElement.GetString() : null;
+        string? name = null;
 
-        if (!toolCalls.TryGetValue(index, out var pending))
+        if (toolCall.TryGetProperty("function", out var nameFunction) && nameFunction.ValueKind == JsonValueKind.Object && nameFunction.TryGetProperty("name", out var nameProperty) && nameProperty.ValueKind == JsonValueKind.String)
         {
-            pending = new PendingToolCall();
-            toolCalls[index] = pending;
+            name = nameProperty.GetString();
         }
 
-        if (toolCall.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String)
+        // Some backends (e.g. Gemini's OpenAI-compatible endpoint) send every parallel call with index 0,
+        // so a chunk that carries a different id (or name when no ids are sent) starts a new call.
+        var pending = hasIndex ? toolCalls.Values.LastOrDefault(p => p.Index == index) : null;
+
+        if (pending != null && !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pending.Id) && id != pending.Id)
         {
-            pending.Id = idElement.GetString();
+            pending = null;
+        }
+        else if (pending != null && string.IsNullOrEmpty(id) && string.IsNullOrEmpty(pending.Id) && !string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(pending.Name) && name != pending.Name)
+        {
+            pending = null;
+        }
+
+        if (pending == null)
+        {
+            pending = new PendingToolCall { Index = hasIndex ? index : null };
+            toolCalls[toolCalls.Count] = pending;
+        }
+
+        if (!string.IsNullOrEmpty(id))
+        {
+            pending.Id = id;
         }
 
         if (toolCall.TryGetProperty("function", out var function) && function.ValueKind == JsonValueKind.Object)
@@ -862,6 +883,8 @@ public sealed class OpenAICompatibleChatClient : IChatClient
     private sealed class PendingToolCall
     {
         public string? Id { get; set; }
+
+        public int? Index { get; set; }
 
         public string Name { get; set; } = string.Empty;
 
