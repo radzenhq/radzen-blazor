@@ -52,6 +52,9 @@ $chip-list-gap: 0.5rem !default;
   }
 
   .rz-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--rz-chip-border-radius);
     box-shadow: none;
     align-self: center;
