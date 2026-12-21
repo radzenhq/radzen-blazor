@@ -320,17 +320,21 @@ public sealed class OpenAICompatibleChatClient : IChatClient
             name = nameProperty.GetString();
         }
 
-        // Some backends (e.g. Gemini's OpenAI-compatible endpoint) send every parallel call with index 0,
-        // so a chunk that carries a different id (or name when no ids are sent) starts a new call.
+        // Some backends (e.g. Gemini's OpenAI-compatible endpoint) send every parallel call with index 0.
+        // A new call starts only on a chunk that carries a function name, and either its id differs from the
+        // pending call's id or neither has an id and the pending call already has arguments. Continuation chunks
+        // (no name) never split, so backends that repeat or change ids, or stream the name in pieces, keep working.
         var pending = hasIndex ? toolCalls.Values.LastOrDefault(p => p.Index == index) : null;
 
-        if (pending != null && !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pending.Id) && id != pending.Id)
+        if (pending != null && !string.IsNullOrEmpty(name))
         {
-            pending = null;
-        }
-        else if (pending != null && string.IsNullOrEmpty(id) && string.IsNullOrEmpty(pending.Id) && !string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(pending.Name) && name != pending.Name)
-        {
-            pending = null;
+            var idDiffers = !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pending.Id) && id != pending.Id;
+            var sameCallWithoutIds = string.IsNullOrEmpty(id) && string.IsNullOrEmpty(pending.Id) && pending.Arguments.Length > 0;
+
+            if (idDiffers || sameCallWithoutIds)
+            {
+                pending = null;
+            }
         }
 
         if (pending == null)

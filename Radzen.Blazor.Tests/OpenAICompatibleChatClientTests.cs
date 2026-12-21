@@ -219,6 +219,56 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(["get_weather", "get_time"], calls.Select(call => call.Name));
         }
 
+        private static async Task<List<FunctionCallContent>> ReadToolCalls(params string[] chunks)
+        {
+            var (client, _) = CreateClient((_, _) => Sse(chunks));
+            var updates = new List<ChatResponseUpdate>();
+
+            await foreach (var update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "Weather?")]))
+            {
+                updates.Add(update);
+            }
+
+            return updates.SelectMany(update => update.Contents.OfType<FunctionCallContent>()).ToList();
+        }
+
+        [Fact]
+        public async Task KeepsOneToolCallWhenEveryChunkCarriesANewId()
+        {
+            // Some backends send a fresh id with every chunk of the same call; only the first chunk has the name.
+            var calls = await ReadToolCalls(
+                """{"id":"resp-8","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_weather","arguments":"{\"city\":"}}]}}]}""",
+                """{"id":"resp-8","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_2","function":{"arguments":"\"Sofia\"}"}}]},"finish_reason":"tool_calls"}]}""");
+
+            var call = Assert.Single(calls);
+            Assert.Equal("get_weather", call.Name);
+            Assert.Equal("Sofia", ((JsonElement)call.Arguments!["city"]!).GetString());
+        }
+
+        [Fact]
+        public async Task KeepsOneToolCallWhenTheNameIsStreamedInPiecesWithoutIds()
+        {
+            var calls = await ReadToolCalls(
+                """{"id":"resp-9","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_"}}]}}]}""",
+                """{"id":"resp-9","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"weather","arguments":"{\"city\":\"Sofia\"}"}}]},"finish_reason":"tool_calls"}]}""");
+
+            var call = Assert.Single(calls);
+            Assert.Equal("get_weather", call.Name);
+            Assert.Equal("Sofia", ((JsonElement)call.Arguments!["city"]!).GetString());
+        }
+
+        [Fact]
+        public async Task SplitsTwoCallsToTheSameFunctionWithoutIds()
+        {
+            var calls = await ReadToolCalls(
+                """{"id":"resp-10","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_weather","arguments":"{\"city\":\"Sofia\"}"}}]}}]}""",
+                """{"id":"resp-10","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"get_weather","arguments":"{\"city\":\"Varna\"}"}}]},"finish_reason":"tool_calls"}]}""");
+
+            Assert.Equal(2, calls.Count);
+            Assert.Equal("Sofia", ((JsonElement)calls[0].Arguments!["city"]!).GetString());
+            Assert.Equal("Varna", ((JsonElement)calls[1].Arguments!["city"]!).GetString());
+        }
+
         [Fact]
         public async Task SendsToolsHistoryAndAuthorization()
         {
