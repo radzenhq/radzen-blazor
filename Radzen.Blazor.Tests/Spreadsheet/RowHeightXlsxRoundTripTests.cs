@@ -63,4 +63,36 @@ public class RowHeightXlsxRoundTripTests
         Assert.Equal(45, third.Sheets[0].Rows[0]);
         Assert.Equal(first.Sheets[0].Rows[1], third.Sheets[0].Rows[1]);
     }
+
+    [Fact]
+    public void Default_row_height_is_written_in_points()
+    {
+        var workbook = new Workbook();
+        var sheet = workbook.AddSheet("Sheet1", 2, 1);
+        sheet.Cells[0, 0].Value = "x";
+
+        using var stream = Save(workbook);
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+        using var part = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var document = XDocument.Load(part);
+        var format = document.Descendants(Main + "sheetFormatPr").Single();
+        var row = document.Descendants(Main + "row").Single();
+
+        Assert.Equal("16.5", (string?)format.Attribute("defaultRowHeight"));
+        Assert.Equal("1", (string?)format.Attribute("customHeight"));
+        Assert.Null(row.Attribute("ht"));
+    }
+
+    [Fact]
+    public void Default_row_height_survives_load_and_save()
+    {
+        var workbook = new Workbook();
+        var sheet = workbook.AddSheet("Sheet1", 2, 1);
+        sheet.Cells[0, 0].Value = "x";
+
+        var loaded = SaveAndLoad(SaveAndLoad(workbook)).Sheets[0];
+
+        Assert.Equal(22, loaded.Rows[0]);
+        Assert.Equal(22, loaded.Rows[1]);
+    }
 }

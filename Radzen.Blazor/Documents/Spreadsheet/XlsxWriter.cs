@@ -1364,7 +1364,8 @@ class XlsxWriter(Workbook sourceWorkbook)
     {
         return new XElement(XName.Get("sheetFormatPr", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
             new XAttribute("defaultColWidth", ColumnWidthConversion.PixelsToChars(sheet.Columns.Size)),
-            new XAttribute("defaultRowHeight", "14.25"));
+            new XAttribute("defaultRowHeight", PixelsToPoints(sheet.Rows.Size)),
+            new XAttribute("customHeight", "1"));
     }
 
     private static XElement CreatePageMargins()
