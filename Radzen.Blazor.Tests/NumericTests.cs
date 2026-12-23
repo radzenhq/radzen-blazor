@@ -10,6 +10,35 @@ namespace Radzen.Blazor.Tests
 {
     public class NumericTests
     {
+        [Theory]
+        [InlineData("en-US")]
+        [InlineData("sv-SE")]
+        [InlineData("nb-NO")]
+        [InlineData("hr-HR")]
+        [InlineData("he-IL")]
+        [InlineData("ar-EG")]
+        public void Numeric_ParsesNegativeSignOfCultureAndHyphen(string name)
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(name);
+
+            foreach (var text in new[] { (-6m).ToString(culture), "-6" })
+            {
+                using var ctx = new TestContext();
+                ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+                decimal? value = null;
+
+                var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters =>
+                {
+                    parameters.Add(p => p.Culture, culture);
+                    parameters.Add(p => p.ValueChanged, args => value = args);
+                });
+
+                component.Find("input").Change(text);
+
+                Assert.Equal(-6m, value);
+            }
+        }
+
         [Fact]
         public void Numeric_Renders_CssClasses()
         {
