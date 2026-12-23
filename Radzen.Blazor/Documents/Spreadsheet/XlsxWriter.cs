@@ -1723,12 +1723,14 @@ class XlsxWriter(Workbook sourceWorkbook)
 
         var placeholders = CreateMergePlaceholders(sheet);
         var styledRows = CollectStyledRowIndices(sheet);
+        var lastHiddenRow = sheet.Rows.GetHiddenIndices().DefaultIfEmpty(-1).Max();
 
         var cellIndex = 0;
         var placeholderIndex = 0;
         var styledRowIndex = 0;
 
-        while (cellIndex < count || placeholderIndex < placeholders.Count)
+        while (cellIndex < count || placeholderIndex < placeholders.Count
+            || (styledRowIndex < styledRows.Count && styledRows[styledRowIndex] <= lastHiddenRow))
         {
             var row = int.MaxValue;
 

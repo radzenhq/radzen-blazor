@@ -286,16 +286,22 @@ public class WorkbookStreamedRowsTests
     }
 
     [Fact]
-    public async Task Hidden_rows_do_not_move_the_start_of_the_stream()
+    public async Task Streamed_rows_start_below_hidden_rows()
     {
         var workbook = Framed();
-        workbook.Sheets[0].Rows.Hide(2);
+        var built = workbook.Sheets[0];
+        built.Rows[1] = 45;
+        built.Rows.Hide(2);
+        built.Rows[3] = 45;
 
-        var stream = await Save(workbook, Rows(Order(0), Order(1), Order(2)));
+        var stream = await Save(workbook, Rows(Order(0), Order(1)));
 
-        Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
-        Assert.Null(Row(stream, 2).Attribute("hidden"));
+        Assert.Equal(["1", "2", "3", "4", "5"], RowNumbers(stream));
         Assert.Equal("1", (string?)Row(stream, 3).Attribute("hidden"));
+        Assert.Empty(Row(stream, 3).Elements());
+        Assert.Null(Row(stream, 4).Attribute("hidden"));
+        Assert.NotNull(Row(stream, 4).Attribute("ht"));
+        Assert.Equal("order 0", Read(stream).Cells[3, 0].Value);
     }
 
     [Fact]
@@ -322,9 +328,16 @@ public class WorkbookStreamedRowsTests
         built.Rows[1] = 30;
         built.Rows[8] = 50;
         built.Rows[5] = 45;
-        built.Rows.Hide(5);
 
-        var stream = await Save(workbook, Rows(Order(0), Order(1)));
+        async IAsyncEnumerable<CellData?[]> Source()
+        {
+            yield return Order(0);
+            await Task.Yield();
+            built.Rows.Hide(5);
+            yield return Order(1);
+        }
+
+        var stream = await Save(workbook, Source());
 
         Assert.Equal(["1", "2", "3", "6", "9"], RowNumbers(stream));
         Assert.NotNull(Row(stream, 2).Attribute("ht"));
