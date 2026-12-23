@@ -1225,6 +1225,7 @@ class XlsxWriter(Workbook sourceWorkbook)
     {
         var saved = session.Sheet!;
         var writer = saved.Writer!;
+        WriteStyledRowsAfter(writer, saved.Sheet, saved.Last);
         writer.WriteEndElement();
 
         foreach (var element in saved.Document.Root!.Elements().SkipWhile(e => e.Name != SheetDataElement).Skip(1))
@@ -1730,7 +1731,7 @@ class XlsxWriter(Workbook sourceWorkbook)
         var placeholderIndex = 0;
         var styledRowIndex = 0;
 
-        while (cellIndex < count || placeholderIndex < placeholders.Count || styledRowIndex < styledRows.Count)
+        while (cellIndex < count || placeholderIndex < placeholders.Count)
         {
             var row = int.MaxValue;
 
@@ -1821,6 +1822,19 @@ class XlsxWriter(Workbook sourceWorkbook)
         }
 
         return last;
+    }
+
+    private void WriteStyledRowsAfter(XmlWriter writer, Worksheet sheet, int last)
+    {
+        foreach (var row in CollectStyledRowIndices(sheet))
+        {
+            if (row > last)
+            {
+                WriteRowStart(writer, sheet, row, firstColumn: -1, lastColumn: -1);
+                writer.WriteEndElement();
+                last = row;
+            }
+        }
     }
 
     private void WriteRowStart(XmlWriter writer, Worksheet sheet, int row, int firstColumn, int lastColumn)

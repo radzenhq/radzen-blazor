@@ -83,6 +83,9 @@ public class WorkbookStreamedRowsTests
         Part(stream, "xl/worksheets/sheet1.xml").Descendants(Main + "row")
             .Single(r => (string?)r.Attribute("r") == number.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    private static string?[] RowNumbers(MemoryStream stream) =>
+        Part(stream, "xl/worksheets/sheet1.xml").Descendants(Main + "row").Select(r => (string?)r.Attribute("r")).ToArray();
+
     private static async IAsyncEnumerable<(CellData? Data, Format? Format)[]> FormattedRows(params (CellData? Data, Format? Format)[][] rows)
     {
         foreach (var row in rows)
@@ -256,6 +259,134 @@ public class WorkbookStreamedRowsTests
         var sheet = Read(await Save(Framed(rows: 50), Rows(Order(0))));
 
         Assert.Equal("order 0", sheet.Cells[1, 0].Value);
+    }
+
+    [Fact]
+    public async Task Rows_with_only_a_height_do_not_move_the_start_of_the_stream()
+    {
+        var workbook = new Workbook();
+        var built = workbook.AddSheet("S", 1, 1);
+        built.Rows[1] = 45;
+        built.Rows[2] = 45;
+
+        var stream = await Save(workbook, Rows(Order(0), Order(1), Order(2), Order(3)));
+        var sheet = Read(stream);
+
+        Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
+
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.Equal($"order {i}", sheet.Cells[i, 0].Value);
+        }
+
+        Assert.Null(Row(stream, 1).Attribute("ht"));
+        Assert.NotNull(Row(stream, 2).Attribute("ht"));
+        Assert.NotNull(Row(stream, 3).Attribute("ht"));
+        Assert.Null(Row(stream, 4).Attribute("ht"));
+    }
+
+    [Fact]
+    public async Task Hidden_rows_do_not_move_the_start_of_the_stream()
+    {
+        var workbook = Framed();
+        workbook.Sheets[0].Rows.Hide(2);
+
+        var stream = await Save(workbook, Rows(Order(0), Order(1), Order(2)));
+
+        Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
+        Assert.Null(Row(stream, 2).Attribute("hidden"));
+        Assert.Equal("1", (string?)Row(stream, 3).Attribute("hidden"));
+    }
+
+    [Fact]
+    public async Task Rows_with_only_a_height_between_built_rows_stay_above_the_stream()
+    {
+        var workbook = new Workbook();
+        var built = workbook.AddSheet("S", 5, 1);
+        built.Cells[0, 0].SetValue("Name");
+        built.Rows[1] = 45;
+        built.Cells[2, 0].SetValue("built");
+
+        var stream = await Save(workbook, Rows(Order(0)));
+
+        Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
+        Assert.NotNull(Row(stream, 2).Attribute("ht"));
+        Assert.Equal("order 0", Read(stream).Cells[3, 0].Value);
+    }
+
+    [Fact]
+    public async Task Rows_with_only_a_height_past_the_end_of_the_stream_are_written_once()
+    {
+        var workbook = Framed();
+        var built = workbook.Sheets[0];
+        built.Rows[1] = 30;
+        built.Rows[8] = 50;
+        built.Rows[5] = 45;
+        built.Rows.Hide(5);
+
+        var stream = await Save(workbook, Rows(Order(0), Order(1)));
+
+        Assert.Equal(["1", "2", "3", "6", "9"], RowNumbers(stream));
+        Assert.NotNull(Row(stream, 2).Attribute("ht"));
+        Assert.NotNull(Row(stream, 6).Attribute("ht"));
+        Assert.Equal("1", (string?)Row(stream, 6).Attribute("hidden"));
+        Assert.NotNull(Row(stream, 9).Attribute("ht"));
+    }
+
+    [Fact]
+    public async Task A_height_past_the_end_of_the_stream_does_not_widen_a_table()
+    {
+        var workbook = Framed(built: 1);
+        var built = workbook.Sheets[0];
+        built.AddTable("Orders", RangeRef.Parse("A1:C2"));
+        built.Rows[9] = 45;
+
+        var stream = await Save(workbook, Rows(Order(0)));
+
+        Assert.Equal(["1", "2", "3", "10"], RowNumbers(stream));
+        Assert.Equal(RangeRef.Parse("A1:C3"), Read(stream).Tables.Single().Range);
+    }
+
+    [Fact]
+    public async Task A_height_set_while_the_rows_are_read_applies_to_the_next_row()
+    {
+        var workbook = Framed();
+        var built = workbook.Sheets[0];
+
+        async IAsyncEnumerable<CellData?[]> Source()
+        {
+            for (var i = 1; i < 4; i++)
+            {
+                await Task.Yield();
+
+                if (i == 2)
+                {
+                    built.Rows[i] = 45;
+                }
+
+                yield return Order(i);
+            }
+        }
+
+        var stream = await Save(workbook, Source());
+
+        Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
+        Assert.Null(Row(stream, 2).Attribute("ht"));
+        Assert.NotNull(Row(stream, 3).Attribute("ht"));
+        Assert.Null(Row(stream, 4).Attribute("ht"));
+    }
+
+    [Fact]
+    public void Synchronous_save_keeps_a_height_below_the_content()
+    {
+        var workbook = Framed();
+        workbook.Sheets[0].Rows[4] = 45;
+        using var stream = new MemoryStream();
+
+        workbook.SaveToStream(stream);
+
+        Assert.Equal(["1", "5"], RowNumbers(stream));
+        Assert.NotNull(Row(stream, 5).Attribute("ht"));
     }
 
     [Fact]
