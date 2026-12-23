@@ -21,6 +21,8 @@ class XlsxWriter(Workbook sourceWorkbook)
     private static string PixelsToEmu(double pixels) =>
         ((long)Math.Round(pixels * EmuPerPixel)).ToString(CultureInfo.InvariantCulture);
 
+    private static double PixelsToPoints(double pixels) => pixels * (72.0 / 96.0);
+
     private readonly IReadOnlyList<Worksheet> sheets = sourceWorkbook.Sheets;
 
     private const int ScratchLength = 64;
@@ -1827,7 +1829,7 @@ class XlsxWriter(Workbook sourceWorkbook)
 
         if (Math.Abs(sheet.Rows[row] - sheet.Rows.Size) > 1e-6)
         {
-            writer.WriteAttributeString("ht", XmlConvert.ToString(sheet.Rows[row]));
+            writer.WriteAttributeString("ht", XmlConvert.ToString(PixelsToPoints(sheet.Rows[row])));
             writer.WriteAttributeString("customHeight", "1");
         }
 
