@@ -185,6 +185,8 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
 
     private VirtualRegion region = new();
 
+    private (double Left, double Top)? pendingScroll;
+
     private readonly EventBinding<Worksheet> worksheetBinding;
 
     /// <summary>
@@ -216,6 +218,12 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
 
             Render(0, 0);
         }
+        else if (pendingScroll is { } target)
+        {
+            pendingScroll = null;
+
+            await JSRuntime.InvokeVoidAsync("Radzen.scrollElementTo", scrollable, target.Left, target.Top);
+        }
     }
 
     /// <inheritdoc/>
@@ -233,6 +241,8 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
             {
                 previousView.ScrollLeft = ScrollLeft;
                 previousView.ScrollTop = ScrollTop;
+
+                pendingScroll = (View.ScrollLeft, View.ScrollTop);
 
                 Render(View.ScrollLeft, View.ScrollTop);
             }
@@ -338,6 +348,8 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
 
         if (ScrollLeft != scrollX || ScrollTop != scrollY)
         {
+            pendingScroll = null;
+
             await JSRuntime.InvokeVoidAsync("Radzen.scrollElementTo", scrollable, scrollX, scrollY);
         }
     }
