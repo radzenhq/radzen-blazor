@@ -35,7 +35,7 @@ public readonly struct BarcodeRect(double x, double y, double width, double heig
 public static class RadzenBarcodeEncoder
 {
     // Code 128 patterns (0..106). Each entry is 6 digits (bar/space/bar/space/bar/space) module widths.
-    // Stop code (106) is 7 digits in the spec (includes a final bar). We keep it as 7 digits and handle it.
+    // Stop code (106) is 7 digits in the spec, the last one is the final bar of 2 modules.
     static readonly string[] Code128Patterns = new[]
     {
         "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
@@ -111,14 +111,6 @@ public static class RadzenBarcodeEncoder
             {
                 modules.Add(p[i] - '0');
             }
-        }
-
-        // Code 128 requires a 2-module termination bar after the stop pattern.
-        // Many pattern tables omit it because it can be represented by extending the
-        // final bar of the stop pattern by 2 modules.
-        if (modules.Count > 0)
-        {
-            modules[^1] += 2;
         }
 
         return modules;
@@ -287,7 +279,7 @@ public static class RadzenBarcodeEncoder
     /// <returns>The module widths (bar/space alternating, starting with bar).</returns>
     public static IReadOnlyList<int> EncodeCodabar(string value)
     {
-        // Wikipedia table mapping (bars: 1=wide, spaces: 0=wide) for the standard symbol set.
+        // Bars and spaces of the standard symbol set (1=wide, 0=narrow).
         // Ensure start/stop are present; default to A ... B if missing.
         var raw = (value ?? string.Empty).Trim().ToUpperInvariant();
         if (raw.Length == 0)
@@ -323,10 +315,10 @@ public static class RadzenBarcodeEncoder
             '9' => ("010", "1000"),
             '-' => ("010", "0010"),
             '$' => ("010", "0100"),
-            '.' => ("000", "0001"),
-            '/' => ("000", "0010"),
-            ':' => ("000", "0100"),
-            '+' => ("000", "1000"),
+            '.' => ("000", "1110"),
+            '/' => ("000", "1101"),
+            ':' => ("000", "1011"),
+            '+' => ("000", "0111"),
             'A' => ("011", "0100"),
             'B' => ("110", "0001"),
             'C' => ("011", "0001"),
@@ -346,8 +338,8 @@ public static class RadzenBarcodeEncoder
 
             // Bars: 4 bits, 1=wide
             int BarWidth(int pos) => barBits[pos] == '1' ? wide : narrow;
-            // Spaces: 3 bits, 0=wide (per wikipedia mapping table)
-            int SpaceWidth(int pos) => spaceBits[pos] == '0' ? wide : narrow;
+            // Spaces: 3 bits, 1=wide
+            int SpaceWidth(int pos) => spaceBits[pos] == '1' ? wide : narrow;
 
             widths.Add(BarWidth(0));
             widths.Add(SpaceWidth(0));
@@ -815,7 +807,7 @@ public static class RadzenBarcodeEncoder
         checksumText = checkChar.ToString();
 
         // Encode start + data + checksum + stop.
-        // Start/stop are single bars; we use ascender for start and descender for stop.
+        // Start/stop are single bars: the start bar is an ascender and the stop bar is a full bar.
         double h = barHeight;
         double third = h / 3.0;
         double trackerY = third;
@@ -858,8 +850,8 @@ public static class RadzenBarcodeEncoder
 
         AddSymbol(checkChar);
 
-        // Stop bar (descender)
-        rects.Add(BarRect(xPos, top: false, bottom: true));
+        // Stop bar (full)
+        rects.Add(BarRect(xPos, top: true, bottom: true));
         xPos += 1;
 
         var vbWidth = xPos + Math.Max(0, quietZone);
