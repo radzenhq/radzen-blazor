@@ -108,6 +108,20 @@ public class NumberFormatTests
         Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
     }
 
+    [Theory]
+    [InlineData("0.00", -0.001, "0.00")]
+    [InlineData("0", -0.4, "0")]
+    [InlineData("0", -0.5, "-1")]
+    [InlineData("$#,##0.00", -0.001, "$0.00")]
+    [InlineData("0%", -0.001, "0%")]
+    [InlineData("0.00%", -0.001, "-0.10%")]
+    [InlineData("0.00;-0.00", -0.001, "-0.00")]
+    [InlineData("0.00E+00", -0.001, "-1.00E-03")]
+    public void Format_NegativeNumberRoundedToZero_ShowsNoSign(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
     [Fact]
     public void Format_Zero()
     {
