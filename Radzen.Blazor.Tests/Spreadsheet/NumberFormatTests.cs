@@ -94,6 +94,20 @@ public class NumberFormatTests
         Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
     }
 
+    [Theory]
+    [InlineData("[$€-407]#,##0.00", 125.7, "€125.70")]
+    [InlineData("[$€-407]#,##0.00", -125.7, "-€125.70")]
+    [InlineData("#,##0.00 [$€-407]", -125.7, "-125.70 €")]
+    [InlineData("[$$-409]#,##0.00;[Red]-[$$-409]#,##0.00", -5.0, "-$5.00")]
+    [InlineData("[$USD] 0.00", -5.0, "-USD 5.00")]
+    [InlineData("[$£-en-GB]#,##0.00", 5.0, "£5.00")]
+    [InlineData("[$-409]0.00", 5.0, "5.00")]
+    [InlineData("[$-en-US]0.00", -5.0, "-5.00")]
+    public void Format_BracketedCurrency_ShowsSymbol(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
     [Fact]
     public void Format_Zero()
     {
