@@ -602,6 +602,10 @@ namespace Radzen.Blazor
 
             valueStr = NormalizeDigits(valueStr);
 
+            // The sign can be U+2212 or have a direction mark, which are not punctuation and would be removed below
+            var negativeSign = Culture.NumberFormat.NegativeSign;
+            valueStr = valueStr.Replace(negativeSign, "-", StringComparison.Ordinal);
+
             if (!string.IsNullOrEmpty(Format))
             {
                 valueStr = valueStr.Replace(Culture.NumberFormat.CurrencySymbol, "", StringComparison.Ordinal);
@@ -618,7 +622,9 @@ namespace Radzen.Blazor
                 }
             }
 
-            return new string(valueStr.Where(c => char.IsDigit(c) || char.IsPunctuation(c)).ToArray()).Replace("%", "", StringComparison.Ordinal);
+            return new string(valueStr.Where(c => char.IsDigit(c) || char.IsPunctuation(c)).ToArray())
+                .Replace("%", "", StringComparison.Ordinal)
+                .Replace("-", negativeSign, StringComparison.Ordinal);
         }
 
         private static readonly char[] customFormatActiveChars = { '#', '0', '.', ',', '%', '‰', 'E', 'e', '+', '-', ';' };
