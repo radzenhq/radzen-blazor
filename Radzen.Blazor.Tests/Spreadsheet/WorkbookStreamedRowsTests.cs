@@ -86,6 +86,16 @@ public class WorkbookStreamedRowsTests
     private static string?[] RowNumbers(MemoryStream stream) =>
         Part(stream, "xl/worksheets/sheet1.xml").Descendants(Main + "row").Select(r => (string?)r.Attribute("r")).ToArray();
 
+    private static string WrittenHeight(double height)
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Sheet1", 1, 1).Rows[0] = height;
+        using var stream = new MemoryStream();
+        workbook.SaveToStream(stream);
+
+        return Row(stream, 1).Attribute("ht")!.Value;
+    }
+
     private static async IAsyncEnumerable<(CellData? Data, Format? Format)[]> FormattedRows(params (CellData? Data, Format? Format)[][] rows)
     {
         foreach (var row in rows)
@@ -280,8 +290,8 @@ public class WorkbookStreamedRowsTests
         }
 
         Assert.Null(Row(stream, 1).Attribute("ht"));
-        Assert.NotNull(Row(stream, 2).Attribute("ht"));
-        Assert.NotNull(Row(stream, 3).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 2).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 3).Attribute("ht"));
         Assert.Null(Row(stream, 4).Attribute("ht"));
     }
 
@@ -300,7 +310,22 @@ public class WorkbookStreamedRowsTests
         Assert.Equal("1", (string?)Row(stream, 3).Attribute("hidden"));
         Assert.Empty(Row(stream, 3).Elements());
         Assert.Null(Row(stream, 4).Attribute("hidden"));
-        Assert.NotNull(Row(stream, 4).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 4).Attribute("ht"));
+        Assert.Equal("order 0", Read(stream).Cells[3, 0].Value);
+    }
+
+    [Fact]
+    public async Task Rows_with_only_a_height_above_the_first_built_row_stay_above_the_stream()
+    {
+        var workbook = new Workbook();
+        var built = workbook.AddSheet("S", 3, 1);
+        built.Rows[0] = 45;
+        built.Cells[2, 0].SetValue("Name");
+
+        var stream = await Save(workbook, Rows(Order(0)));
+
+        Assert.Equal(["1", "3", "4"], RowNumbers(stream));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 1).Attribute("ht"));
         Assert.Equal("order 0", Read(stream).Cells[3, 0].Value);
     }
 
@@ -316,7 +341,7 @@ public class WorkbookStreamedRowsTests
         var stream = await Save(workbook, Rows(Order(0)));
 
         Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
-        Assert.NotNull(Row(stream, 2).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 2).Attribute("ht"));
         Assert.Equal("order 0", Read(stream).Cells[3, 0].Value);
     }
 
@@ -340,10 +365,10 @@ public class WorkbookStreamedRowsTests
         var stream = await Save(workbook, Source());
 
         Assert.Equal(["1", "2", "3", "6", "9"], RowNumbers(stream));
-        Assert.NotNull(Row(stream, 2).Attribute("ht"));
-        Assert.NotNull(Row(stream, 6).Attribute("ht"));
+        Assert.Equal(WrittenHeight(30), (string?)Row(stream, 2).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 6).Attribute("ht"));
         Assert.Equal("1", (string?)Row(stream, 6).Attribute("hidden"));
-        Assert.NotNull(Row(stream, 9).Attribute("ht"));
+        Assert.Equal(WrittenHeight(50), (string?)Row(stream, 9).Attribute("ht"));
     }
 
     [Fact]
@@ -385,7 +410,7 @@ public class WorkbookStreamedRowsTests
 
         Assert.Equal(["1", "2", "3", "4"], RowNumbers(stream));
         Assert.Null(Row(stream, 2).Attribute("ht"));
-        Assert.NotNull(Row(stream, 3).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 3).Attribute("ht"));
         Assert.Null(Row(stream, 4).Attribute("ht"));
     }
 
@@ -399,7 +424,7 @@ public class WorkbookStreamedRowsTests
         workbook.SaveToStream(stream);
 
         Assert.Equal(["1", "5"], RowNumbers(stream));
-        Assert.NotNull(Row(stream, 5).Attribute("ht"));
+        Assert.Equal(WrittenHeight(45), (string?)Row(stream, 5).Attribute("ht"));
     }
 
     [Fact]
