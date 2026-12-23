@@ -62,7 +62,7 @@ else if (Filter != null)
         }
         else if (PropertyAccess.IsDate(property.FilterPropertyType))
         {
-            <RadzenDatePicker Disabled="@IsOperatorNullOrEmpty()" @bind-Value=@Filter.FilterValue TValue="@object" ShowTime="true" class="rz-datafilter-editor"
+            <RadzenDatePicker Disabled="@IsOperatorNullOrEmpty()" Value=@Filter.FilterValue ValueChanged="@SetDateFilterValue" TValue="@object" ShowTime="true" class="rz-datafilter-editor"
                               InputAttributes="@(new Dictionary<string,object>(){ { "aria-label", $"{DataFilter?.FilterValueAriaLabel} {Filter.FilterValue}".Trim() }})"
                               ShowTimeOkButton="true" DateFormat="@getFilterDateFormat()" Change=@(args => InvokeAsync(ApplyFilter)) />
         }
@@ -156,6 +156,22 @@ else if (Filter != null)
     }
 
     RadzenDataFilterProperty<TItem>? property;
+
+    void SetDateFilterValue(object? value)
+    {
+        if (Filter != null)
+        {
+            var type = property?.FilterPropertyType?.UnwrapNullableType();
+
+            // The date picker returns a DateTime, which does not compare with these types
+            Filter.FilterValue = value switch
+            {
+                DateTime date when type == typeof(DateOnly) => DateOnly.FromDateTime(date),
+                DateTime date when type == typeof(DateTimeOffset) => new DateTimeOffset(date),
+                _ => value
+            };
+        }
+    }
 
     async Task ApplyFilter()
     {
