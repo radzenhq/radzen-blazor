@@ -471,8 +471,7 @@ public static class NumberFormat
 
         var sb = StringBuilderCache.Acquire();
 
-        // Add negative sign if this is a single-section format and value is negative
-        if (isNegative && section.Index == 0)
+        if (isNegative && absValue != 0 && section.Index == 0)
         {
             sb.Append('-');
         }
