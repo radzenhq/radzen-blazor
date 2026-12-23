@@ -316,7 +316,7 @@ static class NumberFormatParser
                 continue;
             }
 
-            // Bracket (color codes, conditions)
+            // Bracket (color codes, currency, conditions)
             if (c == '[')
             {
                 var end = section.IndexOf(']', i + 1, StringComparison.Ordinal);
@@ -327,6 +327,11 @@ static class NumberFormatParser
                     if (colorCss is not null)
                     {
                         tokens.Add(new FormatToken(TokenType.ColorCode, colorCss));
+                    }
+                    else if (bracketContent is ['$', ..])
+                    {
+                        var locale = bracketContent.IndexOf('-', StringComparison.Ordinal);
+                        tokens.Add(new FormatToken(TokenType.Literal, locale > 0 ? bracketContent[1..locale] : bracketContent[1..]));
                     }
                     i = end + 1;
                 }
