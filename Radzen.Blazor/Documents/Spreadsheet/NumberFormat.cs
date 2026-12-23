@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 
 namespace Radzen.Documents.Spreadsheet;
@@ -65,6 +66,11 @@ public static class NumberFormat
         if (!TryGetNumber(value, type, out var number))
         {
             return (value.ToString(), null);
+        }
+
+        if (!double.IsFinite(number))
+        {
+            return (number.ToString(culture), null);
         }
 
         var (section, showNegativeSign) = SelectSection(parsed, number);
@@ -467,42 +473,27 @@ public static class NumberFormat
             return FormatScientific(section, value, showNegativeSign, culture);
         }
 
-        var absValue = Math.Abs(value);
         var isNegative = value < 0;
-
-        if (section.IsPercentage)
-        {
-            absValue *= 100;
-        }
-
-        if (section.ThousandsScale > 0)
-        {
-            absValue /= Math.Pow(1000, section.ThousandsScale);
-        }
-
         var intZeros = section.IntegerZeros;
         var intHashes = section.IntegerHashes;
         var decimalPlaces = section.DecimalPlaces;
         var hasThousands = section.HasThousandsSeparator;
 
-        absValue = Math.Round(absValue, decimalPlaces, MidpointRounding.AwayFromZero);
+        var digits = RoundDigits(Math.Abs(value), (section.IsPercentage ? 2 : 0) - (3 * section.ThousandsScale), decimalPlaces);
 
         var sb = StringBuilderCache.Acquire();
 
-        if (isNegative && absValue != 0 && showNegativeSign)
+        if (isNegative && showNegativeSign && digits.AsSpan().ContainsAnyExcept('0', '.'))
         {
             sb.Append('-');
         }
 
         sb.Append(section.Prefix);
 
-        var intPart = (long)Math.Truncate(absValue);
-        var fracPart = absValue - Math.Truncate(absValue);
-
-        var intStr = intPart.ToString(CultureInfo.InvariantCulture);
+        var intStr = decimalPlaces > 0 ? digits[..^(decimalPlaces + 1)] : digits;
 
         var minIntDigits = Math.Max(intZeros, 1);
-        if (intZeros == 0 && intHashes > 0 && intPart == 0)
+        if (intZeros == 0 && intHashes > 0 && intStr == "0")
         {
             // Hash hides leading zeros - don't show zero integer part
             intStr = "";
@@ -536,18 +527,7 @@ public static class NumberFormat
         if (decimalPlaces > 0)
         {
             sb.Append(decimalSeparator);
-            var fracStr = Math.Round(fracPart, decimalPlaces, MidpointRounding.AwayFromZero)
-                .ToString("F" + decimalPlaces, CultureInfo.InvariantCulture);
-            // Remove "0." prefix
-            if (fracStr.StartsWith("0.", StringComparison.Ordinal))
-            {
-                fracStr = fracStr[2..];
-            }
-            else if (fracStr.StartsWith("1.", StringComparison.Ordinal))
-            {
-                // Rounding carried over - already handled by absValue rounding
-                fracStr = new string('0', decimalPlaces);
-            }
+            var fracStr = digits[^decimalPlaces..];
 
             // Strip trailing zeros for hash (#) decimal placeholders
             // Keep at least DecimalZeros + DecimalSpacePlaceholders digits
@@ -597,6 +577,36 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
+    private const string SignificantDigitsFormat = "E14";
+    private const int ExponentIndex = 16;
+    private const int MaxDecimalDigits = 28;
+
+    private static string RoundDigits(double value, int scale, int decimalPlaces)
+    {
+        var text = value.ToString(SignificantDigitsFormat, CultureInfo.InvariantCulture);
+        var exponent = GetExponent(text) + scale;
+
+        if (scale != 0)
+        {
+            text = text[..(ExponentIndex + 1)] + exponent.ToString(CultureInfo.InvariantCulture);
+        }
+
+        var format = "F" + decimalPlaces;
+
+        if (exponent >= MaxDecimalDigits)
+        {
+            return BigInteger.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).ToString(format, CultureInfo.InvariantCulture);
+        }
+
+        var number = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+        return Math.Round(number, Math.Min(decimalPlaces, MaxDecimalDigits), MidpointRounding.AwayFromZero)
+            .ToString(format, CultureInfo.InvariantCulture);
+    }
+
+    private static int GetExponent(string text) =>
+        int.Parse(text.AsSpan(ExponentIndex + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+
     private static string FormatScientific(FormatSection section, double value, bool showNegativeSign, CultureInfo culture)
     {
         var sb = StringBuilderCache.Acquire();
@@ -611,46 +621,21 @@ public static class NumberFormat
 
         sb.Append(section.Prefix);
 
-        int exponent;
-        double mantissa;
+        var text = absValue.ToString(SignificantDigitsFormat, CultureInfo.InvariantCulture);
+        var intDigits = Math.Clamp(section.IntegerZeros, 1, MaxDecimalDigits);
+        var mantissa = decimal.Parse(text[..(ExponentIndex + 1)] + (intDigits - 1).ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+        var exponent = absValue == 0 ? 0 : GetExponent(text) - (intDigits - 1);
 
-        if (absValue == 0)
-        {
-            exponent = 0;
-            mantissa = 0;
-        }
-        else
-        {
-            exponent = (int)Math.Floor(Math.Log10(absValue));
-            var intDigits = Math.Max(section.IntegerZeros, 1);
-            exponent -= (intDigits - 1);
-            mantissa = absValue / Math.Pow(10, exponent);
-        }
-
-        mantissa = Math.Round(mantissa, section.DecimalPlaces, MidpointRounding.AwayFromZero);
+        mantissa = Math.Round(mantissa, Math.Min(section.DecimalPlaces, MaxDecimalDigits), MidpointRounding.AwayFromZero);
 
         // Check if rounding carried over (e.g., 9.995 → 10.00)
-        if (mantissa != 0)
+        if (mantissa >= (decimal)Math.Pow(10, intDigits))
         {
-            var intDigits = Math.Max(section.IntegerZeros, 1);
-            var mantissaIntPart = (long)Math.Truncate(mantissa);
-            var mantissaIntDigits = mantissaIntPart == 0 ? 1 : (int)Math.Floor(Math.Log10(mantissaIntPart)) + 1;
-            if (mantissaIntDigits > intDigits)
-            {
-                exponent += (mantissaIntDigits - intDigits);
-                mantissa /= Math.Pow(10, mantissaIntDigits - intDigits);
-                mantissa = Math.Round(mantissa, section.DecimalPlaces, MidpointRounding.AwayFromZero);
-            }
+            mantissa /= 10;
+            exponent++;
         }
 
-        if (section.DecimalPlaces > 0)
-        {
-            sb.Append(mantissa.ToString("F" + section.DecimalPlaces, culture));
-        }
-        else
-        {
-            sb.Append(((long)Math.Round(mantissa)).ToString(CultureInfo.InvariantCulture));
-        }
+        sb.Append(mantissa.ToString("F" + section.DecimalPlaces, culture));
 
         var expFormat = section.ExponentFormat;
         var expChar = expFormat[0];
