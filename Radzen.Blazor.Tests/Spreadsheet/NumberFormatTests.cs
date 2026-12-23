@@ -438,6 +438,41 @@ public class NumberFormatTests
         Assert.Equal("1.5 ", NumberFormat.Apply("0.??", 1.5, CellDataType.Number));
     }
 
+    [Theory]
+    [InlineData("0.00", 1.005, "1.01")]
+    [InlineData("0.00", 2.675, "2.68")]
+    [InlineData("0.00", -1.005, "-1.01")]
+    [InlineData("0.00", 1.00499, "1.00")]
+    [InlineData("0.00", 0.995, "1.00")]
+    [InlineData("0.0", 0.15, "0.2")]
+    [InlineData("#,##0.00", 1234567.285, "1,234,567.29")]
+    [InlineData("0.0%", 0.0035, "0.4%")]
+    [InlineData("0.0%", 0.056499999999999946, "5.6%")]
+    [InlineData("0.0%", 0.5014999999999995, "50.2%")]
+    [InlineData("0.00,", 1005.0, "1.01")]
+    [InlineData("0.00,", 708934.9999999995, "708.94")]
+    [InlineData("0.00E+00", 1.005, "1.01E+00")]
+    [InlineData("0.00E+00", 100500.0, "1.01E+05")]
+    [InlineData("0.00E+00", 999999999999999.0, "1.00E+15")]
+    [InlineData("0", 1234567890123456.0, "1234567890123460")]
+    [InlineData("0.00", 12345678901234.565, "12345678901234.60")]
+    [InlineData("#,##0", 1e30, "1,000,000,000,000,000,000,000,000,000,000")]
+    [InlineData("0.00000000000000000000", 0.3, "0.30000000000000000000")]
+    public void Format_Rounding_UsesDecimalDigits(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
+    [Theory]
+    [InlineData("0.00", double.NaN, "NaN")]
+    [InlineData("0.00;(0.00);\"-\"", double.NaN, "NaN")]
+    [InlineData("0.00;(0.00);\"-\"", double.NegativeInfinity, "-Infinity")]
+    [InlineData("yyyy-mm-dd", double.PositiveInfinity, "Infinity")]
+    public void Format_NonFiniteNumber_IgnoresFormat(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
     // Accounting format tests
 
     [Fact]
