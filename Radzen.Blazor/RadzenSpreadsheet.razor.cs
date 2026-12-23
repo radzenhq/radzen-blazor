@@ -350,6 +350,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     protected override string GetComponentCssClass() => "rz-spreadsheet";
 
     private VirtualGrid? grid;
+    private (SheetView View, CellRef Address)? pendingScrollCell;
     private Spreadsheet.SpreadsheetAccessibility? accessibility;
     private RadzenPopup? cellMenuPopup;
     private RadzenPopup? validationListPopup;
@@ -373,7 +374,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (didWorkbookChange)
         {
+            var loadedView = Workbook == workbook ? workbookView : null;
             SetActiveWorkbook(Workbook, SelectedSheetIndex);
+            workbookView = loadedView;
         }
         else if (didSheetIndexChange)
         {
@@ -2308,6 +2311,16 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
             jsRef = await JSRuntime.InvokeAsync<IJSObjectReference>("Radzen.createSpreadsheet", Element, dotNetRef,
                 shortcuts.ToDictionary(s => s.Key, s => s.Value.Global));
         }
+
+        if (pendingScrollCell is { } target && grid?.View == ActiveView)
+        {
+            pendingScrollCell = null;
+
+            if (target.View == ActiveView)
+            {
+                await ScrollToAsync(target.Address);
+            }
+        }
     }
 
     /// <summary>
@@ -2704,12 +2717,21 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     }
 
     /// <summary>
-    /// Scrolls the spreadsheet to the specified cell address.
+    /// Scrolls the spreadsheet to the specified cell address. During a sheet or workbook change
+    /// the method returns immediately and the scroll happens after the new sheet renders.
     /// </summary>
     public async Task ScrollToAsync(CellRef address)
     {
         if (grid is not null)
         {
+            pendingScrollCell = null;
+
+            if (grid.View != ActiveView)
+            {
+                pendingScrollCell = Visible && ActiveView is { } view ? (view, address) : null;
+                return;
+            }
+
             await grid.ScrollToAsync(address.Row, address.Column);
         }
     }
