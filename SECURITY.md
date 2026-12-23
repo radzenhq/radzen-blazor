@@ -31,7 +31,8 @@ Radzen Ltd. follows the principle of [Coordinated Vulnerability Disclosure](http
 ## Supported versions
 The versions of the project that are currently supported with security updates.
 
-| Version | Supported          |
-| ------: | :----------------- | 
-|    13.x | :white_check_mark: |
-|  < 13.0 | :x:                |
+| Version | Supported |
+| :------ | :-------- |
+| 13.x | :white_check_mark: |
+| Major versions first released in the last 12 months | On request, with a Pro or Team subscription |
+| Older | :x: |

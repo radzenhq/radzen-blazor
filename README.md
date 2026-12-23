@@ -102,7 +102,7 @@ For dedicated support and additional productivity tools, the [Radzen Blazor Pro 
 - **Radzen Blazor for Visual Studio** — Blazor tooling integrated into Visual Studio 2026
 - **Radzen Blazor MCP** — cloud-hosted MCP server that gives AI coding assistants (Cursor, Claude Code, GitHub Copilot, VS Code, Visual Studio, JetBrains) real-time access to Radzen component docs, APIs, and ready-made templates
 - **Premium themes** and theme customization tools
-- **Dedicated support** with guaranteed 24-hour response time and priority fixes
+- **Dedicated support** with guaranteed 24-hour response time, security and critical fixes for older versions, and help with major version upgrades
 
 ## Run demos locally
 
