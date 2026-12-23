@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.JSInterop;
+using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -18,8 +19,8 @@ namespace Radzen.Blazor.Tests
                 p.Add(x => x.Value, "ABC");
             });
 
-            // Code128 "ABC" produces a viewBox of 90x68 (bars + text area)
-            Assert.Contains(@"viewBox=""0 0 90 68""", component.Markup);
+            // Code128 "ABC" produces a viewBox of 88x68 (bars + text area)
+            Assert.Contains(@"viewBox=""0 0 88 68""", component.Markup);
         }
 
         [Fact]
@@ -34,7 +35,7 @@ namespace Radzen.Blazor.Tests
             });
 
             // Full background rect covering entire viewBox
-            Assert.Contains(@"<rect x=""0"" y=""0"" width=""90"" height=""68"" fill=""#FFF"">", component.Markup);
+            Assert.Contains(@"<rect x=""0"" y=""0"" width=""88"" height=""68"" fill=""#FFF"">", component.Markup);
         }
 
         [Fact]
@@ -138,7 +139,7 @@ namespace Radzen.Blazor.Tests
             // No text element when ShowValue is false
             Assert.DoesNotContain("<svg:text", component.Markup);
             // viewBox height should be just bar height (50), no text area
-            Assert.Contains(@"viewBox=""0 0 79 50""", component.Markup);
+            Assert.Contains(@"viewBox=""0 0 77 50""", component.Markup);
         }
 
         [Fact]
@@ -156,6 +157,65 @@ namespace Radzen.Blazor.Tests
 
             Assert.Contains(@"width=""300px""", component.Markup);
             Assert.Contains(@"height=""100px""", component.Markup);
+        }
+
+        [Fact]
+        public void Code128_EndsWithStopPattern()
+        {
+            var widths = RadzenBarcodeEncoder.EncodeCode128B("ABC");
+
+            // Start code B, 3 characters and checksum (11 modules each) and the stop pattern (13 modules)
+            Assert.Equal("2331112", string.Concat(widths.TakeLast(7)));
+            Assert.Equal(5 * 11 + 13, widths.Sum());
+        }
+
+        // Bar and space widths of every Codabar character (n = narrow, w = wide), starting with a bar.
+        [Theory]
+        [InlineData('0', "nnnnnww")]
+        [InlineData('1', "nnnnwwn")]
+        [InlineData('2', "nnnwnnw")]
+        [InlineData('3', "wwnnnnn")]
+        [InlineData('4', "nnwnnwn")]
+        [InlineData('5', "wnnnnwn")]
+        [InlineData('6', "nwnnnnw")]
+        [InlineData('7', "nwnnwnn")]
+        [InlineData('8', "nwwnnnn")]
+        [InlineData('9', "wnnwnnn")]
+        [InlineData('-', "nnnwwnn")]
+        [InlineData('$', "nnwwnnn")]
+        [InlineData(':', "wnnnwnw")]
+        [InlineData('/', "wnwnnnw")]
+        [InlineData('.', "wnwnwnn")]
+        [InlineData('+', "nnwnwnw")]
+        public void Codabar_EncodesCharacter(char value, string expected)
+        {
+            var widths = RadzenBarcodeEncoder.EncodeCodabar($"A{value}B");
+
+            Assert.Equal($"nnwwnwnn{expected}nnwnwnnw", string.Concat(widths.Select(w => w == 1 ? 'n' : 'w')));
+        }
+
+        [Theory]
+        [InlineData('A', "nnwwnwn")]
+        [InlineData('B', "nwnwnnw")]
+        [InlineData('C', "nnnwnww")]
+        [InlineData('D', "nnnwwwn")]
+        public void Codabar_EncodesStartAndStop(char value, string expected)
+        {
+            var widths = RadzenBarcodeEncoder.EncodeCodabar($"{value}{value}");
+
+            Assert.Equal($"{expected}n{expected}", string.Concat(widths.Select(w => w == 1 ? 'n' : 'w')));
+        }
+
+        [Fact]
+        public void Rm4scc_StartsWithAscender_And_EndsWithFullBar()
+        {
+            var (bars, _) = RadzenBarcodeEncoder.EncodeRm4scc("SN34RD1A", 30, 0, out var checksum);
+
+            Assert.Equal("K", checksum);
+            Assert.Equal(0, bars[0].Y);
+            Assert.Equal(20, bars[0].Height);
+            Assert.Equal(0, bars[^1].Y);
+            Assert.Equal(30, bars[^1].Height);
         }
 
         [Fact]
