@@ -74,6 +74,26 @@ public class NumberFormatTests
         Assert.Equal("-1,234.50", NumberFormat.Apply("#,##0.00", -1234.5, CellDataType.Number));
     }
 
+    [Theory]
+    [InlineData("$#,##0.00", -125.7, "-$125.70")]
+    [InlineData("\"€\"#,##0.00", -125.7, "-€125.70")]
+    [InlineData("$0.00E+00", -12345.0, "-$1.23E+04")]
+    [InlineData("(0.00)", -5.0, "-(5.00)")]
+    [InlineData("0.00;(0.00)", -5.0, "(5.00)")]
+    [InlineData("(0.00E+00)", -12345.0, "-(1.23E+04)")]
+    [InlineData("0.00E+00;(0.00E+00)", -12345.0, "(1.23E+04)")]
+    [InlineData("[>=1000]0.00E+00;0.00E+00", -5.0, "-5.00E+00")]
+    [InlineData("[>=1000]0.00E+00;(0.00E+00)", -5.0, "-(5.00E+00)")]
+    [InlineData("$0.00E+00;-$0.00E+00", -5.0, "-$5.00E+00")]
+    [InlineData("0.00E+00;0.00E+00", -5.0, "5.00E+00")]
+    [InlineData("#,##0.00 €", -125.7, "-125.70 €")]
+    [InlineData("$#,##0.00", 125.7, "$125.70")]
+    [InlineData("$#,##0.00;-$#,##0.00", -125.7, "-$125.70")]
+    public void Format_NegativeNumber_PutsSignBeforePrefix(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
     [Fact]
     public void Format_Zero()
     {

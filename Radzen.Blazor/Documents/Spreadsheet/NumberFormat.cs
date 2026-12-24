@@ -471,13 +471,13 @@ public static class NumberFormat
 
         var sb = StringBuilderCache.Acquire();
 
-        sb.Append(section.Prefix);
-
         // Add negative sign if this is a single-section format and value is negative
-        if (isNegative && section.Index == 0 && !section.HasParens)
+        if (isNegative && section.Index == 0)
         {
             sb.Append('-');
         }
+
+        sb.Append(section.Prefix);
 
         var intPart = (long)Math.Truncate(absValue);
         var fracPart = absValue - Math.Truncate(absValue);
@@ -583,15 +583,16 @@ public static class NumberFormat
     private static string FormatScientific(FormatSection section, double value, CultureInfo culture)
     {
         var sb = StringBuilderCache.Acquire();
-        sb.Append(section.Prefix);
 
         var isNegative = value < 0;
         var absValue = Math.Abs(value);
 
-        if (isNegative)
+        if (isNegative && (section.Index == 0 || section.FollowsCondition))
         {
             sb.Append('-');
         }
+
+        sb.Append(section.Prefix);
 
         int exponent;
         double mantissa;
