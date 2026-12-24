@@ -368,7 +368,7 @@ public class Workbook
                 series.Values = RenameSheetInReference(series.Values, oldName, newName);
             }
 
-            foreach (var rule in sheet.Validation.Ranges.SelectMany(sheet.Validation.GetValidators).OfType<DataValidationRule>())
+            foreach (var rule in sheet.Validation.Rules)
             {
                 rule.Formula1 = RenameSheetInReference(rule.Formula1, oldName, newName);
                 rule.Formula2 = RenameSheetInReference(rule.Formula2, oldName, newName);
@@ -383,6 +383,11 @@ public class Workbook
             }
         }
     }
+
+    internal IEnumerable<(Worksheet Owner, DataValidationRule Rule)> GetValidationRules(Worksheet preferredOwner) =>
+        sheets.OrderBy(sheet => sheet != preferredOwner)
+            .SelectMany(sheet => sheet.Validation.Rules.Select(rule => (sheet, rule)))
+            .DistinctBy(entry => entry.rule);
 
     internal static string? AdjustReference(string? text, Worksheet? owner, Worksheet target, AxisShift shift)
     {
@@ -404,7 +409,7 @@ public class Workbook
             return text;
         }
 
-        if (tree.Errors.Count > 0)
+        if (tree.Errors.Count > 0 || !References(tree, owner, target))
         {
             return text;
         }
@@ -596,7 +601,12 @@ public class Workbook
     private static bool References(Cell owner, Worksheet target)
     {
         return owner.Worksheet == target
-            || owner.FormulaSyntaxTree!.Find(node => node is CellSyntaxNode c && IsReferenceTo(target, owner.Worksheet, c.Token.Address)).Count > 0;
+            || References(owner.FormulaSyntaxTree!, owner.Worksheet, target);
+    }
+
+    private static bool References(FormulaSyntaxTree tree, Worksheet? owner, Worksheet target)
+    {
+        return tree.Find(node => node is CellSyntaxNode c && IsReferenceTo(target, owner, c.Token.Address)).Count > 0;
     }
 
     /// <summary>

@@ -349,10 +349,10 @@ public partial class Worksheet
 
         var shift = new AxisShift(index, count, isRow);
 
-        foreach (var rule in Validation.Ranges.SelectMany(Validation.GetValidators).OfType<DataValidationRule>().Distinct())
+        foreach (var (owner, rule) in Workbook.GetValidationRules(this))
         {
-            rule.Formula1 = Workbook.AdjustReference(rule.Formula1, this, this, shift);
-            rule.Formula2 = Workbook.AdjustReference(rule.Formula2, this, this, shift);
+            rule.Formula1 = Workbook.AdjustReference(rule.Formula1, owner, this, shift);
+            rule.Formula2 = Workbook.AdjustReference(rule.Formula2, owner, this, shift);
         }
 
         void ShiftAnchor(CellAnchor? anchor)

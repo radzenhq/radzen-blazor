@@ -62,6 +62,7 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
 
         CaptureAffectedCells();
         DeleteRange();
+        validationFormulas.RemoveAll(entry => entry.Rule.Formula1 == entry.Formula1 && entry.Rule.Formula2 == entry.Formula2);
         return true;
     }
 
@@ -129,7 +130,7 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
             }
         }
 
-        foreach (var rule in sheet.Validation.Ranges.SelectMany(sheet.Validation.GetValidators).OfType<DataValidationRule>().Distinct())
+        foreach (var (_, rule) in sheet.Workbook.GetValidationRules(sheet))
         {
             validationFormulas.Add((rule, rule.Formula1, rule.Formula2));
         }
