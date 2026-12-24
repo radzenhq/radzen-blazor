@@ -524,7 +524,8 @@ static class NumberFormatParser
                 continue;
             }
 
-            // Skip unknown
+            // Dates show any other character as it is, like Excel. Numbers skip it.
+            tokens.Add(new FormatToken(TokenType.Other, c.ToString()));
             i++;
         }
 
@@ -568,7 +569,7 @@ internal sealed class ParsedFormat
 
 internal enum TokenType
 {
-    Literal, Zero, Hash, Decimal, Comma, Percent,
+    Literal, Other, Zero, Hash, Decimal, Comma, Percent,
     Year, Month, Day, Hour, Minute, Second, AmPm,
     OpenParen, CloseParen,
     Exponent, Underscore, Asterisk, QuestionMark,

@@ -2,7 +2,6 @@
 
 using System;
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace Radzen.Documents.Spreadsheet;
 
@@ -42,12 +41,9 @@ class TextFunction : FormulaFunction
             return CellData.FromError(CellError.Value);
         }
 
-        // Handle date/time formatting tokens -> map Excel-like tokens to .NET
-        if (ContainsDateTimeTokens(format))
+        if (NumberFormat.IsDateFormat(format))
         {
-            var dt = GetDateTimeFromValue(valueArg);
-            var net = ConvertExcelDateFormatToDotNet(format!);
-            return CellData.FromString(dt.ToString(net, CultureInfo.InvariantCulture));
+            return FormatDate(format, valueArg);
         }
 
         if (!TryCoerceToDouble(valueArg, out var number))
@@ -57,6 +53,27 @@ class TextFunction : FormulaFunction
 
         // Scientific/percent/currency/zeros via .NET custom numeric format
         return CellData.FromString(number.ToString(format, CultureInfo.InvariantCulture));
+    }
+
+    private static CellData FormatDate(string format, CellData valueArg)
+    {
+        string? text;
+
+        // Keep numbers as they are, because their sign selects the section of the format
+        if (valueArg.Type != CellDataType.Date && TryCoerceToDouble(valueArg, out var number))
+        {
+            text = NumberFormat.Apply(format, number, CellDataType.Number, CultureInfo.InvariantCulture);
+        }
+        else if (valueArg.TryCoerceToDate(out var date))
+        {
+            text = NumberFormat.Apply(format, date, CellDataType.Date, CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            return CellData.FromError(CellError.Value);
+        }
+
+        return CellData.FromString(text ?? string.Empty);
     }
 
     private static bool TryCoerceToDouble(CellData valueArg, out double number)
@@ -79,76 +96,5 @@ class TextFunction : FormulaFunction
         }
         number = 0;
         return false;
-    }
-
-    private static bool ContainsDateTimeTokens(string format)
-    {
-        var f = format.ToUpperInvariant();
-        return f.Contains('Y', StringComparison.Ordinal) ||
-               f.Contains('D', StringComparison.Ordinal) ||
-               f.Contains('H', StringComparison.Ordinal) ||
-               f.Contains('S', StringComparison.Ordinal) ||
-               f.Contains("AM/PM", StringComparison.Ordinal);
-    }
-
-    private static DateTime GetDateTimeFromValue(CellData valueArg)
-    {
-        if (valueArg.Type == CellDataType.Date)
-        {
-            return valueArg.GetValueOrDefault<DateTime>();
-        }
-        if (valueArg.Type == CellDataType.Number)
-        {
-            var serial = valueArg.GetValueOrDefault<double>();
-            return serial.ToDate();
-        }
-        if (valueArg.TryCoerceToNumber(out var n, allowBooleans: false, nonNumericTextAsZero: false))
-        {
-            return n.ToDate();
-        }
-        return new DateTime(1900, 1, 1);
-    }
-
-    private static string ConvertExcelDateFormatToDotNet(string format)
-    {
-        // Normalize case for keywords
-        string f = format;
-
-        // AM/PM -> tt
-        f = Regex.Replace(f, "AM/PM", "tt", RegexOptions.IgnoreCase);
-
-        // Day of week: DDDD -> dddd, DDD -> ddd
-        f = Regex.Replace(f, "DDDD", "dddd", RegexOptions.IgnoreCase);
-        f = Regex.Replace(f, "DDD", "ddd", RegexOptions.IgnoreCase);
-
-        // Day numeric: DD -> dd
-        f = Regex.Replace(f, "DD", "dd", RegexOptions.IgnoreCase);
-
-        // Year: YYYY -> yyyy, YY -> yy
-        f = Regex.Replace(f, "YYYY", "yyyy", RegexOptions.IgnoreCase);
-        f = Regex.Replace(f, "YY", "yy", RegexOptions.IgnoreCase);
-
-        // Hours: if tt present => 12-hour 'h', else 24-hour 'H'
-        var hasTt = f.Contains("tt", StringComparison.Ordinal);
-        f = Regex.Replace(f, "HH", hasTt ? "hh" : "HH", RegexOptions.IgnoreCase);
-        f = Regex.Replace(f, "H", hasTt ? "h" : "H", RegexOptions.IgnoreCase);
-
-        // Minutes vs Months: if hours present, treat M as minutes; else months
-        var hasHours = Regex.IsMatch(f, "h", RegexOptions.IgnoreCase) || Regex.IsMatch(f, "H", RegexOptions.IgnoreCase);
-        if (hasHours)
-        {
-            f = Regex.Replace(f, "MM", "mm");
-            f = Regex.Replace(f, "M", "m");
-        }
-        else
-        {
-            // Ensure months tokens are uppercase MM/M
-            f = Regex.Replace(f, "mm", "MM");
-        }
-
-        // Seconds: SS -> ss
-        f = Regex.Replace(f, "SS", "ss", RegexOptions.IgnoreCase);
-
-        return f;
     }
 }
