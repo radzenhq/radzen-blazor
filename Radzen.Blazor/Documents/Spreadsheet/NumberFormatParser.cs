@@ -42,11 +42,16 @@ static class NumberFormatParser
 
         for (var i = 0; i < parts.Count; i++)
         {
-            sections.Add(ParseSection(parts[i], i));
+            sections.Add(ParseSection(parts[i], i, i > 0 && HasCondition(parts[0])));
         }
 
         return new ParsedFormat(sections);
     }
+
+    private static bool HasCondition(string section) =>
+        section.Contains("[<", StringComparison.Ordinal) ||
+        section.Contains("[>", StringComparison.Ordinal) ||
+        section.Contains("[=", StringComparison.Ordinal);
 
     private static List<string> SplitSections(string formatCode)
     {
@@ -96,7 +101,7 @@ static class NumberFormatParser
         return sections;
     }
 
-    private static FormatSection ParseSection(string section, int index)
+    private static FormatSection ParseSection(string section, int index, bool followsCondition)
     {
         var tokens = Tokenize(section);
         var isDate = false;
@@ -112,7 +117,6 @@ static class NumberFormatParser
         var decimalSpacePlaceholders = 0;
         var inDecimal = false;
         var is12Hour = false;
-        var hasParens = false;
         var hasDigitPlaceholders = false;
         var prefix = new StringBuilder();
         var suffix = new StringBuilder();
@@ -222,7 +226,6 @@ static class NumberFormatParser
                         }
                         break;
                     case TokenType.OpenParen:
-                        hasParens = true;
                         if (!seenDigit)
                         {
                             prefix.Append('(');
@@ -270,7 +273,7 @@ static class NumberFormatParser
             DecimalPlaces = decimalPlaces,
             DecimalZeros = decimalZeros,
             Is12Hour = is12Hour,
-            HasParens = hasParens,
+            FollowsCondition = followsCondition,
             HasDigitPlaceholders = hasDigitPlaceholders,
             Prefix = prefix.ToString(),
             Suffix = isPercentage ? "%" + suffix.ToString() : suffix.ToString(),
@@ -589,7 +592,7 @@ internal sealed class FormatSection
     public int DecimalPlaces { get; init; }
     public int DecimalZeros { get; init; }
     public bool Is12Hour { get; init; }
-    public bool HasParens { get; init; }
+    public bool FollowsCondition { get; init; }
     public bool HasDigitPlaceholders { get; init; }
     public string Prefix { get; init; } = string.Empty;
     public string Suffix { get; init; } = string.Empty;
