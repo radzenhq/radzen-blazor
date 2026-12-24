@@ -62,6 +62,8 @@ public class ValidationStore
     /// </summary>
     public IEnumerable<RangeRef> Ranges => validators.Keys;
 
+    internal IEnumerable<DataValidationRule> Rules => validators.Values.SelectMany(list => list).OfType<DataValidationRule>();
+
     internal void Shift(Func<RangeRef, RangeRef?> map)
     {
         var changed = false;
