@@ -135,7 +135,8 @@ public class DataValidationRule : ICellValidator
     public IReadOnlyList<string> ListItems => GetListItems(null);
 
     /// <summary>
-    /// Gets the list items for List type validation, resolving cell range references from the given sheet.
+    /// Gets the list items for List type validation, resolving cell range references.
+    /// A reference without a sheet name uses the given sheet.
     /// </summary>
     public IReadOnlyList<string> GetListItems(Worksheet? sheet)
     {
@@ -157,7 +158,13 @@ public class DataValidationRule : ICellValidator
         try
         {
             var rangeText = Formula1![1..]; // strip leading '='
-            var range = RangeRef.Parse(rangeText);
+            var (sheetName, range) = ChartDataResolver.ParseRangeFormula(rangeText);
+            var source = sheetName is null ? sheet : sheet.Workbook.GetSheet(sheetName);
+
+            if (source is null)
+            {
+                return [];
+            }
 
             var items = new List<string>();
 
@@ -165,7 +172,7 @@ public class DataValidationRule : ICellValidator
             {
                 for (var col = range.Start.Column; col <= range.End.Column; col++)
                 {
-                    if (sheet.Cells.TryGet(row, col, out var cell) && cell.Value is not null)
+                    if (source.Cells.TryGet(row, col, out var cell) && cell.Value is not null)
                     {
                         items.Add(cell.GetValueAsString() ?? "");
                     }

@@ -1059,6 +1059,52 @@ public class DataValidationTests
         Assert.Empty(rule.ListItems);
     }
 
+    [Theory]
+    [InlineData("Data", "=Data!$A$2:$A$3")]
+    [InlineData("Product Data", "='Product Data'!$A$2:$A$3")]
+    [InlineData("Bob's Data", "='Bob''s Data'!$A$2:$A$3")]
+    public void List_RangeOnAnotherSheet_UsesThatSheet(string sheetName, string formula)
+    {
+        var (orders, data) = CreateSheets(sheetName);
+        data.Cells["A2"].Value = "Laptop";
+        data.Cells["A3"].Value = "Monitor";
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = formula };
+
+        Assert.Equal(["Laptop", "Monitor"], rule.GetListItems(orders));
+
+        orders.Cells["B2"].Value = "Laptop";
+        orders.Cells["B3"].Value = "Alice";
+        Assert.True(rule.Validate(orders.Cells["B2"]));
+        Assert.False(rule.Validate(orders.Cells["B3"]));
+    }
+
+    [Fact]
+    public void List_RangeOnOwnSheet_UsesOwnSheet()
+    {
+        var (orders, _) = CreateSheets("Data");
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = "=Orders!$A$2:$A$3" };
+
+        Assert.Equal(["Alice", "Bob"], rule.GetListItems(orders));
+    }
+
+    [Fact]
+    public void List_RangeOnMissingSheet_HasNoItems()
+    {
+        var (orders, _) = CreateSheets("Data");
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = "=Missing!$A$2:$A$3" };
+
+        Assert.Empty(rule.GetListItems(orders));
+    }
+
+    private static (Worksheet Orders, Worksheet Other) CreateSheets(string otherSheetName)
+    {
+        var workbook = new Workbook();
+        var orders = workbook.AddSheet("Orders", 10, 10);
+        orders.Cells["A2"].Value = "Alice";
+        orders.Cells["A3"].Value = "Bob";
+        return (orders, workbook.AddSheet(otherSheetName, 10, 10));
+    }
+
     // Stop style: after Unexecute restores a valid value, clearing errors removes the indicator
 
     [Fact]
