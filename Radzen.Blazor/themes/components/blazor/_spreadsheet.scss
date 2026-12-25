@@ -513,12 +513,15 @@ $spreadsheet-splitter-background-color: var(--rz-base-200) !default;
     transform: translateY(-50%);
 }
 
-.rz-spreadsheet-cell-chevron {
+.rz-spreadsheet-cell .rz-spreadsheet-cell-chevron {
     position: absolute;
-    top: 2px;
-    inset-inline-end: 2px;
+    top: 0;
+    inset-inline-end: 0;
+    height: min(100%, 1.75rem);
+    min-height: 0;
     border-radius: 0;
     padding: 0 !important;
+    overflow: hidden;
 }
 
 .rz-spreadsheet-cell-popup {

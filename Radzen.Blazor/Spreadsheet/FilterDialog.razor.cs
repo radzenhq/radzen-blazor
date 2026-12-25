@@ -198,7 +198,9 @@ public partial class FilterDialog : SpreadsheetDialogBase
             criterion = CreateCriterion(Column, selectedOperator, filterValue);
         }
 
-        return new SheetFilter(criterion, rangeToUse);
+        return new SheetFilter(criterion, new RangeRef(
+            new CellRef(rangeToUse.Start.Row, Column),
+            new CellRef(rangeToUse.End.Row, Column)));
     }
 
     // Only ordered comparison values convert between the workbook culture and the invariant criterion

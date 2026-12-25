@@ -899,7 +899,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
             foreach (var filter in Worksheet.Filters)
             {
-                if (filter.Range.Contains(cellMenuRow, cellMenuColumn))
+                if (CellMenu.FilterTargetsCell(filter, cellMenuRow, cellMenuColumn))
                 {
                     filtersToRemove.Add(filter);
                 }
@@ -928,8 +928,8 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (Worksheet != null)
         {
-            FilterCriterion? existingFilter = Worksheet.Filters.FirstOrDefault(f => f.Range.Contains(cellMenuRow, cellMenuColumn))?.Criterion;
-
+            var columnFilters = Worksheet.Filters.Where(f => CellMenu.FilterTargetsCell(f, cellMenuRow, cellMenuColumn)).ToList();
+            var existingFilter = (columnFilters.Find(f => CellMenu.FilterTargetsOnlyColumn(f, cellMenuColumn)) ?? columnFilters.FirstOrDefault())?.Criterion;
 
             var parameters = new Dictionary<string, object?>
             {
