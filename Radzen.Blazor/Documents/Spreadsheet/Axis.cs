@@ -11,10 +11,39 @@ namespace Radzen.Documents.Spreadsheet;
 /// <param name="count"></param>
 public class Axis(double size, int count)
 {
+    private double size = size;
+    private double originalSize = size;
+
     /// <summary>
-    /// The default size of an item of the axis.
+    /// Gets or sets the default size, in pixels, of the items of the axis that have no size of their own.
+    /// Saved as the default row height or default column width of the XLSX sheet.
+    /// Setting this property triggers a change event.
     /// </summary>
-    public double Size { get; internal set; } = size;
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the value is not finite or is less than 1.</exception>
+    public double Size
+    {
+        get => size;
+        set
+        {
+            if (!IsValidSize(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "Size must be a finite number and at least 1.");
+            }
+
+            size = value;
+            TriggerChange();
+        }
+    }
+
+    internal static bool IsValidSize(double size) => double.IsFinite(size) && size >= 1;
+
+    internal bool HasChangedSize => size != originalSize;
+
+    internal void LoadSize(double value)
+    {
+        Size = value;
+        originalSize = value;
+    }
 
     private int count = count;
 
@@ -221,6 +250,8 @@ public class Axis(double size, int count)
     }
 
     internal IEnumerable<int> GetCustomSizedIndices() => data.Keys;
+
+    internal bool HasCustomSize(int index) => data.ContainsKey(index);
 
     internal IEnumerable<int> GetHiddenIndices() => hidden;
 

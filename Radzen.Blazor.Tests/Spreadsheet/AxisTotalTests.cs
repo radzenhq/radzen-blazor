@@ -1,3 +1,4 @@
+using System;
 using Xunit;
 
 using Radzen.Documents.Spreadsheet;
@@ -70,5 +71,30 @@ public class AxisTotalTests
 
         // Visible: 0(10) + 1(15) + 2(10) + 4(10) + 6(10) = 55
         Assert.Equal(55, axis.Total);
+    }
+
+    [Fact]
+    public void Size_ChangesEveryItemWithoutACustomSize()
+    {
+        var axis = new Axis(10, 5);
+        axis[2] = 20;
+
+        axis.Size = 30;
+
+        Assert.Equal(30, axis[0]);
+        Assert.Equal(20, axis[2]);
+        Assert.Equal(140, axis.Total);
+    }
+
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Size_RejectsAValueThatIsNotFiniteOrIsBelowOnePixel(double size)
+    {
+        var axis = new Axis(10, 5);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => axis.Size = size);
+        Assert.Equal(10, axis.Size);
     }
 }

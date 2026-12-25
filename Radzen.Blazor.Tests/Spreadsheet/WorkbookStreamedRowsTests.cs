@@ -296,6 +296,18 @@ public class WorkbookStreamedRowsTests
     }
 
     [Fact]
+    public async Task Streamed_rows_use_a_changed_default_row_height()
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("S", 1, 1).Rows.Size = 64;
+
+        var row = Row(await Save(workbook, Rows(Order(0))), 1);
+
+        Assert.Equal("48", (string?)row.Attribute("ht"));
+        Assert.Equal("1", (string?)row.Attribute("customHeight"));
+    }
+
+    [Fact]
     public async Task Streamed_rows_start_below_hidden_rows()
     {
         var workbook = Framed();
