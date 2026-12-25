@@ -150,4 +150,48 @@ public class FilterCommandTests
         Assert.Contains(filter1, sheet.Filters);
         Assert.Contains(filter2, sheet.Filters);
     }
+
+    [Fact]
+    public void Execute_ReplacesAWiderFilterOfItsColumn_AndUndoRestoresIt()
+    {
+        SheetFilter Above(int column, int value, string range) => new(new GreaterThanCriterion { Column = column, Value = value }, RangeRef.Parse(range));
+        var wide = Above(0, 3, "A1:C5");
+        var otherColumn = Above(1, 0, "B1:B5");
+        var otherTable = Above(0, 0, "A7:C9");
+        var filter = Above(0, 1, "A1:A5");
+        sheet.AddFilter(wide);
+        sheet.AddFilter(otherColumn);
+        sheet.AddFilter(otherTable);
+
+        view.Commands.Execute(new FilterCommand(sheet, filter));
+        Assert.Equal([otherColumn, otherTable, filter], sheet.Filters);
+
+        view.Commands.Undo();
+        Assert.Equal([otherColumn, otherTable, wide], sheet.Filters);
+    }
+
+    [Fact]
+    public void Undo_RestoresTheFilterThatWasReplaced()
+    {
+        for (var row = 1; row < 5; row++)
+        {
+            sheet.Cells[row, 0].Value = row;
+        }
+
+        SheetFilter Above(int value) => new(new GreaterThanCriterion { Column = 0, Value = value }, RangeRef.Parse("A1:A5"));
+        bool[] HiddenRows() => [sheet.Rows.IsHidden(1), sheet.Rows.IsHidden(2), sheet.Rows.IsHidden(3), sheet.Rows.IsHidden(4)];
+        var first = Above(3);
+
+        view.Commands.Execute(new FilterCommand(sheet, first));
+        view.Commands.Execute(new FilterCommand(sheet, Above(1)));
+        Assert.Equal([true, false, false, false], HiddenRows());
+
+        view.Commands.Undo();
+        Assert.Same(first, Assert.Single(sheet.Filters));
+        Assert.Equal([true, true, true, false], HiddenRows());
+
+        view.Commands.Redo();
+        Assert.Single(sheet.Filters);
+        Assert.Equal([true, false, false, false], HiddenRows());
+    }
 }

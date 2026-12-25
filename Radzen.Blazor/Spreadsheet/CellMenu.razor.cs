@@ -104,7 +104,7 @@ public partial class CellMenu : ComponentBase
     {
         selectedFilterValues.Clear();
 
-        var columnFilters = Worksheet.Filters.Where(filter => FilterTargetsOnlyColumn(filter, Column)).ToList();
+        var columnFilters = Worksheet.Filters.Where(filter => filter.Range.Contains(Row, Column) && FilterTargetsOnlyColumn(filter, Column)).ToList();
 
         if (columnFilters.Count != 0)
         {
@@ -158,11 +158,11 @@ public partial class CellMenu : ComponentBase
         public override void Visit(CellColorFilterCriterion criterion) => Columns.Add(criterion.Column);
     }
 
-    internal static bool IsRowHiddenByOtherColumnFilter(Worksheet worksheet, int row, int currentColumn)
+    internal static bool IsRowHiddenByOtherColumnFilter(Worksheet worksheet, int row, int currentColumn, RangeRef? activeRange = null)
     {
         foreach (var filter in worksheet.Filters)
         {
-            if (FilterTargetsOnlyColumn(filter, currentColumn))
+            if (FilterTargetsOnlyColumn(filter, currentColumn) || activeRange?.Overlaps(filter.Range) == false)
             {
                 continue;
             }
@@ -176,11 +176,33 @@ public partial class CellMenu : ComponentBase
         return false;
     }
 
-    private static bool FilterTargetsOnlyColumn(SheetFilter filter, int column)
+    internal static bool FilterTargetsOnlyColumn(SheetFilter filter, int column)
+    {
+        var columns = GetFilterColumns(filter);
+        return columns.Count == 1 && columns.Contains(column);
+    }
+
+    internal static bool FilterTargetsCell(SheetFilter filter, int row, int column)
+    {
+        if (!filter.Range.Contains(row, column))
+        {
+            return false;
+        }
+
+        if (filter.Range.Start.Column == filter.Range.End.Column)
+        {
+            return true;
+        }
+
+        var columns = GetFilterColumns(filter);
+        return columns.Count == 0 || columns.Contains(column);
+    }
+
+    private static HashSet<int> GetFilterColumns(SheetFilter filter)
     {
         var visitor = new FilterColumnVisitor();
         filter.Criterion.Accept(visitor);
-        return visitor.Columns.Count == 1 && visitor.Columns.Contains(column);
+        return visitor.Columns;
     }
 
     private async Task OnSortAscendingAsync()
@@ -388,7 +410,7 @@ public partial class CellMenu : ComponentBase
     }
 
     private bool HasFilterApplied()
-        => Worksheet.Filters.Any(f => f.Range.Contains(Row, Column));
+        => Worksheet.Filters.Any(f => FilterTargetsCell(f, Row, Column));
 
     private List<(string Text, object? Value)> LoadAvailableValues()
     {
@@ -414,7 +436,7 @@ public partial class CellMenu : ComponentBase
             // Start from the second row (header row + 1)
             for (int row = rangeToUse.Start.Row + 1; row <= rangeToUse.End.Row; row++)
             {
-                if (IsRowHiddenByOtherColumnFilter(Worksheet, row, Column))
+                if (IsRowHiddenByOtherColumnFilter(Worksheet, row, Column, rangeToUse))
                 {
                     continue;
                 }

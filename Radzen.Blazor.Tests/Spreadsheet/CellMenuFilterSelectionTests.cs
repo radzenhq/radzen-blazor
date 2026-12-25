@@ -82,6 +82,26 @@ public class CellMenuFilterSelectionTests
         Assert.Null(SelectAllState(menu));
     }
 
+    [Theory]
+    [InlineData("A5:B7", 0)]
+    [InlineData("A5:B7", 1)]
+    [InlineData("D1:E3", 4)]
+    public void Menu_IgnoresTheFiltersOfAnotherTable(string otherTable, int filteredColumn)
+    {
+        using var ctx = CreateContext();
+        var sheet = new Workbook().AddSheet("Sheet1", 7, 5);
+        sheet.Cells[1, 0].Value = "Apples";
+        sheet.Cells[2, 0].Value = "Pears";
+        var range = RangeRef.Parse(otherTable);
+        sheet.AddTable("First", RangeRef.Parse("A1:B3"));
+        sheet.AddTable("Second", range);
+        sheet.AddFilter(new SheetFilter(
+            new InListCriterion { Column = filteredColumn, Values = ["None"] },
+            new RangeRef(new CellRef(range.Start.Row, filteredColumn), new CellRef(range.End.Row, filteredColumn))));
+
+        Assert.Equal(new Dictionary<string, bool> { ["Apples"] = true, ["Pears"] = true }, ValueStates(Render(ctx, sheet)));
+    }
+
     [Fact]
     public void Reopen_ShowsFilteredNumbersChecked()
     {
