@@ -46,6 +46,16 @@ static class XlsxReader
             sheet.EndUpdate();
         }
 
+        if (workbook.Sheets.Any(sheet => sheet.Filters.Count > 0))
+        {
+            foreach (var sheet in workbook.Sheets)
+            {
+                sheet.ReapplyFilters();
+            }
+
+            workbook.RecalculateHiddenRowFormulas();
+        }
+
         ParseWorkbookProtection(archive, workbook);
 
         return workbook;
@@ -1338,7 +1348,7 @@ static class XlsxReader
             var percent = top10Element.Attribute("percent")?.Value == "1";
             if (int.TryParse(val, NumberStyles.Any, CultureInfo.InvariantCulture, out var count))
             {
-                sheet.AddFilter(new SheetFilter(
+                sheet.AddFilterWithoutApplying(new SheetFilter(
                     new TopFilterCriterion
                     {
                         Column = actualColumn,
@@ -1356,7 +1366,7 @@ static class XlsxReader
         if (dynElement is not null)
         {
             var typeAttr = dynElement.Attribute("type")?.Value;
-            sheet.AddFilter(new SheetFilter(
+            sheet.AddFilterWithoutApplying(new SheetFilter(
                 new DynamicFilterCriterion
                 {
                     Column = actualColumn,
@@ -1377,7 +1387,7 @@ static class XlsxReader
             var fontColor = colorElement.Attribute("cellColor")?.Value == "0";
             if (!string.IsNullOrEmpty(color))
             {
-                sheet.AddFilter(new SheetFilter(
+                sheet.AddFilterWithoutApplying(new SheetFilter(
                     new CellColorFilterCriterion
                     {
                         Column = actualColumn,
@@ -1395,12 +1405,12 @@ static class XlsxReader
         if (customFiltersElement is not null)
         {
             var criterion = DeserializeFilterCriterion(customFiltersElement, actualColumn);
-            sheet.AddFilter(new SheetFilter(criterion, sliceRange));
+            sheet.AddFilterWithoutApplying(new SheetFilter(criterion, sliceRange));
         }
         else if (filtersElement is not null)
         {
             var criterion = DeserializeFilterCriterion(filtersElement, actualColumn);
-            sheet.AddFilter(new SheetFilter(criterion, sliceRange));
+            sheet.AddFilterWithoutApplying(new SheetFilter(criterion, sliceRange));
         }
     }
 
@@ -2387,16 +2397,51 @@ static class XlsxReader
         else if (element.Name.LocalName == "filters")
         {
             var filters = element.Elements(ns + "filter").ToList();
-            if (filters.Count == 0)
+            var blank = element.Attribute("blank")?.Value is "1" or "true";
+
+            var dateGroups = element.Elements(ns + "dateGroupItem").Select(DeserializeDateGroup).ToArray();
+
+            if (filters.Count == 0 && dateGroups.Length == 0 && !blank)
             {
                 throw new NotSupportedException("No filter elements found in filters");
             }
 
-            var values = filters.Select(f => f.Attribute("val")?.Value).ToArray();
-            return new InListCriterion { Column = columnIndex, Values = values };
+            var values = filters.Select(f => f.Attribute("val")?.Value).ToList();
+
+            if (blank)
+            {
+                values.Add(null);
+            }
+
+            return new InListCriterion { Column = columnIndex, Values = [.. values], DateGroups = dateGroups };
         }
 
         throw new NotSupportedException($"Filter element type {element.Name.LocalName} is not supported for deserialization.");
+    }
+
+    private static FilterDateGroup DeserializeDateGroup(XElement element)
+    {
+        var partCount = element.Attribute("dateTimeGrouping")?.Value switch
+        {
+            "year" => 1,
+            "month" => 2,
+            "day" => 3,
+            "hour" => 4,
+            "minute" => 5,
+            _ => 6
+        };
+
+        int? Part(int position, string name) => position <= partCount ? (int?)element.Attribute(name) : null;
+
+        return new FilterDateGroup
+        {
+            Year = Part(1, "year") ?? 0,
+            Month = Part(2, "month"),
+            Day = Part(3, "day"),
+            Hour = Part(4, "hour"),
+            Minute = Part(5, "minute"),
+            Second = Part(6, "second")
+        };
     }
 
     private static FilterCriterion DeserializeCustomFilter(XElement element, int columnIndex)

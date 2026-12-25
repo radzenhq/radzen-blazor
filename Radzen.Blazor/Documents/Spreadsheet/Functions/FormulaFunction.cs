@@ -24,6 +24,8 @@ public abstract class FormulaFunction
 
     internal virtual bool IsVolatile => false;
 
+    internal virtual bool IgnoresHiddenRows => false;
+
     /// <summary>
     /// Gets the parameter definitions for this function.
     /// </summary>

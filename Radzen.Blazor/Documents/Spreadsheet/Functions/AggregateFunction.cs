@@ -9,6 +9,8 @@ class AggregateFunction : FormulaFunction
 {
     public override string Name => "AGGREGATE";
 
+    internal override bool IgnoresHiddenRows => true;
+
     public override FunctionParameter[] Parameters =>
     [
         new("function_num", ParameterType.Single, isRequired: true),

@@ -512,21 +512,147 @@ public class NotEqualToCriterion : FilterCriterionLeaf
 }
 
 /// <summary>
+/// Represents a period in the date list of an Excel filter: a year, or a month, day, hour, minute or second in it.
+/// The parts that are <c>null</c> match any date.
+/// </summary>
+public sealed record FilterDateGroup
+{
+    private static readonly TimeSpan SerialTolerance = TimeSpan.FromMilliseconds(0.5);
+
+    /// <summary>
+    /// Gets the year.
+    /// </summary>
+    public int Year { get; init; }
+
+    /// <summary>
+    /// Gets the month, from 1 to 12.
+    /// </summary>
+    public int? Month { get; init; }
+
+    /// <summary>
+    /// Gets the day of the month.
+    /// </summary>
+    public int? Day { get; init; }
+
+    /// <summary>
+    /// Gets the hour, from 0 to 23.
+    /// </summary>
+    public int? Hour { get; init; }
+
+    /// <summary>
+    /// Gets the minute.
+    /// </summary>
+    public int? Minute { get; init; }
+
+    /// <summary>
+    /// Gets the second.
+    /// </summary>
+    public int? Second { get; init; }
+
+    /// <summary>
+    /// Determines whether the specified date is in this period. A date less than half a millisecond before the next second
+    /// counts as that second, because XLSX files store dates as rounded numbers.
+    /// </summary>
+    public bool Contains(DateTime date) => Contains(FromDate(date));
+
+    internal bool Contains(FilterDateGroup date) =>
+        date.Year == Year &&
+        (Month is null || date.Month == Month) &&
+        (Day is null || date.Day == Day) &&
+        (Hour is null || date.Hour == Hour) &&
+        (Minute is null || date.Minute == Minute) &&
+        (Second is null || date.Second == Second);
+
+    internal DateTime ToDate() => new(Year, Month ?? 1, Day ?? 1, Hour ?? 0, Minute ?? 0, Second ?? 0);
+
+    internal static FilterDateGroup FromDate(DateTime date)
+    {
+        if (date < DateTime.MaxValue - SerialTolerance)
+        {
+            date += SerialTolerance;
+        }
+
+        return new()
+        {
+            Year = date.Year,
+            Month = date.Month,
+            Day = date.Day,
+            Hour = date.Hour,
+            Minute = date.Minute,
+            Second = date.Second
+        };
+    }
+}
+
+/// <summary>
 /// Represents a filter criterion that checks if the value is in a predefined list of values.
 /// </summary>
 public class InListCriterion : FilterCriterionLeaf
 {
     /// <summary>
     /// Gets or sets the list of values that this filter criterion checks against.
+    /// A <c>null</c> item matches the values that Excel lists as (Blanks): no value, empty text and text with only spaces.
+    /// A <see cref="DateTime"/> item matches only dates in the same second (see <see cref="FilterDateGroup.Contains(DateTime)"/>), not numbers with the same serial number.
     /// </summary>
     public object?[] Values { get; init; } = [];
+
+    /// <summary>
+    /// Gets the list of periods that this filter criterion checks dates against.
+    /// A date matches if it is in one of the periods, or if it matches one of the <see cref="Values"/>.
+    /// </summary>
+    public IReadOnlyList<FilterDateGroup> DateGroups { get; init; } = [];
+
+    internal static bool IsBlank(object? value) => value is null || (value is string text && !text.AsSpan().ContainsAnyExcept(' '));
+
+    /// <inheritdoc/>
+    public override bool Matches(Worksheet sheet, int row)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+
+        if (!sheet.Cells.TryGet(row, Column, out var cell))
+        {
+            return Matches(null);
+        }
+
+        var value = cell.GetFilterValue();
+
+        if (value is FilterDateGroup date)
+        {
+            return MatchesDate(date) || Matches(cell.Value);
+        }
+
+        return Matches(value);
+    }
+
+    private bool MatchesDate(FilterDateGroup date)
+    {
+        foreach (var group in DateGroups)
+        {
+            if (group.Contains(date))
+            {
+                return true;
+            }
+        }
+
+        foreach (var value in Values)
+        {
+            if (value is DateTime listDate && date.Contains(listDate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <inheritdoc/>
     public override bool Matches(object? value)
     {
+        var isBlank = IsBlank(value);
+
         foreach (var listValue in Values)
         {
-            if (Equals(value, listValue))
+            if (Equals(value, listValue) || (isBlank && listValue is null))
             {
                 return true;
             }
@@ -536,7 +662,7 @@ public class InListCriterion : FilterCriterionLeaf
         {
             foreach (var listValue in Values)
             {
-                if (listValue is not null && TryCoerce(listValue, out var numericListValue))
+                if (listValue is not (null or DateTime) && TryCoerce(listValue, out var numericListValue))
                 {
                     if (numericValue == numericListValue)
                     {
@@ -546,7 +672,7 @@ public class InListCriterion : FilterCriterionLeaf
             }
         }
 
-        return false;
+        return value is DateTime date && MatchesDate(FilterDateGroup.FromDate(date));
     }
 
     /// <inheritdoc/>
@@ -747,16 +873,21 @@ public partial class Worksheet
     {
         ArgumentNullException.ThrowIfNull(filter);
 
+        AddFilterWithoutApplying(filter);
+
+        ApplyFilters();
+    }
+
+    internal void AddFilterWithoutApplying(SheetFilter filter)
+    {
         var existingFilter = GetFilter(filter.Range);
 
         if (existingFilter is not null)
         {
-            RemoveFilter(existingFilter);
+            filters.Remove(existingFilter);
         }
 
         filters.Add(filter);
-
-        ApplyFilters();
     }
 
     /// <summary>
@@ -838,7 +969,7 @@ public partial class Worksheet
         Rows.EndUpdate();
     }
 
-    // Re-evaluate active filters by value after a sort (Excel parity). No-op when no filters
+    // Re-evaluate active filters by value after a sort (Excel parity) or a load. No-op when no filters
     // are active, so manually hidden rows are never disturbed.
     internal void ReapplyFilters()
     {

@@ -113,6 +113,39 @@ public class Cell
 
     internal Format? FormatOrNull => format;
 
+    internal bool TryGetDateGroup([NotNullWhen(true)] out FilterDateGroup? group)
+    {
+        const double firstSerialAfterMaxDate = 2958466;
+
+        group = null;
+
+        var formatCode = format?.NumberFormat;
+
+        if (Value is DateTime date)
+        {
+            if (NumberFormat.IsGeneral(formatCode) || NumberFormat.IsDateFormat(formatCode))
+            {
+                group = FilterDateGroup.FromDate(date);
+            }
+        }
+        else if (Value is double number and >= 1 and < firstSerialAfterMaxDate && NumberFormat.IsDateFormat(formatCode ?? ""))
+        {
+            group = FilterDateGroup.FromDate(number.ToDate());
+        }
+
+        return group is not null;
+    }
+
+    internal object? GetFilterValue()
+    {
+        if (TryGetDateGroup(out var group))
+        {
+            return group;
+        }
+
+        return Value is DateTime date ? date.ToNumber() : Value;
+    }
+
     /// <summary>
     /// Gets the text displayed in the cell: the number format applied to the value, or the value as a string.
     /// Rendered with the workbook culture.

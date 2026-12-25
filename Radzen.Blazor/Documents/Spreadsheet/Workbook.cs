@@ -554,6 +554,9 @@ public class Workbook
         EvaluateFormulas(Graph.GetTopologicallySortedDependencies(roots));
     }
 
+    internal void RecalculateHiddenRowFormulas() =>
+        EvaluateFormulas(Graph.GetTopologicallySortedDependencies(Graph.HiddenRowCells));
+
     private void EvaluateFormulas(IEnumerable<Cell> cells)
     {
         new Recalculation(cells).Run();

@@ -15,6 +15,10 @@ internal class CellDependencyGraph
 
     public IReadOnlyCollection<Cell> VolatileCells => volatileCells;
 
+    private readonly HashSet<Cell> hiddenRowCells = [];
+
+    public IReadOnlyCollection<Cell> HiddenRowCells => hiddenRowCells;
+
     private readonly HashSet<Cell> tableDependentCells = [];
 
     public IReadOnlyCollection<Cell> TableDependentCells => tableDependentCells;
@@ -148,6 +152,7 @@ internal class CellDependencyGraph
     public void Remove(Cell cell)
     {
         volatileCells.Remove(cell);
+        hiddenRowCells.Remove(cell);
         tableDependentCells.Remove(cell);
 
         if (rangeDependencies.Remove(cell, out var oldRanges))
@@ -194,6 +199,11 @@ internal class CellDependencyGraph
         if (visitor.IsVolatile)
         {
             volatileCells.Add(cell);
+        }
+
+        if (visitor.IgnoresHiddenRows)
+        {
+            hiddenRowCells.Add(cell);
         }
 
         if (visitor.UsesTables)
@@ -349,6 +359,8 @@ class DependencyVisitor(Cell formulaCell) : IFormulaSyntaxNodeVisitor
 
     public bool IsVolatile { get; private set; }
 
+    public bool IgnoresHiddenRows { get; private set; }
+
     public bool UsesTables { get; private set; }
 
     public void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
@@ -442,7 +454,9 @@ class DependencyVisitor(Cell formulaCell) : IFormulaSyntaxNodeVisitor
 
     public void VisitFunction(FunctionSyntaxNode functionSyntaxNode)
     {
-        IsVolatile |= sheet.FunctionRegistry.Get(functionSyntaxNode.Name).IsVolatile;
+        var function = sheet.FunctionRegistry.Get(functionSyntaxNode.Name);
+        IsVolatile |= function.IsVolatile;
+        IgnoresHiddenRows |= function.IgnoresHiddenRows;
 
         foreach (var argument in functionSyntaxNode.Arguments)
         {

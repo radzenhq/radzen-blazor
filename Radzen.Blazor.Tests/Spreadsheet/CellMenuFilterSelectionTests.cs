@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Bunit;
@@ -309,5 +310,68 @@ public class CellMenuFilterSelectionTests
         var loaded = Workbook.LoadFromStream(stream).Sheets[0];
 
         Assert.Equal(new Dictionary<string, bool> { ["1"] = false, ["2"] = true, ["3"] = false }, ValueStates(Render(ctx, loaded)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Reopen_ListsBlankTextAsBlank(string blank)
+    {
+        using var ctx = CreateContext();
+        var sheet = CreateSheet(null, "abc");
+        sheet.Cells[1, 0].SetText(blank);
+        Filter(sheet, [null]);
+
+        Assert.Equal(new Dictionary<string, bool> { ["(Blank)"] = true, ["abc"] = false }, ValueStates(Render(ctx, sheet)));
+    }
+
+    private static Worksheet CreateDateSheet()
+    {
+        var sheet = CreateSheet(46024d, 46025d, 46024d, "abc");
+        sheet.Workbook.Culture = CultureInfo.InvariantCulture;
+        sheet.Cells[1, 0].Format.NumberFormat = "mm/dd/yyyy";
+        sheet.Cells[2, 0].Format.NumberFormat = "mm/dd/yyyy";
+        return sheet;
+    }
+
+    private static bool[] HiddenRows(Worksheet sheet) =>
+        [.. Enumerable.Range(1, sheet.RowCount - 1).Select(sheet.Rows.IsHidden)];
+
+    [Fact]
+    public void Reopen_ListsADateAndItsSerialNumberSeparately()
+    {
+        using var ctx = CreateContext();
+        var sheet = CreateDateSheet();
+        AddColumnFilter(sheet, new InListCriterion { Column = 0, DateGroups = [new() { Year = 2026, Month = 1, Day = 2 }] });
+
+        Assert.Equal(new Dictionary<string, bool>
+        {
+            ["01/02/2026 00:00:00"] = true,
+            ["01/03/2026 00:00:00"] = false,
+            ["46024"] = false,
+            ["abc"] = false
+        }, ValueStates(Render(ctx, sheet)));
+    }
+
+    [Fact]
+    public void Ok_KeepsDatesAsDatesInTheFilter()
+    {
+        using var ctx = CreateContext();
+        var sheet = CreateDateSheet();
+        AddColumnFilter(sheet, new InListCriterion { Column = 0, DateGroups = [new() { Year = 2026, Month = 1, Day = 2 }] });
+        SheetFilter? applied = null;
+        var menu = Render(ctx, sheet, apply: filter => applied = filter);
+
+        Toggle(menu, "abc");
+        ClickOk(menu);
+        sheet.AddFilter(applied!);
+
+        Assert.Equal([false, true, true, false], HiddenRows(sheet));
+
+        using var stream = new MemoryStream();
+        sheet.Workbook.SaveToStream(stream);
+        stream.Position = 0;
+
+        Assert.Equal([false, true, true, false], HiddenRows(Workbook.LoadFromStream(stream).Sheets[0]));
     }
 }
