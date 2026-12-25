@@ -95,6 +95,55 @@ public class NumberFormatTests
     }
 
     [Theory]
+    [InlineData("0.0,\"K\"", 1500, "1.5K")]
+    [InlineData("$#,##0.0,,\"M\"", -1234567890, "-$1,234.6M")]
+    [InlineData("#,##0,", 1234567890, "1,234,568")]
+    [InlineData("0,.0", 1500, "1.5")]
+    [InlineData("0.0,", -5, "0.0")]
+    [InlineData("0.0\"K,\"", 1500, "1500.0K,")]
+    [InlineData("[>=1000000]0.0,,\"M\";[>=1000]0.0,\"K\";0", 2500000, "2.5M")]
+    public void Format_CommasAfterLastDigit_ScaleByThousands(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
+    [Theory]
+    [InlineData("[>=1000]\"A\"0;\"B\"0", 1000, "A1000")]
+    [InlineData("[>=1000]\"A\"0;\"B\"0", 5, "B5")]
+    [InlineData("[>=1000]\"A\"0;\"B\"0;\"C\"0", 5, "C5")]
+    [InlineData("[<0]\"A\"0;[=0]\"B\"0;\"C\"0", 0, "B0")]
+    [InlineData("\"A\"0;[<=-10]\"B\"0;\"C\"0", 0, "C0")]
+    [InlineData("[<>5]\"A\"0;\"B\"0", 5, "B5")]
+    [InlineData("[Red][<=1.5]\"A\"0.0;\"B\"0.0", 1.5, "A1.5")]
+    [InlineData("[<45000]yyyy;0", 45000, "45000")]
+    public void Format_Condition_SelectsSection(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
+    [Theory]
+    [InlineData("[>=1000]0.00;0.00", -5, "-5.00")]
+    [InlineData("[>0]0.00;0.00", -5, "5.00")]
+    [InlineData("[=5]0.00;0.00", -5, "-5.00")]
+    [InlineData("[<-10]0.00;0.00", -5, "5.00")]
+    [InlineData("[<100]0.00;0.00", -5, "-5.00")]
+    [InlineData("[<0]0.00;0.00", -5, "5.00")]
+    [InlineData("[<0]0.00E+00;0.00E+00", -5, "5.00E+00")]
+    [InlineData("[>0]0.00;[<=-10]0.00;0.00", -5, "-5.00")]
+    public void Format_Condition_DeterminesNegativeSign(string format, double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, value, CellDataType.Number));
+    }
+
+    [Theory]
+    [InlineData("[>=1000]0.00")]
+    [InlineData("[>=1000]0.00;[<0]0.00")]
+    public void Format_NoMatchingCondition_FallsBackToGeneral(string format)
+    {
+        Assert.Null(NumberFormat.Apply(format, 5, CellDataType.Number));
+    }
+
+    [Theory]
     [InlineData("[$€-407]#,##0.00", 125.7, "€125.70")]
     [InlineData("[$€-407]#,##0.00", -125.7, "-€125.70")]
     [InlineData("#,##0.00 [$€-407]", -125.7, "-125.70 €")]

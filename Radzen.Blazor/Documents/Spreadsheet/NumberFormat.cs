@@ -67,7 +67,13 @@ public static class NumberFormat
             return (value.ToString(), null);
         }
 
-        var section = SelectSection(parsed, number);
+        var (section, showNegativeSign) = SelectSection(parsed, number);
+
+        if (section is null)
+        {
+            return (null, null);
+        }
+
         string? text;
 
         if (section.IsDate)
@@ -76,7 +82,7 @@ public static class NumberFormat
         }
         else
         {
-            text = FormatNumber(section, number, culture);
+            text = FormatNumber(section, number, showNegativeSign, culture);
         }
 
         return (text, section.Color);
@@ -311,33 +317,45 @@ public static class NumberFormat
         return double.TryParse(value?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out number);
     }
 
-    private static FormatSection SelectSection(ParsedFormat parsed, double value)
+    private static (FormatSection? Section, bool ShowNegativeSign) SelectSection(ParsedFormat parsed, double value)
     {
-        if (parsed.Sections.Count == 1)
+        var sections = parsed.Sections;
+        var first = sections[0];
+
+        if (sections.Count == 1 && first.Condition is null)
         {
-            return parsed.Sections[0];
+            return (first, true);
         }
 
-        if (parsed.Sections.Count == 2)
+        var second = sections.Count > 1 ? sections[1] : null;
+        var hasConditions = first.Condition is not null || second?.Condition is not null;
+
+        var firstCondition = first.Condition
+            ?? new FormatCondition(sections.Count == 2 && !hasConditions ? ">=" : ">", 0);
+
+        if (firstCondition.Matches(value))
         {
-            return value >= 0 ? parsed.Sections[0] : parsed.Sections[1];
+            return (first, firstCondition.CanMatchNonNegative);
         }
 
-        if (parsed.Sections.Count >= 3)
+        if (second is null)
         {
-            if (value > 0)
-            {
-                return parsed.Sections[0];
-            }
-
-            if (value < 0)
-            {
-                return parsed.Sections[1];
-            }
-            return parsed.Sections[2];
+            return (null, false);
         }
 
-        return parsed.Sections[0];
+        if (second.Condition is null && sections.Count == 2)
+        {
+            return (second, firstCondition.ElseShowsNegativeSign);
+        }
+
+        var secondCondition = second.Condition ?? new FormatCondition("<", 0);
+
+        if (secondCondition.Matches(value))
+        {
+            return (second, secondCondition.CanMatchNonNegative);
+        }
+
+        return (sections.Count > 2 ? sections[2] : null, true);
     }
 
     private static string FormatDate(FormatSection section, object? value, CellDataType type, double number, CultureInfo culture)
@@ -436,7 +454,7 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
-    private static string FormatNumber(FormatSection section, double value, CultureInfo culture)
+    private static string FormatNumber(FormatSection section, double value, bool showNegativeSign, CultureInfo culture)
     {
         // Section with no digit placeholders (e.g. literal "-") returns just prefix+suffix
         if (!section.HasDigitPlaceholders)
@@ -446,7 +464,7 @@ public static class NumberFormat
 
         if (section.IsScientific)
         {
-            return FormatScientific(section, value, culture);
+            return FormatScientific(section, value, showNegativeSign, culture);
         }
 
         var absValue = Math.Abs(value);
@@ -471,7 +489,7 @@ public static class NumberFormat
 
         var sb = StringBuilderCache.Acquire();
 
-        if (isNegative && absValue != 0 && section.Index == 0)
+        if (isNegative && absValue != 0 && showNegativeSign)
         {
             sb.Append('-');
         }
@@ -579,14 +597,14 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
-    private static string FormatScientific(FormatSection section, double value, CultureInfo culture)
+    private static string FormatScientific(FormatSection section, double value, bool showNegativeSign, CultureInfo culture)
     {
         var sb = StringBuilderCache.Acquire();
 
         var isNegative = value < 0;
         var absValue = Math.Abs(value);
 
-        if (isNegative && (section.Index == 0 || section.FollowsCondition))
+        if (isNegative && showNegativeSign)
         {
             sb.Append('-');
         }
