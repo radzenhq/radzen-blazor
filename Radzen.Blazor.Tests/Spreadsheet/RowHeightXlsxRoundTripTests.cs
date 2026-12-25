@@ -95,4 +95,124 @@ public class RowHeightXlsxRoundTripTests
         Assert.Equal(22, loaded.Rows[0]);
         Assert.Equal(22, loaded.Rows[1]);
     }
+
+    [Fact]
+    public void Changed_default_row_height_is_written_for_the_sheet_and_for_rows_with_data()
+    {
+        var workbook = new Workbook();
+        var sheet = workbook.AddSheet("Sheet1", 5, 1);
+        sheet.Rows.Size = 64;
+        sheet.Rows[1] = 30;
+        sheet.Cells[0, 0].Value = "x";
+        sheet.Cells[1, 0].Value = "y";
+
+        var document = ReadSheet(workbook);
+
+        Assert.Equal("48", (string?)document.Descendants(Main + "sheetFormatPr").Single().Attribute("defaultRowHeight"));
+        Assert.Equal([("48", "1"), ("22.5", "1")], RowHeights(document));
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("14.25", null, null)]
+    [InlineData("14.25", "1", "14.25")]
+    public void Loaded_rows_with_the_default_height_are_written_with_a_height_only_when_it_is_custom(string? height, string? customHeight, string? expected)
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Sheet1", 2, 1).Cells[0, 0].Value = "x";
+
+        using var stream = SaveWithDefaultSizes(workbook, "14.25", height, customHeight);
+        var loaded = Workbook.LoadFromStream(stream);
+        var document = ReadSheet(loaded);
+
+        Assert.Equal(19, loaded.Sheets[0].Rows[1]);
+        Assert.Equal("14.25", (string?)document.Descendants(Main + "sheetFormatPr").Single().Attribute("defaultRowHeight"));
+        Assert.Equal([(expected, customHeight)], RowHeights(document));
+    }
+
+    [Fact]
+    public void Changed_default_row_height_applies_to_blank_rows_after_load()
+    {
+        var workbook = new Workbook();
+        var sheet = workbook.AddSheet("Sheet1", 5, 1);
+        sheet.Rows.Size = 64;
+        sheet.Rows[1] = 30;
+        sheet.Cells[0, 0].Value = "x";
+        sheet.Cells[4, 0].Value = "y";
+
+        var loaded = SaveAndLoad(SaveAndLoad(workbook)).Sheets[0];
+
+        Assert.Equal(64, loaded.Rows.Size);
+        Assert.Equal(64, loaded.Rows[0]);
+        Assert.Equal(30, loaded.Rows[1]);
+        Assert.Equal(64, loaded.Rows[2]);
+        Assert.Equal(64, loaded.Rows[4]);
+        Assert.Equal([("48", "1"), ("22.5", "1"), ("48", "1")], RowHeights(ReadSheet(loaded.Workbook)));
+    }
+
+    [Fact]
+    public void Default_row_height_of_a_loaded_sheet_can_be_changed()
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Sheet1", 2, 1).Cells[0, 0].Value = "x";
+
+        var loaded = SaveAndLoad(workbook).Sheets[0];
+        loaded.Rows.Size = 64;
+
+        Assert.Equal(64, loaded.Rows[0]);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("NaN")]
+    [InlineData("1.7E308")]
+    public void Unusable_default_sizes_in_a_file_are_ignored(string size)
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Sheet1", 2, 1).Cells[0, 0].Value = "x";
+
+        using var stream = SaveWithDefaultSizes(workbook, size);
+        var loaded = Workbook.LoadFromStream(stream).Sheets[0];
+
+        Assert.Equal(20, loaded.Rows.Size);
+        Assert.Equal(100, loaded.Columns.Size);
+    }
+
+    private static MemoryStream SaveWithDefaultSizes(Workbook workbook, string size, string? rowHeight = null, string? customRowHeight = null)
+    {
+        var stream = Save(workbook);
+
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var document = ReadSheet(zip);
+            var format = document.Descendants(Main + "sheetFormatPr").Single();
+            format.SetAttributeValue("defaultRowHeight", size);
+            format.SetAttributeValue("defaultColWidth", size);
+            var row = document.Descendants(Main + "row").Single();
+            row.SetAttributeValue("ht", rowHeight);
+            row.SetAttributeValue("customHeight", customRowHeight);
+            zip.GetEntry("xl/worksheets/sheet1.xml")!.Delete();
+
+            using var replacement = zip.CreateEntry("xl/worksheets/sheet1.xml").Open();
+            document.Save(replacement);
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
+    private static XDocument ReadSheet(Workbook workbook)
+    {
+        using var zip = new ZipArchive(Save(workbook), ZipArchiveMode.Read);
+        return ReadSheet(zip);
+    }
+
+    private static XDocument ReadSheet(ZipArchive zip)
+    {
+        using var part = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        return XDocument.Load(part);
+    }
+
+    private static (string?, string?)[] RowHeights(XDocument document) =>
+        [.. document.Descendants(Main + "row").Select(row => ((string?)row.Attribute("ht"), (string?)row.Attribute("customHeight")))];
 }

@@ -159,8 +159,13 @@ public partial class Worksheet
 
     internal void OnDrawingGeometryChanged(IAnchoredDrawing drawing) => DrawingGeometryChanged?.Invoke(drawing);
 
-    internal void AddImage(SheetImage image)
+    /// <summary>
+    /// Adds an image to the sheet.
+    /// </summary>
+    public void AddImage(SheetImage image)
     {
+        ArgumentNullException.ThrowIfNull(image);
+
         images.Add(image);
         ImagesChanged?.Invoke();
     }

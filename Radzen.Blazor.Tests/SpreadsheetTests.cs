@@ -1289,6 +1289,21 @@ public class SpreadsheetTests
         Assert.Equal(new[] { false, true, true, true, false }, Enumerable.Range(0, 5).Select(sheet.Rows.IsHidden));
     }
 
+    [Fact]
+    public async Task DefaultRowHeight_ResizesTheRenderedRows()
+    {
+        using var ctx = CreateContext();
+        var wb = NewWorkbook();
+        var sheet = wb.Sheets[0];
+        sheet.Cells[1, 0].Value = "x";
+        var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
+
+        await c.InvokeAsync(() => sheet.Rows.Size = 64);
+
+        var style = c.Find(".rz-spreadsheet-cell[data-row='1'][data-column='0']").GetAttribute("style");
+        Assert.Contains("height: 64px", style);
+    }
+
     [Theory]
     [InlineData("hide-row")]
     [InlineData("unhide-row")]

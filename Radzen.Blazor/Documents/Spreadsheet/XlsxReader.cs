@@ -582,13 +582,13 @@ static class XlsxReader
         var sheet = new Worksheet(rows, columns) { Name = sheetInfo.Name };
         sheet.BeginUpdate();
 
-        var defaultRowHeight = ParseDefaultRowHeight(sheetDoc, sNs);
+        sheet.Rows.LoadSize(ParseDefaultRowHeight(sheetDoc, sNs));
 
         ParseSheetView(sheetDoc, sNs, sheet);
 
         ParseColumnWidths(sheetDoc, sNs, sheet, styleInfo);
 
-        ParseRowsAndCells(sheetRows, sNs, sheet, styleInfo, sharedStrings, defaultRowHeight);
+        ParseRowsAndCells(sheetRows, sNs, sheet, styleInfo, sharedStrings);
 
         ParseMergedCells(sheetDoc, sNs, sheet);
 
@@ -610,11 +610,13 @@ static class XlsxReader
         return sheet;
     }
 
-    private sealed class SheetRow(string? index, string? height)
+    private sealed class SheetRow(string? index, string? height, bool isCustomHeight)
     {
         public string? Index { get; } = index;
 
         public string? Height { get; } = height;
+
+        public bool IsCustomHeight { get; } = isCustomHeight;
 
         public List<SheetCell> Cells { get; } = [];
     }
@@ -709,7 +711,7 @@ static class XlsxReader
     {
         // ECMA-376 Part 1, 18.3.1.73: a row without r follows the previous row.
         var index = reader.GetAttribute("r") ?? (previousRow + 1).ToString(CultureInfo.InvariantCulture);
-        var row = new SheetRow(index, reader.GetAttribute("ht"));
+        var row = new SheetRow(index, reader.GetAttribute("ht"), reader.GetAttribute("customHeight") is "1" or "true");
         var hasRowNumber = int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rowNumber);
         var nextColumn = 0;
         string? previousReference = null;
@@ -847,7 +849,12 @@ static class XlsxReader
             var defaultHeight = sheetFormatPr.Attribute("defaultRowHeight")?.Value;
             if (defaultHeight is not null && double.TryParse(defaultHeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var heightPoints))
             {
-                defaultRowHeight = Math.Round(heightPoints * (96.0 / 72.0));
+                var pixelHeight = Math.Round(heightPoints * (96.0 / 72.0));
+
+                if (Axis.IsValidSize(pixelHeight))
+                {
+                    defaultRowHeight = pixelHeight;
+                }
             }
         }
 
@@ -897,7 +904,12 @@ static class XlsxReader
         if (defaultColWidth is not null &&
             double.TryParse(defaultColWidth, NumberStyles.Float, CultureInfo.InvariantCulture, out var defaultWidth))
         {
-            sheet.Columns.Size = ColumnWidthConversion.CharsToPixels(defaultWidth, mdw);
+            var defaultPixelWidth = ColumnWidthConversion.CharsToPixels(defaultWidth, mdw);
+
+            if (Axis.IsValidSize(defaultPixelWidth))
+            {
+                sheet.Columns.LoadSize(defaultPixelWidth);
+            }
         }
 
         var cols = sheetDoc.Descendants(sNs + "cols").FirstOrDefault();
@@ -935,17 +947,17 @@ static class XlsxReader
         }
     }
 
-    private static void ParseRowsAndCells(List<SheetRow> sheetRows, XNamespace sNs, Worksheet sheet, StyleInfo styleInfo, List<string> sharedStrings, double defaultRowHeight)
+    private static void ParseRowsAndCells(List<SheetRow> sheetRows, XNamespace sNs, Worksheet sheet, StyleInfo styleInfo, List<string> sharedStrings)
     {
         var sharedFormulas = new Dictionary<string, (string Formula, FormulaSyntaxTree Tree, CellRef Master)>();
 
         foreach (var row in sheetRows)
         {
-            ParseRow(row, sNs, sheet, styleInfo, sharedStrings, defaultRowHeight, sharedFormulas);
+            ParseRow(row, sNs, sheet, styleInfo, sharedStrings, sharedFormulas);
         }
     }
 
-    private static void ParseRow(SheetRow row, XNamespace sNs, Worksheet sheet, StyleInfo styleInfo, List<string> sharedStrings, double defaultRowHeight, Dictionary<string, (string Formula, FormulaSyntaxTree Tree, CellRef Master)> sharedFormulas)
+    private static void ParseRow(SheetRow row, XNamespace sNs, Worksheet sheet, StyleInfo styleInfo, List<string> sharedStrings, Dictionary<string, (string Formula, FormulaSyntaxTree Tree, CellRef Master)> sharedFormulas)
     {
         var rowIndex = row.Index;
         var rowHeight = row.Height;
@@ -961,12 +973,11 @@ static class XlsxReader
                     // 1 point = 1/72 inch, 1 inch = 96 pixels (standard DPI)
                     // So: pixels = points * (96/72) = points * 1.333...
                     var pixelHeight = Math.Round(heightPoints * (96.0 / 72.0));
-                    sheet.Rows[actualRowIndex] = pixelHeight;
-                }
-                else
-                {
-                    // Use default row height if no custom height specified
-                    sheet.Rows[actualRowIndex] = defaultRowHeight;
+
+                    if (row.IsCustomHeight || pixelHeight != sheet.Rows.Size)
+                    {
+                        sheet.Rows[actualRowIndex] = pixelHeight;
+                    }
                 }
             }
         }

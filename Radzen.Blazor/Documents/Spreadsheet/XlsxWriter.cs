@@ -1844,7 +1844,7 @@ class XlsxWriter(Workbook sourceWorkbook)
         writer.WriteStartElement("row", Main);
         WriteNumberAttribute(writer, "r", row + 1);
 
-        if (Math.Abs(sheet.Rows[row] - sheet.Rows.Size) > 1e-6)
+        if (sheet.Rows.HasChangedSize || sheet.Rows.HasCustomSize(row))
         {
             writer.WriteAttributeString("ht", XmlConvert.ToString(PixelsToPoints(sheet.Rows[row])));
             writer.WriteAttributeString("customHeight", "1");
