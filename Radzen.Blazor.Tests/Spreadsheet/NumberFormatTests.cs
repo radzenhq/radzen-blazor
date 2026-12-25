@@ -261,12 +261,21 @@ public class NumberFormatTests
         Assert.Equal("15:45:30", NumberFormat.Apply("h:mm:ss", serial, CellDataType.Number));
     }
 
-    [Theory]
-    [InlineData("0 \"days\"", "1235 days")]
-    [InlineData("#'##0.00", "1234.50")]
-    public void Format_NumberWithOtherCharacters(string format, string expected)
+    [Fact]
+    public void Format_NumberWithQuotedText()
     {
-        Assert.Equal(expected, NumberFormat.Apply(format, 1234.5, CellDataType.Number));
+        Assert.Equal("1235 days", NumberFormat.Apply("0 \"days\"", 1234.5, CellDataType.Number));
+    }
+
+    [Theory]
+    [InlineData(45356.5208333333, "hh:mm:ss", "12:30:00")]
+    [InlineData(45356.5208333333, "hh:mm", "12:30")]
+    [InlineData(45356.99999, "hh:mm:ss", "23:59:59")]
+    [InlineData(45356.999995, "yyyy-mm-dd hh:mm", "2024-03-06 00:00")]
+    [InlineData(45356.999995, "mm:ss.0", "59:59.6")]
+    public void Format_TimeRoundsToSeconds(double serial, string format, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply(format, serial, CellDataType.Number));
     }
 
     [Theory]

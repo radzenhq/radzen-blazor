@@ -390,10 +390,8 @@ public static class NumberFormat
             }
         }
 
-        if (fractionDigits > 0)
-        {
-            dt = RoundSecondFraction(dt, fractionDigits);
-        }
+        // Excel rounds to the last shown fraction, or to whole seconds, even when the format has no seconds
+        dt = RoundSecondFraction(dt, fractionDigits);
 
         for (var i = 0; i < tokens.Count; i++)
         {
