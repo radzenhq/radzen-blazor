@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -45,8 +46,7 @@ public static class NumberFormat
     {
         ArgumentNullException.ThrowIfNull(culture);
 
-        if (value is null || string.IsNullOrEmpty(formatCode) ||
-            string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase))
+        if (value is null || IsGeneral(formatCode))
         {
             return (null, null);
         }
@@ -99,8 +99,7 @@ public static class NumberFormat
     /// </summary>
     public static string AdjustDecimals(string? formatCode, int delta)
     {
-        if (string.IsNullOrEmpty(formatCode) ||
-            string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase))
+        if (IsGeneral(formatCode))
         {
             formatCode = "0";
         }
@@ -157,6 +156,9 @@ public static class NumberFormat
 
         return result;
     }
+
+    internal static bool IsGeneral([NotNullWhen(false)] string? formatCode) =>
+        string.IsNullOrEmpty(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsDateFormat(string formatCode)
     {

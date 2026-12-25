@@ -8,6 +8,8 @@ class SubtotalFunction : FormulaFunction
 {
     public override string Name => "SUBTOTAL";
 
+    internal override bool IgnoresHiddenRows => true;
+
     public override FunctionParameter[] Parameters =>
     [
         new("function_num", ParameterType.Single, isRequired: true),

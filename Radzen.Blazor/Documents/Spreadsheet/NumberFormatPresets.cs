@@ -72,8 +72,7 @@ internal static class NumberFormatPresets
 
     public static NumberFormatCategory GetCategory(string? formatCode)
     {
-        if (string.IsNullOrEmpty(formatCode) ||
-            string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase))
+        if (NumberFormat.IsGeneral(formatCode))
         {
             return NumberFormatCategory.General;
         }

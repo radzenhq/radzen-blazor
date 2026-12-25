@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -116,7 +117,7 @@ public partial class CellMenu : ComponentBase
                 {
                     if (columnFilters.All(filter => filter.Criterion.Matches(Worksheet, row)))
                     {
-                        selectedFilterValues.Add(Worksheet.Cells[row, Column].Value);
+                        selectedFilterValues.Add(GetFilterValue(Worksheet.Cells[row, Column]));
                     }
                 }
             }
@@ -137,6 +138,12 @@ public partial class CellMenu : ComponentBase
         }
 
         initialFilterValues = [.. selectedFilterValues];
+    }
+
+    private static object? GetFilterValue(Cell cell)
+    {
+        var value = cell.GetFilterValue();
+        return InListCriterion.IsBlank(value) ? null : value;
     }
 
     private sealed class FilterColumnVisitor : FilterCriterionVisitorBase
@@ -319,14 +326,9 @@ public partial class CellMenu : ComponentBase
         }
 
         // Excel treats the first row as a header and excludes it from blank checking
-        // Check if any cell in the column (excluding header) has null or empty value
         for (int row = rangeToUse.Start.Row + 1; row <= rangeToUse.End.Row; row++)
         {
-            var cell = Worksheet.Cells[row, Column];
-            var value = cell.Value;
-            var text = cell.GetValue();
-            
-            if (value is null || string.IsNullOrEmpty(text))
+            if (InListCriterion.IsBlank(Worksheet.Cells[row, Column].Value))
             {
                 return true;
             }
@@ -394,7 +396,8 @@ public partial class CellMenu : ComponentBase
                     new InListCriterion
                     {
                         Column = Column,
-                        Values = [.. selectedFilterValues]
+                        Values = [.. selectedFilterValues.Where(value => value is not FilterDateGroup)],
+                        DateGroups = [.. selectedFilterValues.OfType<FilterDateGroup>()]
                     },
                     columnRange
                 );
@@ -442,8 +445,18 @@ public partial class CellMenu : ComponentBase
                 }
 
                 var cell = Worksheet.Cells[row, Column];
-                var value = cell.Value;
-                var text = cell.GetValueAsString();
+                var value = GetFilterValue(cell);
+                if (value is null)
+                {
+                    continue;
+                }
+
+                var text = value switch
+                {
+                    FilterDateGroup date => date.ToDate().ToString(Worksheet.Culture),
+                    double number => number.ToString(Worksheet.Culture),
+                    _ => cell.GetValueAsString()
+                };
 
                 if (!string.IsNullOrEmpty(text))
                 {
@@ -453,7 +466,7 @@ public partial class CellMenu : ComponentBase
 
             availableValues = [.. uniqueValues
                 .DistinctBy(x => x.Value)
-                .OrderBy(x => x.Text)];
+                .OrderBy(x => x.Value is FilterDateGroup date ? date.ToDate().ToString("s", CultureInfo.InvariantCulture) : x.Text)];
         }
 
         return availableValues;
