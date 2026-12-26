@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Xunit;
 
 using Radzen.Documents.Spreadsheet;
@@ -1102,5 +1103,81 @@ public class FilteringTests
         Assert.False(sheet.Rows.IsHidden(3)); // Pineapple + Yellow (ends with e, color contains e) - matches both
         Assert.False(sheet.Rows.IsHidden(4)); // Orange + Orange (ends with e, contains e) - matches both
         Assert.False(sheet.Rows.IsHidden(5)); // Grape + Purple (ends with e, color contains e) - matches both
+    }
+
+    [Fact]
+    public void Should_FilterWithInListCriterionByValueBlankAndDate()
+    {
+        object[] values = [1, "001", "a", "A", "", "  ", null, new DateTime(2026, 1, 2, 3, 4, 5), 46025, 46024, "NaN"];
+        var sheet = new Worksheet(values.Length + 1, 1);
+
+        for (var i = 0; i < values.Length; i++)
+        {
+            sheet.Cells[i + 1, 0].Data = values[i] is string text ? CellData.FromString(text) : new CellData(values[i]);
+        }
+
+        sheet.Cells[9, 0].Format = new Format { NumberFormat = "yyyy-mm-dd" };
+
+        (InListCriterion Criterion, int[] Rows)[] cases =
+        [
+            (new() { Values = [1] }, [1, 2]),
+            (new() { Values = ["001"] }, [1, 2]),
+            (new() { Values = ["a"] }, [3]),
+            (new() { Values = [""] }, [5]),
+            (new() { Values = [null] }, [5, 6, 7]),
+            (new() { Values = ["NaN"] }, [11]),
+            (new() { Values = [double.NaN] }, []),
+            (new() { Values = [46024] }, [10]),
+            (new() { Values = [46025] }, [9]),
+            (new() { Values = [new DateTime(2026, 1, 2)] }, []),
+            (new() { Values = [new DateTime(2026, 1, 2, 3, 4, 5, 400)] }, [8]),
+            (new() { Values = [new DateTime(2026, 1, 3)] }, [9]),
+            (new() { DateGroups = [new() { Year = 2026 }] }, [8, 9]),
+            (new() { DateGroups = [new() { Year = 2026, Day = 2 }] }, [8]),
+            (new() { Values = ["a", null], DateGroups = [new() { Year = 2025 }, new() { Year = 2026, Month = 1, Day = 3 }] }, [3, 5, 6, 7, 9]),
+        ];
+
+        foreach (var (criterion, rows) in cases)
+        {
+            sheet.AddFilter(new SheetFilter(criterion, new RangeRef(new CellRef(0, 0), new CellRef(values.Length, 0))));
+
+            Assert.Equal(rows, Enumerable.Range(1, values.Length).Where(row => !sheet.Rows.IsHidden(row)));
+        }
+    }
+
+    [Fact]
+    public void Should_UseTheCurrentValuesOfInListCriterionWhenAppliedAgain()
+    {
+        sheet.Cells[1, 0].Value = "a";
+        sheet.Cells[2, 0].Value = "b";
+        var list = new InListCriterion { Column = 0, Values = ["a"] };
+
+        foreach (var criterion in new FilterCriterion[] { list, new AndCriterion { Criteria = [list] }, new OrCriterion { Criteria = [list] } })
+        {
+            list.Values[0] = "a";
+            sheet.AddFilter(new SheetFilter(criterion, RangeRef.Parse("A1:A3")));
+            Assert.False(sheet.Rows.IsHidden(1));
+
+            list.Values[0] = "b";
+            sheet.AddFilter(new SheetFilter(criterion, RangeRef.Parse("A1:A3")));
+            Assert.True(sheet.Rows.IsHidden(1));
+            Assert.False(sheet.Rows.IsHidden(2));
+        }
+    }
+
+    [Fact]
+    public void Should_FilterWithTopFilterCriterionInAndCriterion()
+    {
+        for (var row = 1; row <= 4; row++)
+        {
+            sheet.Cells[row, 0].Value = row;
+            sheet.Cells[row, 1].Value = row == 4 ? "b" : "a";
+        }
+
+        sheet.AddFilter(new SheetFilter(
+            new AndCriterion { Criteria = [new TopFilterCriterion { Column = 0, Count = 2 }, new EqualToCriterion { Column = 1, Value = "a" }] },
+            RangeRef.Parse("A1:B5")));
+
+        Assert.Equal([3], Enumerable.Range(1, 4).Where(row => !sheet.Rows.IsHidden(row)));
     }
 }

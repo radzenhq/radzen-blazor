@@ -248,6 +248,15 @@ public class OrCriterion : FilterCriterion
     public FilterCriterion[] Criteria { get; init; } = [];
 
     /// <inheritdoc/>
+    public override void OnApply(Worksheet sheet, RangeRef range)
+    {
+        foreach (var criterion in Criteria)
+        {
+            criterion.OnApply(sheet, range);
+        }
+    }
+
+    /// <inheritdoc/>
     public override bool Matches(Worksheet sheet, int row)
     {
         foreach (var criterion in Criteria)
@@ -278,6 +287,15 @@ public class AndCriterion : FilterCriterion
     /// Gets or sets the array of filter criteria that will be combined using a logical AND operation.
     /// </summary>
     public FilterCriterion[] Criteria { get; init; } = [];
+
+    /// <inheritdoc/>
+    public override void OnApply(Worksheet sheet, RangeRef range)
+    {
+        foreach (var criterion in Criteria)
+        {
+            criterion.OnApply(sheet, range);
+        }
+    }
 
     /// <inheritdoc/>
     public override bool Matches(Worksheet sheet, int row)
@@ -563,6 +581,16 @@ public sealed record FilterDateGroup
         (Minute is null || date.Minute == Minute) &&
         (Second is null || date.Second == Second);
 
+    internal FilterDateGroup WithPrecisionOf(FilterDateGroup group) => new()
+    {
+        Year = Year,
+        Month = group.Month is null ? null : Month,
+        Day = group.Day is null ? null : Day,
+        Hour = group.Hour is null ? null : Hour,
+        Minute = group.Minute is null ? null : Minute,
+        Second = group.Second is null ? null : Second
+    };
+
     internal DateTime ToDate() => new(Year, Month ?? 1, Day ?? 1, Hour ?? 0, Minute ?? 0, Second ?? 0);
 
     internal static FilterDateGroup FromDate(DateTime date)
@@ -604,6 +632,11 @@ public class InListCriterion : FilterCriterionLeaf
 
     internal static bool IsBlank(object? value) => value is null || (value is string text && !text.AsSpan().ContainsAnyExcept(' '));
 
+    private Lookup? lookup;
+
+    /// <inheritdoc/>
+    public override void OnApply(Worksheet sheet, RangeRef range) => lookup = null;
+
     /// <inheritdoc/>
     public override bool Matches(Worksheet sheet, int row)
     {
@@ -618,61 +651,67 @@ public class InListCriterion : FilterCriterionLeaf
 
         if (value is FilterDateGroup date)
         {
-            return MatchesDate(date) || Matches(cell.Value);
+            return GetLookup().MatchesDate(date) || Matches(cell.Value);
         }
 
         return Matches(value);
     }
 
-    private bool MatchesDate(FilterDateGroup date)
-    {
-        foreach (var group in DateGroups)
-        {
-            if (group.Contains(date))
-            {
-                return true;
-            }
-        }
-
-        foreach (var value in Values)
-        {
-            if (value is DateTime listDate && date.Contains(listDate))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <inheritdoc/>
-    public override bool Matches(object? value)
+    public override bool Matches(object? value) => GetLookup().Matches(value);
+
+    private Lookup GetLookup() => lookup ??= new Lookup(this);
+
+    private sealed class Lookup
     {
-        var isBlank = IsBlank(value);
+        private readonly HashSet<object?> values;
+        private readonly bool hasBlank;
+        private readonly HashSet<double> numbers = [];
+        private readonly HashSet<FilterDateGroup> dates;
+        private readonly HashSet<FilterDateGroup> precisionMasks = [];
 
-        foreach (var listValue in Values)
+        public Lookup(InListCriterion criterion)
         {
-            if (Equals(value, listValue) || (isBlank && listValue is null))
-            {
-                return true;
-            }
-        }
+            values = [.. criterion.Values];
+            hasBlank = values.Contains(null);
+            dates = [.. criterion.DateGroups];
 
-        if (value is not null && TryCoerce(value, out var numericValue))
-        {
-            foreach (var listValue in Values)
+            foreach (var value in criterion.Values)
             {
-                if (listValue is not (null or DateTime) && TryCoerce(listValue, out var numericListValue))
+                if (value is DateTime date)
                 {
-                    if (numericValue == numericListValue)
-                    {
-                        return true;
-                    }
+                    dates.Add(FilterDateGroup.FromDate(date));
+                }
+                else if (TryCoerce(value, out var number) && !double.IsNaN(number))
+                {
+                    numbers.Add(number);
                 }
             }
+
+            foreach (var group in dates)
+            {
+                precisionMasks.Add(FilterDateGroup.FromDate(default).WithPrecisionOf(group));
+            }
         }
 
-        return value is DateTime date && MatchesDate(FilterDateGroup.FromDate(date));
+        public bool Matches(object? value) =>
+            (hasBlank && IsBlank(value)) ||
+            values.Contains(value) ||
+            (numbers.Count > 0 && TryCoerce(value, out var number) && numbers.Contains(number)) ||
+            (value is DateTime date && MatchesDate(FilterDateGroup.FromDate(date)));
+
+        public bool MatchesDate(FilterDateGroup date)
+        {
+            foreach (var mask in precisionMasks)
+            {
+                if (dates.Contains(date.WithPrecisionOf(mask)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     /// <inheritdoc/>
