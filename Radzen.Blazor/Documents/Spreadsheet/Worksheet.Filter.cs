@@ -2,6 +2,7 @@ namespace Radzen.Documents.Spreadsheet;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 #nullable enable
 
@@ -19,6 +20,59 @@ public class SheetFilter(FilterCriterion criterion, RangeRef range)
     /// Gets or sets the range of rows that the filter applies to.
     /// </summary>
     public RangeRef Range { get; internal set; } = range;
+
+    /// <summary>
+    /// Gets a value indicating whether the application filters the data itself. The sheet lists an external
+    /// filter and marks its column header, but never evaluates it, hides rows for it or saves it to XLSX.
+    /// </summary>
+    public bool IsExternal { get; init; }
+
+    /// <summary>
+    /// Gets the index of the column the criterion reads, or <c>null</c> when it does not read exactly one column.
+    /// </summary>
+    public int? Column => GetColumns() is { Count: 1 } columns ? columns.Single() : null;
+
+    internal bool TargetsCell(int row, int column)
+    {
+        if (!Range.Contains(row, column))
+        {
+            return false;
+        }
+
+        if (Range.Start.Column == Range.End.Column)
+        {
+            return true;
+        }
+
+        var columns = GetColumns();
+        return columns.Count == 0 || columns.Contains(column);
+    }
+
+    private HashSet<int> GetColumns()
+    {
+        var visitor = new ColumnVisitor();
+        Criterion.Accept(visitor);
+        return visitor.Columns;
+    }
+
+    private sealed class ColumnVisitor : FilterCriterionVisitorBase
+    {
+        public HashSet<int> Columns { get; } = [];
+
+        protected override void DefaultVisit(FilterCriterion criterion)
+        {
+            if (criterion is FilterCriterionLeaf leaf)
+            {
+                Columns.Add(leaf.Column);
+            }
+        }
+
+        public override void Visit(TopFilterCriterion criterion) => Columns.Add(criterion.Column);
+
+        public override void Visit(DynamicFilterCriterion criterion) => Columns.Add(criterion.Column);
+
+        public override void Visit(CellColorFilterCriterion criterion) => Columns.Add(criterion.Column);
+    }
 }
 
 /// <summary>
@@ -912,9 +966,11 @@ public partial class Worksheet
     {
         ArgumentNullException.ThrowIfNull(filter);
 
+        var evaluate = !filter.IsExternal || GetFilter(filter.Range) is { IsExternal: false };
+
         AddFilterWithoutApplying(filter);
 
-        ApplyFilters();
+        OnFiltersChanged(evaluate);
     }
 
     internal void AddFilterWithoutApplying(SheetFilter filter)
@@ -963,7 +1019,7 @@ public partial class Worksheet
 
         if (removed)
         {
-            ApplyFilters();
+            OnFiltersChanged(evaluate: !filter.IsExternal);
         }
 
         return removed;
@@ -980,18 +1036,38 @@ public partial class Worksheet
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
+        var filter = filters[index];
+
         filters.RemoveAt(index);
 
-        ApplyFilters();
+        OnFiltersChanged(evaluate: !filter.IsExternal);
     }
 
     /// <summary>
-    /// Clears all filters and shows all rows.
+    /// Clears all filters and shows all rows. Rows stay as they are when all filters are external.
     /// </summary>
     public void ClearFilters()
     {
+        var showRows = filters.Count == 0 || filters.Exists(filter => !filter.IsExternal);
+
         filters.Clear();
-        Rows.ShowAll();
+
+        if (showRows)
+        {
+            Rows.ShowAll();
+        }
+
+        OnChromeChanged();
+    }
+
+    private void OnFiltersChanged(bool evaluate)
+    {
+        if (evaluate)
+        {
+            ApplyFilters();
+        }
+
+        OnChromeChanged();
     }
 
     private void ApplyFilters()
@@ -1000,7 +1076,7 @@ public partial class Worksheet
 
         Rows.ShowAll();
 
-        foreach (var filter in filters)
+        foreach (var filter in filters.Where(filter => !filter.IsExternal))
         {
             Filter(filter.Range, filter.Criterion);
         }
@@ -1008,11 +1084,11 @@ public partial class Worksheet
         Rows.EndUpdate();
     }
 
-    // Re-evaluate active filters by value after a sort (Excel parity) or a load. No-op when no filters
-    // are active, so manually hidden rows are never disturbed.
+    // Re-evaluate active filters by value after a sort (Excel parity) or a load. No-op when no built-in
+    // filters are active, so manually hidden rows are never disturbed.
     internal void ReapplyFilters()
     {
-        if (filters.Count > 0)
+        if (filters.Exists(filter => !filter.IsExternal))
         {
             ApplyFilters();
         }

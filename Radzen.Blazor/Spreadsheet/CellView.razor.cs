@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
@@ -104,6 +105,8 @@ public partial class CellView : CellBase, IDisposable
 
     private RadzenButton? cellMenuButton;
     private bool showCellMenu;
+    private string cellMenuIcon = "expand_more";
+    private string? sortIcon;
     private Type? customRendererType;
 
     private string Class => ClassList.Create("rz-spreadsheet-cell")
@@ -184,41 +187,47 @@ public partial class CellView : CellBase, IDisposable
         return false;
     }
 
-    private bool ShouldShowCellMenu()
+    private bool IsFilterHeader()
     {
         if (Worksheet?.Tables is not null)
         {
             foreach (var table in Worksheet.Tables)
             {
                 if (Column >= table.Range.Start.Column &&
-                    Column <= table.Range.End.Column)
+                    Column <= table.Range.End.Column &&
+                    Row == table.Start.Row && table.ShowFilterButton)
                 {
-                    if (Row == table.Start.Row && table.ShowFilterButton)
-                    {
-                        return ShouldShowMenuForMergedCell();
-                    }
+                    return true;
                 }
             }
         }
 
-        if (Worksheet?.AutoFilter.Range is not null)
+        return Worksheet?.AutoFilter.Range is { } range &&
+            Column >= range.Start.Column && Column <= range.End.Column &&
+            Row == Worksheet.AutoFilter.Start.Row;
+    }
+
+    private bool UpdateCellMenu()
+    {
+        var isHeader = IsFilterHeader();
+        var show = isHeader ? ShouldShowMenuForMergedCell() : HasListValidation();
+        var icon = isHeader && Worksheet.Filters.Any(filter => filter.TargetsCell(Row, Column))
+            ? "filter_alt"
+            : "expand_more";
+        var sort = (isHeader ? Worksheet.GetSortIndicator(Row, Column) : null) switch
         {
-            var autoFilterRange = Worksheet.AutoFilter.Range.Value;
-            if (Column >= autoFilterRange.Start.Column && Column <= autoFilterRange.End.Column)
-            {
-                if (Row == Worksheet.AutoFilter.Start.Row)
-                {
-                    return ShouldShowMenuForMergedCell();
-                }
-            }
+            SortOrder.Ascending => "arrow_upward",
+            SortOrder.Descending => "arrow_downward",
+            _ => null
+        };
+
+        if (showCellMenu == show && cellMenuIcon == icon && sortIcon == sort)
+        {
+            return false;
         }
 
-        if (HasListValidation())
-        {
-            return true;
-        }
-
-        return false;
+        (showCellMenu, cellMenuIcon, sortIcon) = (show, icon, sort);
+        return true;
     }
 
     private bool ShouldShowMenuForMergedCell()
@@ -457,7 +466,7 @@ public partial class CellView : CellBase, IDisposable
                 cell.Changed += OnCellChanged;
             }
 
-            showCellMenu = ShouldShowCellMenu();
+            UpdateCellMenu();
             customRendererType = ResolveRendererType();
         }
 
@@ -474,11 +483,10 @@ public partial class CellView : CellBase, IDisposable
 
     private void OnChromeChanged()
     {
-        var show = ShouldShowCellMenu();
+        var didMenuChange = UpdateCellMenu();
         var renderer = ResolveRendererType();
-        if (showCellMenu != show || customRendererType != renderer)
+        if (didMenuChange || customRendererType != renderer)
         {
-            showCellMenu = show;
             customRendererType = renderer;
             StateHasChanged();
             return;

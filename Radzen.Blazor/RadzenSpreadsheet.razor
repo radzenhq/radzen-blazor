@@ -204,7 +204,7 @@
         <RadzenPopup @ref=@cellMenuPopup class="rz-spreadsheet-cell-popup rz-context-menu" Lazy="true">
             @if (cellMenuRow >= 0 && cellMenuColumn >= 0)
             {
-                <CellMenu Worksheet=@Worksheet Row=@cellMenuRow Column=@cellMenuColumn Cancel=@OnCellMenuCancelAsync Apply=@OnCellMenuApplyAsync
+                <CellMenu Worksheet=@Worksheet Row=@cellMenuRow Column=@cellMenuColumn Data=@cellMenuData Cancel=@OnCellMenuCancelAsync Apply=@OnCellMenuApplyAsync
                          SortAscending=@(() => OnCellMenuSortAsync(SortOrder.Ascending)) SortDescending=@(() => OnCellMenuSortAsync(SortOrder.Descending)) Clear=@OnCellMenuClearAsync
                          CustomFilter=@OnCellMenuCustomFilterAsync
                          Top10Filter=@OnCellMenuTop10FilterAsync

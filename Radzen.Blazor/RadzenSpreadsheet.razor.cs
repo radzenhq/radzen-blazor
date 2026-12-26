@@ -281,6 +281,18 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     public EventCallback<SpreadsheetCommandEventArgs> CommandExecuting { get; set; }
 
     /// <summary>
+    /// Fires when the user opens the filter menu of a column. Set <see cref="SpreadsheetLoadColumnFilterDataEventArgs.Data"/>
+    /// to list the application's values instead of the values of the sheet's cells, for example when the sheet's
+    /// <see cref="CellStore"/> creates cells on demand. To filter and sort the data in the application too, handle
+    /// <see cref="FilterCommand"/>, <see cref="RemoveFilterCommand"/>, <see cref="SortCommand"/> and
+    /// <see cref="MultiKeySortCommand"/> in <see cref="CommandExecuting"/>, call
+    /// <see cref="SpreadsheetCommandEventArgs.PreventDefault"/>, and mark the headers with
+    /// <see cref="SheetFilter.IsExternal"/> filters and <see cref="Radzen.Documents.Spreadsheet.Worksheet.SetSortIndicator"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<SpreadsheetLoadColumnFilterDataEventArgs> LoadColumnFilterData { get; set; }
+
+    /// <summary>
     /// Fires after the workbook has been mutated: a command executed, undone, or redone,
     /// or a sheet added, removed, renamed, or moved. Loading a different workbook raises
     /// <see cref="WorkbookChanged"/> instead.
@@ -357,6 +369,8 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     private RangePickerBar? rangePickerBar;
     private int cellMenuRow = -1;
     private int cellMenuColumn = -1;
+    private IReadOnlyList<object?>? cellMenuData;
+    private int cellMenuRequest;
     private int validationListRow = -1;
     private int validationListColumn = -1;
     private IReadOnlyList<string> validationListItems = [];
@@ -780,6 +794,8 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     {
         ArgumentNullException.ThrowIfNull(args);
 
+        var request = ++cellMenuRequest;
+
         // Check if this cell has list validation
         if (Worksheet != null)
         {
@@ -802,10 +818,31 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (cellMenuPopup != null)
         {
+            var worksheet = Worksheet;
+            var data = cellMenuPopup.IsOpen ? cellMenuData : await LoadCellMenuDataAsync(args.Row, args.Column);
+
+            if (request != cellMenuRequest || worksheet != Worksheet)
+            {
+                return;
+            }
+
             cellMenuRow = args.Row;
             cellMenuColumn = args.Column;
+            cellMenuData = data;
             await cellMenuPopup.ToggleAsync(args.Element);
         }
+    }
+
+    private async Task<IReadOnlyList<object?>?> LoadCellMenuDataAsync(int row, int column)
+    {
+        if (Worksheet is null || !LoadColumnFilterData.HasDelegate)
+        {
+            return null;
+        }
+
+        var args = new SpreadsheetLoadColumnFilterDataEventArgs(Worksheet, row, column, ResolveFilterRange(row, column));
+        await LoadColumnFilterData.InvokeAsync(args);
+        return args.Data?.ToList();
     }
 
     private string? GetValidationListValue()
@@ -899,7 +936,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
             foreach (var filter in Worksheet.Filters)
             {
-                if (CellMenu.FilterTargetsCell(filter, cellMenuRow, cellMenuColumn))
+                if (filter.TargetsCell(cellMenuRow, cellMenuColumn))
                 {
                     filtersToRemove.Add(filter);
                 }
@@ -928,8 +965,8 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (Worksheet != null)
         {
-            var columnFilters = Worksheet.Filters.Where(f => CellMenu.FilterTargetsCell(f, cellMenuRow, cellMenuColumn)).ToList();
-            var existingFilter = (columnFilters.Find(f => CellMenu.FilterTargetsOnlyColumn(f, cellMenuColumn)) ?? columnFilters.FirstOrDefault())?.Criterion;
+            var columnFilters = Worksheet.Filters.Where(f => f.TargetsCell(cellMenuRow, cellMenuColumn)).ToList();
+            var existingFilter = (columnFilters.Find(f => f.Column == cellMenuColumn) ?? columnFilters.FirstOrDefault())?.Criterion;
 
             var parameters = new Dictionary<string, object?>
             {
@@ -1020,7 +1057,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
         await ExecuteAsync(new FilterCommand(Worksheet, new SheetFilter(criterion, sliceRange)));
     }
 
-    private RangeRef ResolveColumnFilterRange()
+    private RangeRef ResolveColumnFilterRange() => ResolveFilterRange(cellMenuRow, cellMenuColumn);
+
+    private RangeRef ResolveFilterRange(int row, int column)
     {
         if (Worksheet is null)
         {
@@ -1029,12 +1068,12 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         foreach (var t in Worksheet.Tables)
         {
-            if (t.Range.Contains(cellMenuRow, cellMenuColumn))
+            if (t.Range.Contains(row, column))
             {
                 return t.Range;
             }
         }
-        if (Worksheet.AutoFilter.Range is { } afRange && afRange.Contains(cellMenuRow, cellMenuColumn))
+        if (Worksheet.AutoFilter.Range is { } afRange && afRange.Contains(row, column))
         {
             return afRange;
         }

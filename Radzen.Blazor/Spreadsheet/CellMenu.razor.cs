@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -74,6 +75,12 @@ public partial class CellMenu : ComponentBase
     [Parameter]
     public EventCallback CustomFilter { get; set; }
 
+    /// <summary>
+    /// The values to list instead of the values of the sheet's cells.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<object?>? Data { get; set; }
+
     private readonly HashSet<object?> selectedFilterValues = [];
     private HashSet<object?> initialFilterValues = [];
     private List<(string Text, object? Value)>? cachedAvailableValues;
@@ -85,10 +92,11 @@ public partial class CellMenu : ComponentBase
         var didRowChange = parameters.TryGetValue<int>(nameof(Row), out var row) && Row != row;
         var didColumnChange = parameters.TryGetValue<int>(nameof(Column), out var column) && Column != column;
         var didSheetChange = parameters.TryGetValue<Worksheet>(nameof(Worksheet), out var sheet) && Worksheet != sheet;
+        var didDataChange = parameters.TryGetValue<IReadOnlyList<object?>?>(nameof(Data), out var data) && Data != data;
 
         await base.SetParametersAsync(parameters);
 
-        if (didRowChange || didColumnChange || didSheetChange)
+        if (didRowChange || didColumnChange || didSheetChange || didDataChange)
         {
             InvalidateCache();
             InitializeSelectedFilterValues();
@@ -105,9 +113,14 @@ public partial class CellMenu : ComponentBase
     {
         selectedFilterValues.Clear();
 
-        var columnFilters = Worksheet.Filters.Where(filter => filter.Range.Contains(Row, Column) && FilterTargetsOnlyColumn(filter, Column)).ToList();
+        var columnFilters = Worksheet.Filters.Where(filter => filter.Range.Contains(Row, Column) && filter.Column == Column &&
+            (Data is not null || !filter.IsExternal)).ToList();
 
-        if (columnFilters.Count != 0)
+        if (Data is not null)
+        {
+            SelectValuesOfData(columnFilters.ConvertAll(filter => filter.Criterion));
+        }
+        else if (columnFilters.Count != 0)
         {
             var range = GetActiveFilterRange();
 
@@ -140,36 +153,41 @@ public partial class CellMenu : ComponentBase
         initialFilterValues = [.. selectedFilterValues];
     }
 
+    private void SelectValuesOfData(List<FilterCriterion> criteria)
+    {
+        var listed = new InListCriterion { Values = [.. Data!, .. Data!.OfType<DateTime>().Select(date => (object)date.ToNumber())] };
+        var listedDates = new InListCriterion { Values = [.. Data!.Where(value => value is DateTime)] };
+
+        var unlisted = criteria.OfType<InListCriterion>()
+            .SelectMany(criterion => criterion.Values.Concat(criterion.DateGroups))
+            .Where(value => value is FilterDateGroup || !(value is DateTime ? listedDates : listed).Matches(value));
+
+        selectedFilterValues.UnionWith(LoadAvailableValues().Select(item => item.Value)
+            .Concat(Data!.Where(InListCriterion.IsBlank))
+            .Where(value => criteria.TrueForAll(criterion => Matches(criterion, value)))
+            .Concat(unlisted)
+            .Select(value => InListCriterion.IsBlank(value) ? null : value));
+    }
+
+    private static bool Matches(FilterCriterion criterion, object? value) => criterion switch
+    {
+        FilterCriterionLeaf leaf => leaf.Matches(value),
+        AndCriterion and => Array.TrueForAll(and.Criteria, item => Matches(item, value)),
+        OrCriterion or => Array.Exists(or.Criteria, item => Matches(item, value)),
+        _ => true
+    };
+
     private static object? GetFilterValue(Cell cell)
     {
         var value = cell.GetFilterValue();
         return InListCriterion.IsBlank(value) ? null : value;
     }
 
-    private sealed class FilterColumnVisitor : FilterCriterionVisitorBase
-    {
-        public HashSet<int> Columns { get; } = [];
-
-        protected override void DefaultVisit(FilterCriterion criterion)
-        {
-            if (criterion is FilterCriterionLeaf leaf)
-            {
-                Columns.Add(leaf.Column);
-            }
-        }
-
-        public override void Visit(TopFilterCriterion criterion) => Columns.Add(criterion.Column);
-
-        public override void Visit(DynamicFilterCriterion criterion) => Columns.Add(criterion.Column);
-
-        public override void Visit(CellColorFilterCriterion criterion) => Columns.Add(criterion.Column);
-    }
-
     internal static bool IsRowHiddenByOtherColumnFilter(Worksheet worksheet, int row, int currentColumn, RangeRef? activeRange = null)
     {
         foreach (var filter in worksheet.Filters)
         {
-            if (FilterTargetsOnlyColumn(filter, currentColumn) || activeRange?.Overlaps(filter.Range) == false)
+            if (filter.IsExternal || filter.Column == currentColumn || activeRange?.Overlaps(filter.Range) == false)
             {
                 continue;
             }
@@ -181,35 +199,6 @@ public partial class CellMenu : ComponentBase
         }
 
         return false;
-    }
-
-    internal static bool FilterTargetsOnlyColumn(SheetFilter filter, int column)
-    {
-        var columns = GetFilterColumns(filter);
-        return columns.Count == 1 && columns.Contains(column);
-    }
-
-    internal static bool FilterTargetsCell(SheetFilter filter, int row, int column)
-    {
-        if (!filter.Range.Contains(row, column))
-        {
-            return false;
-        }
-
-        if (filter.Range.Start.Column == filter.Range.End.Column)
-        {
-            return true;
-        }
-
-        var columns = GetFilterColumns(filter);
-        return columns.Count == 0 || columns.Contains(column);
-    }
-
-    private static HashSet<int> GetFilterColumns(SheetFilter filter)
-    {
-        var visitor = new FilterColumnVisitor();
-        filter.Criterion.Accept(visitor);
-        return visitor.Columns;
     }
 
     private async Task OnSortAscendingAsync()
@@ -292,6 +281,10 @@ public partial class CellMenu : ComponentBase
                 selectedFilterValues.Add(null);
             }
         }
+        else if (Data is not null)
+        {
+            selectedFilterValues.Clear();
+        }
         else
         {
 
@@ -318,6 +311,11 @@ public partial class CellMenu : ComponentBase
 
     private bool ComputeShouldShowBlankOption()
     {
+        if (Data is not null)
+        {
+            return Data.Any(InListCriterion.IsBlank);
+        }
+
         var rangeToUse = GetActiveFilterRange();
 
         if (rangeToUse == RangeRef.Invalid)
@@ -397,7 +395,8 @@ public partial class CellMenu : ComponentBase
                     {
                         Column = Column,
                         Values = [.. selectedFilterValues.Where(value => value is not FilterDateGroup)],
-                        DateGroups = [.. selectedFilterValues.OfType<FilterDateGroup>()]
+                        DateGroups = [.. selectedFilterValues.OfType<FilterDateGroup>().Where(group =>
+                            !availableValues.Exists(item => item.Value is DateTime date && group.Contains(date) && !selectedFilterValues.Contains(date)))]
                     },
                     columnRange
                 );
@@ -409,11 +408,11 @@ public partial class CellMenu : ComponentBase
 
     private bool CanApplyFilter()
     {
-        return selectedFilterValues.Count != 0;
+        return Data is null ? selectedFilterValues.Count != 0 : IsSelectAllChecked() != false;
     }
 
     private bool HasFilterApplied()
-        => Worksheet.Filters.Any(f => FilterTargetsCell(f, Row, Column));
+        => Worksheet.Filters.Any(f => f.TargetsCell(Row, Column));
 
     private List<(string Text, object? Value)> LoadAvailableValues()
     {
@@ -426,8 +425,22 @@ public partial class CellMenu : ComponentBase
         return cachedAvailableValues;
     }
 
+    private static object GetKey(object value) => value switch
+    {
+        DateTime date => FilterDateGroup.FromDate(date),
+        _ when NumericCoercion.TryCoerceToDouble(value, out var number) => number,
+        _ => value
+    };
+
     private List<(string Text, object? Value)> ComputeAvailableValues()
     {
+        if (Data is not null)
+        {
+            return [.. Data.Where(value => !InListCriterion.IsBlank(value))
+                .DistinctBy(value => GetKey(value!))
+                .Select(value => (Cell.FormatValue(value, Worksheet.Culture) ?? "", value))];
+        }
+
         var availableValues = new List<(string Text, object? Value)>();
         var rangeToUse = GetActiveFilterRange();
 

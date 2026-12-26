@@ -342,6 +342,8 @@ public partial class Worksheet
 
         ShiftFilters(index, count, isRow);
 
+        DictionaryShift.Remap(sortIndicators, cell => MapRange(new RangeRef(cell, cell))?.Start);
+
         if (ConditionalFormats.Shift(MapRange))
         {
             OnChromeChanged();
