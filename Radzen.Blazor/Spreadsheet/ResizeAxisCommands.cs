@@ -8,6 +8,7 @@ namespace Radzen.Blazor.Spreadsheet;
 public sealed class ResizeColumnCommand(Worksheet sheet, int column, double oldWidth, double newWidth, bool isAutoFit = false) : ICommand
 {
     private bool wasAutoFit;
+    private bool hadOwnWidth;
 
     /// <inheritdoc/>
     public SpreadsheetFeature? Feature => null;
@@ -16,6 +17,7 @@ public sealed class ResizeColumnCommand(Worksheet sheet, int column, double oldW
     public bool Execute()
     {
         wasAutoFit = sheet.Columns.IsAutoFit(column);
+        hadOwnWidth = sheet.Columns.HasOwnSize(column);
 
         sheet.Columns[column] = newWidth;
 
@@ -34,7 +36,7 @@ public sealed class ResizeColumnCommand(Worksheet sheet, int column, double oldW
     /// <inheritdoc/>
     public void Unexecute()
     {
-        sheet.Columns[column] = oldWidth;
+        sheet.Columns.RestoreSize(column, oldWidth, hadOwnWidth);
 
         if (wasAutoFit)
         {
@@ -52,12 +54,16 @@ public sealed class ResizeColumnCommand(Worksheet sheet, int column, double oldW
 /// </summary>
 public sealed class ResizeRowCommand(Worksheet sheet, int row, double oldHeight, double newHeight) : ICommand
 {
+    private bool hadOwnHeight;
+
     /// <inheritdoc/>
     public SpreadsheetFeature? Feature => null;
 
     /// <inheritdoc/>
     public bool Execute()
     {
+        hadOwnHeight = sheet.Rows.HasOwnSize(row);
+
         sheet.Rows[row] = newHeight;
         return true;
     }
@@ -65,6 +71,6 @@ public sealed class ResizeRowCommand(Worksheet sheet, int row, double oldHeight,
     /// <inheritdoc/>
     public void Unexecute()
     {
-        sheet.Rows[row] = oldHeight;
+        sheet.Rows.RestoreSize(row, oldHeight, hadOwnHeight);
     }
 }
