@@ -59,6 +59,9 @@ public class TextFunctionTests
     [InlineData(45356d, "yyyy-mm-dd", "2024-03-05")]
     [InlineData("2024-03-05", "mmm", "Mar")]
     [InlineData("14:30", "h:mm", "14:30")]
+    [InlineData(45356d, "[>=1000]yyyy-mm-dd", "2024-03-05")]
+    [InlineData(5.25, "[>=1000]yyyy-mm-dd", "5.25")]
+    [InlineData("2024-03-05", "[>=46000]yyyy-mm-dd", "45356")]
     public void Text_DateFormatOfOtherValues(object value, string format, string expected)
     {
         var sheet = new Worksheet(10, 10);
@@ -72,6 +75,10 @@ public class TextFunctionTests
     [InlineData("0 min", CellError.Value)]
     [InlineData("0 days", CellError.Value)]
     [InlineData("0.00;0 d", CellError.Value)]
+    [InlineData(".00 min", CellError.Value)]
+    [InlineData("ss.0000", CellError.Value)]
+    [InlineData("yyyy E+0", CellError.Value)]
+    [InlineData("yyyy%", CellError.Value)]
     [InlineData("ss.00", "00.00")]
     [InlineData("d \"0\"", "5 0")]
     public void Text_DateFormatWithDigits(string format, object expected)

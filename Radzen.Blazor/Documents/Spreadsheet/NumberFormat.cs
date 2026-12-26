@@ -477,8 +477,8 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
-    // Excel rejects a format when any of its date sections, used or not, also has a digit placeholder
-    internal static bool HasDateSectionWithDigits(string formatCode)
+    // Excel rejects a format when any of its date sections, used or not, also has number format tokens
+    internal static bool HasInvalidDateSection(string formatCode)
     {
         foreach (var section in NumberFormatParser.Parse(formatCode).Sections)
         {
@@ -489,7 +489,15 @@ public static class NumberFormat
 
             for (var i = 0; i < section.Tokens.Count; i++)
             {
-                if (NumberFormatParser.IsDigitPlaceholder(section.Tokens[i]) && !IsSecondFraction(section.Tokens, i))
+                var token = section.Tokens[i];
+
+                if (token.Type is TokenType.Percent or TokenType.Exponent)
+                {
+                    return true;
+                }
+
+                // Excel allows up to three digits in the fraction of a second
+                if (NumberFormatParser.IsDigitPlaceholder(token) && (token.Text.Length > 3 || !IsSecondFraction(section.Tokens, i)))
                 {
                     return true;
                 }
@@ -499,9 +507,24 @@ public static class NumberFormat
         return false;
     }
 
-    // Zeros after a decimal point in a date format are fractions of a second
+    // Zeros after a decimal point in a date format are fractions of a second, unless they come before the date
     private static bool IsSecondFraction(List<FormatToken> tokens, int index)
-        => index > 0 && tokens[index].Type == TokenType.Zero && tokens[index - 1].Type == TokenType.Decimal;
+    {
+        if (index == 0 || tokens[index].Type != TokenType.Zero || tokens[index - 1].Type != TokenType.Decimal)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < index; i++)
+        {
+            if (NumberFormatParser.IsDateToken(tokens[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static DateTime RoundSecondFraction(DateTime date, int digits)
     {

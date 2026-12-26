@@ -144,8 +144,7 @@ static class NumberFormatParser
                 is12Hour = true;
             }
 
-            if (token.Type is TokenType.Year or TokenType.Month or TokenType.Day
-                or TokenType.Hour or TokenType.Minute or TokenType.Second or TokenType.AmPm)
+            if (IsDateToken(token))
             {
                 isDate = true;
             }
@@ -274,6 +273,10 @@ static class NumberFormatParser
             Condition = condition,
         };
     }
+
+    internal static bool IsDateToken(FormatToken token) =>
+        token.Type is TokenType.Year or TokenType.Month or TokenType.Day
+            or TokenType.Hour or TokenType.Minute or TokenType.Second or TokenType.AmPm;
 
     internal static bool IsDigitPlaceholder(FormatToken token) =>
         token.Type is TokenType.Zero or TokenType.Hash or TokenType.QuestionMark;

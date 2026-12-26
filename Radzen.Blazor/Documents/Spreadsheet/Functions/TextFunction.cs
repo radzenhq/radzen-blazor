@@ -57,28 +57,31 @@ class TextFunction : FormulaFunction
 
     private static CellData FormatDate(string format, CellData valueArg)
     {
-        if (NumberFormat.HasDateSectionWithDigits(format))
+        if (NumberFormat.HasInvalidDateSection(format))
         {
             return CellData.FromError(CellError.Value);
         }
 
-        string? text;
+        string text;
 
+        // Apply returns null when no condition of the format matches. Excel shows the plain number then.
         // Keep numbers as they are, because their sign selects the section of the format
         if (valueArg.Type != CellDataType.Date && TryCoerceToDouble(valueArg, out var number))
         {
-            text = NumberFormat.Apply(format, number, CellDataType.Number, CultureInfo.InvariantCulture);
+            text = NumberFormat.Apply(format, number, CellDataType.Number, CultureInfo.InvariantCulture)
+                ?? number.ToString(CultureInfo.InvariantCulture);
         }
         else if (valueArg.TryCoerceToDate(out var date))
         {
-            text = NumberFormat.Apply(format, date, CellDataType.Date, CultureInfo.InvariantCulture);
+            text = NumberFormat.Apply(format, date, CellDataType.Date, CultureInfo.InvariantCulture)
+                ?? date.ToNumber().ToString(CultureInfo.InvariantCulture);
         }
         else
         {
             return CellData.FromError(CellError.Value);
         }
 
-        return CellData.FromString(text ?? string.Empty);
+        return CellData.FromString(text);
     }
 
     private static bool TryCoerceToDouble(CellData valueArg, out double number)
