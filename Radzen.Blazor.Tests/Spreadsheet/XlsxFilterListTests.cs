@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -305,5 +306,32 @@ public class XlsxFilterListTests
 
         AssertVisibleRowsBeforeAndAfterSave([2], Filter(new DateTime(2026, 1, 2)));
         AssertVisibleRowsBeforeAndAfterSave([1, 2], Filter(46024d));
+    }
+
+    public static TheoryData<FilterCriterion, int[]> NumberFilters => new()
+    {
+        { new InListCriterion { Column = 0, Values = [1.5] }, [1] },
+        { new EqualToCriterion { Column = 0, Value = 1.5 }, [1] },
+        { new GreaterThanCriterion { Column = 0, Value = 1.5 }, [2] }
+    };
+
+    [Theory]
+    [MemberData(nameof(NumberFilters))]
+    public void Save_KeepsFilterNumbers_InACultureWithADecimalComma(FilterCriterion criterion, int[] rows)
+    {
+        var culture = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+            var workbook = CreateWorkbook(Number(1.5), Number(15), Number(1));
+            workbook.Sheets[0].AddFilter(new SheetFilter(criterion, RangeRef.Parse("A1:A4")));
+
+            AssertVisibleRowsBeforeAndAfterSave(rows, workbook);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 }
