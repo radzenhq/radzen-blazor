@@ -1364,7 +1364,9 @@ class XlsxWriter(Workbook sourceWorkbook)
     private static XElement CreateSheetFormatPr(Worksheet sheet)
     {
         return new XElement(XName.Get("sheetFormatPr", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
-            new XAttribute("defaultColWidth", ColumnWidthConversion.PixelsToChars(sheet.Columns.Size)),
+            sheet.BaseColumnWidth is not null && !sheet.Columns.HasChangedSize
+                ? new XAttribute("baseColWidth", sheet.BaseColumnWidth)
+                : new XAttribute("defaultColWidth", ColumnWidthConversion.PixelsToChars(sheet.Columns.Size)),
             new XAttribute("defaultRowHeight", PixelsToPoints(sheet.Rows.Size)),
             new XAttribute("customHeight", "1"));
     }

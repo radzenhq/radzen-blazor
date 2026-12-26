@@ -62,6 +62,8 @@ public partial class Worksheet
     /// Gets the column axis for the sheet, which defines the properties of the columns.
     /// </summary>
     public Axis Columns { get; }
+
+    internal string? BaseColumnWidth { get; set; }
     /// <summary>
     /// Gets the store for merged cells in the sheet, which manages cell merging and unmerging.
     /// </summary>

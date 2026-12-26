@@ -132,6 +132,32 @@ public class ColumnWidthXlsxRoundTripTests
         Assert.Equal(50, loaded.Columns[2]);
     }
 
+    [Theory]
+    [InlineData(null, "8")]
+    [InlineData("10", "10")]
+    public void RoundTrip_MissingDefaultWidth_IsWrittenOnlyWhenItIsChanged(string? baseColWidth, string expected)
+    {
+        using var ms = PatchEntry(Save(Build()), "xl/worksheets/sheet1.xml", doc =>
+        {
+            var format = doc.Descendants(Ns + "sheetFormatPr").Single();
+            format.SetAttributeValue("defaultColWidth", null);
+            format.SetAttributeValue("baseColWidth", baseColWidth);
+        });
+        var loaded = Workbook.LoadFromStream(ms);
+
+        (string?, string?) Widths()
+        {
+            using var saved = Save(loaded);
+            var format = ReadEntry(saved, "xl/worksheets/sheet1.xml").Descendants(Ns + "sheetFormatPr").Single();
+            return (format.Attribute("baseColWidth")?.Value, format.Attribute("defaultColWidth")?.Value);
+        }
+
+        Assert.Equal((expected, null), Widths());
+
+        loaded.Sheets[0].Columns.Size = 75;
+        Assert.Equal((null, "10"), Widths());
+    }
+
     [Fact]
     public void Read_CalibriNormalFont_UsesCalibriDigitWidth()
     {

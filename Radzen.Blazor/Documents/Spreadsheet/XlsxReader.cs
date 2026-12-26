@@ -921,6 +921,10 @@ static class XlsxReader
                 sheet.Columns.LoadSize(defaultPixelWidth);
             }
         }
+        else if (defaultColWidth is null)
+        {
+            sheet.BaseColumnWidth = sheetFormatPr?.Attribute("baseColWidth")?.Value ?? "8";
+        }
 
         var cols = sheetDoc.Descendants(sNs + "cols").FirstOrDefault();
         if (cols is not null)
