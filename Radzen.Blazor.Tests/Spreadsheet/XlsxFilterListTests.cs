@@ -308,6 +308,28 @@ public class XlsxFilterListTests
         AssertVisibleRowsBeforeAndAfterSave([1, 2], Filter(46024d));
     }
 
+    [Fact]
+    public void NotEmptyFilter_HidesFormulasThatReturnEmptyText()
+    {
+        var workbook = CreateWorkbook(Number(1), Empty, Formula("=\"\""), Text("a"));
+        workbook.Sheets[0].AddFilter(new SheetFilter(new NotEqualToCriterion { Column = 0 }, RangeRef.Parse("A1:A5")));
+
+        AssertVisibleRowsBeforeAndAfterSave([1, 4], workbook);
+    }
+
+    [Fact]
+    public void NotEmptyFilter_IsSavedAsInExcel()
+    {
+        var workbook = CreateWorkbook(Number(1), Empty);
+        workbook.Sheets[0].AddFilter(new SheetFilter(new NotEqualToCriterion { Column = 0 }, RangeRef.Parse("A1:A3")));
+
+        var saved = ReadSheet(workbook).Descendants(Ns + "customFilter").Single();
+        var loaded = Workbook.LoadFromStream(Save(workbook)).Sheets[0].Filters.Single();
+
+        Assert.Equal(" ", saved.Attribute("val")!.Value);
+        Assert.Null(Assert.IsType<NotEqualToCriterion>(loaded.Criterion).Value);
+    }
+
     public static TheoryData<FilterCriterion, int[]> NumberFilters => new()
     {
         { new InListCriterion { Column = 0, Values = [1.5] }, [1] },
