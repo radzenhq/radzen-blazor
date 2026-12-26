@@ -77,6 +77,8 @@ public class Axis(double size, int count)
 
     private readonly HashSet<int> autoFit = [];
 
+    private readonly Dictionary<int, double> automaticSizes = [];
+
     private bool isUpdating;
 
     /// <summary>
@@ -238,6 +240,7 @@ public class Axis(double size, int count)
         DictionaryShift.Remap(data, Remap);
         DictionaryShift.Remap(hidden, Remap);
         DictionaryShift.Remap(autoFit, Remap);
+        DictionaryShift.Remap(automaticSizes, Remap);
     }
 
     internal void ShiftDown(int fromIndex, int count)
@@ -247,11 +250,20 @@ public class Axis(double size, int count)
         DictionaryShift.Remap(data, Remap);
         DictionaryShift.Remap(hidden, Remap);
         DictionaryShift.Remap(autoFit, Remap);
+        DictionaryShift.Remap(automaticSizes, Remap);
     }
 
     internal IEnumerable<int> GetCustomSizedIndices() => data.Keys;
 
-    internal bool HasCustomSize(int index) => data.ContainsKey(index);
+    internal bool HasOwnSize(int index) => data.ContainsKey(index);
+
+    internal void SetAutomaticSize(int index, double value)
+    {
+        this[index] = value;
+        automaticSizes[index] = value;
+    }
+
+    internal bool HasAutomaticSize(int index) => automaticSizes.TryGetValue(index, out var value) && value == this[index];
 
     internal IEnumerable<int> GetHiddenIndices() => hidden;
 

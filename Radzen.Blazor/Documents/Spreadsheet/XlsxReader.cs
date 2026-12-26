@@ -974,9 +974,13 @@ static class XlsxReader
                     // So: pixels = points * (96/72) = points * 1.333...
                     var pixelHeight = Math.Round(heightPoints * (96.0 / 72.0));
 
-                    if (row.IsCustomHeight || pixelHeight != sheet.Rows.Size)
+                    if (row.IsCustomHeight)
                     {
                         sheet.Rows[actualRowIndex] = pixelHeight;
+                    }
+                    else if (pixelHeight != sheet.Rows.Size)
+                    {
+                        sheet.Rows.SetAutomaticSize(actualRowIndex, pixelHeight);
                     }
                 }
             }

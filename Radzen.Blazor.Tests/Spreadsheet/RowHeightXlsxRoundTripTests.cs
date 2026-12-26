@@ -116,7 +116,9 @@ public class RowHeightXlsxRoundTripTests
     [InlineData(null, null, null)]
     [InlineData("14.25", null, null)]
     [InlineData("14.25", "1", "14.25")]
-    public void Loaded_rows_with_the_default_height_are_written_with_a_height_only_when_it_is_custom(string? height, string? customHeight, string? expected)
+    [InlineData("30", null, "30")]
+    [InlineData("30", "1", "30")]
+    public void Loaded_row_heights_stay_automatic_or_custom(string? height, string? customHeight, string? expected)
     {
         var workbook = new Workbook();
         workbook.AddSheet("Sheet1", 2, 1).Cells[0, 0].Value = "x";
@@ -128,6 +130,24 @@ public class RowHeightXlsxRoundTripTests
         Assert.Equal(19, loaded.Sheets[0].Rows[1]);
         Assert.Equal("14.25", (string?)document.Descendants(Main + "sheetFormatPr").Single().Attribute("defaultRowHeight"));
         Assert.Equal([(expected, customHeight)], RowHeights(document));
+    }
+
+    [Fact]
+    public void Automatic_row_height_becomes_custom_when_it_is_changed_and_automatic_again_after_undo()
+    {
+        var workbook = new Workbook();
+        workbook.AddSheet("Sheet1", 2, 1).Cells[0, 0].Value = "x";
+        using var stream = SaveWithDefaultSizes(workbook, "14.25", "30");
+        var loaded = Workbook.LoadFromStream(stream);
+        var sheet = loaded.Sheets[0];
+        sheet.InsertRow(0, 1);
+        var resize = new ResizeRowCommand(sheet, 1, 40, 60);
+
+        resize.Execute();
+        Assert.Equal([("45", "1")], RowHeights(ReadSheet(loaded)));
+
+        resize.Unexecute();
+        Assert.Equal([("30", null)], RowHeights(ReadSheet(loaded)));
     }
 
     [Fact]
