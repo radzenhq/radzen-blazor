@@ -930,10 +930,11 @@ static class XlsxReader
                 var bestFit = col.Attribute("bestFit")?.Value is "1" or "true";
                 var hasWidth = double.TryParse(col.Attribute("width")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var colWidth);
                 var pixelWidth = ColumnWidthConversion.CharsToPixels(colWidth, mdw);
+                var isCustomWidth = col.Attribute("customWidth")?.Value is "1" or "true";
 
                 for (var i = minCol - 1; i <= maxCol - 1 && i < sheet.Columns.Count; i++)
                 {
-                    if (hasWidth)
+                    if (hasWidth && (isCustomWidth || pixelWidth != sheet.Columns.Size))
                     {
                         sheet.Columns[i] = pixelWidth;
                     }

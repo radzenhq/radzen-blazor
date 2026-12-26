@@ -1419,7 +1419,7 @@ class XlsxWriter(Workbook sourceWorkbook)
         var autoFitWidths = ComputeAutoFitWidths(sheet);
 
         var colElements = Enumerable.Range(0, sheet.ColumnCount)
-            .Where(col => Math.Abs(sheet.Columns[col] - sheet.Columns.Size) > 1e-6 || sheet.Columns.IsAutoFit(col))
+            .Where(col => sheet.Columns.HasOwnSize(col) || sheet.Columns.IsAutoFit(col))
             .Select(col => new XElement(XName.Get("col", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                 new XAttribute("min", col + 1),
                 new XAttribute("max", col + 1),

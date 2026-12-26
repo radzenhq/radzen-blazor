@@ -27,5 +27,5 @@ internal static class ColumnWidthConversion
 
     public static double PixelsToChars(double pixels, double mdw = DefaultMdw) => Math.Round(pixels / mdw, 8);
 
-    public static double CharsToPixels(double chars, double mdw = DefaultMdw) => (256 * chars + Math.Truncate(128 / mdw)) / 256 * mdw;
+    public static double CharsToPixels(double chars, double mdw = DefaultMdw) => Math.Truncate((256 * chars + Math.Truncate(128 / mdw)) / 256 * mdw);
 }
