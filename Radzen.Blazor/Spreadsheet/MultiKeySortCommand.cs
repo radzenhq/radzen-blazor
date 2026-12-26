@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Radzen.Documents.Spreadsheet;
 
 namespace Radzen.Blazor.Spreadsheet;
@@ -20,6 +21,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
     private readonly RangeRef range;
     private readonly SortKey[] keys;
     private readonly bool skipHeaderRow;
+    private Dictionary<CellRef, SortOrder?> replacedIndicators = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiKeySortCommand"/> class.
@@ -31,6 +33,21 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
         this.keys = keys ?? throw new ArgumentNullException(nameof(keys));
         this.skipHeaderRow = skipHeaderRow;
     }
+
+    /// <summary>
+    /// Gets the range to sort.
+    /// </summary>
+    public RangeRef Range => range;
+
+    /// <summary>
+    /// Gets a value indicating whether the first row of the range is a header that stays in place.
+    /// </summary>
+    public bool SkipHeaderRow => skipHeaderRow;
+
+    /// <summary>
+    /// Gets the sort levels. Their column indices are relative to the first column of <see cref="Range"/>.
+    /// </summary>
+    public IReadOnlyList<SortKey> Keys => keys;
 
     /// <inheritdoc/>
     protected override bool DoExecute()
@@ -51,7 +68,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
         }
 
         var sortRange = new RangeRef(new CellRef(startRow, range.Start.Column), range.End);
-        sheet.Sort(sortRange, keys);
+        replacedIndicators = sheet.TrackSortIndicators(() => sheet.Sort(sortRange, keys));
 
         return true;
     }
@@ -65,6 +82,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
         }
 
         RestoreSnapshot();
+        sheet.RestoreSortIndicators(replacedIndicators);
 
         // RestoreSnapshot only restores cell content, not row visibility - re-apply filters by value.
         sheet.ReapplyFilters();

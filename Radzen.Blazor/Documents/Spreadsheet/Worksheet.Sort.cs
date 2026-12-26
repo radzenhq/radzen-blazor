@@ -99,8 +99,105 @@ public partial class Worksheet
         // formulas (e.g. SUM over the sorted range) is O(N^2) per sort.
         Batch(() => WriteSortedRows(range, sortedRows));
 
+        UpdateSortIndicators(range, keys);
+
         // Excel re-applies active filters by value after a sort, so filtered-out rows stay hidden.
         ReapplyFilters();
+    }
+
+    private readonly Dictionary<CellRef, SortOrder> sortIndicators = [];
+
+    /// <summary>
+    /// Marks a header cell as sorted, so that it shows the direction next to its filter button. Only the look changes:
+    /// use it when the application sorts the data itself. A sort by the sheet marks the columns it sorts by when it covers
+    /// all data rows of a table or auto filter, and removes the marks when it covers only some of them.
+    /// </summary>
+    /// <param name="row">The row index of the header cell.</param>
+    /// <param name="column">The column index of the header cell.</param>
+    /// <param name="order">The direction to show, or <c>null</c> to remove the mark.</param>
+    public void SetSortIndicator(int row, int column, SortOrder? order)
+    {
+        StoreSortIndicator(new CellRef(row, column), order);
+        OnChromeChanged();
+    }
+
+    private void StoreSortIndicator(CellRef cell, SortOrder? order)
+    {
+        if (order is { } value)
+        {
+            sortIndicators[cell] = value;
+        }
+        else
+        {
+            sortIndicators.Remove(cell);
+        }
+    }
+
+    /// <summary>
+    /// Gets the direction that a header cell shows, or <c>null</c> if it is not marked as sorted.
+    /// </summary>
+    /// <param name="row">The row index of the header cell.</param>
+    /// <param name="column">The column index of the header cell.</param>
+    public SortOrder? GetSortIndicator(int row, int column) =>
+        sortIndicators.TryGetValue(new CellRef(row, column), out var order) ? order : null;
+
+    internal Dictionary<CellRef, SortOrder?> TrackSortIndicators(Action sort)
+    {
+        var before = new Dictionary<CellRef, SortOrder>(sortIndicators);
+
+        sort();
+
+        SortOrder? OrderBefore(CellRef cell) => before.TryGetValue(cell, out var order) ? order : null;
+
+        return before.Keys.Union(sortIndicators.Keys)
+            .Where(cell => OrderBefore(cell) != GetSortIndicator(cell.Row, cell.Column))
+            .ToDictionary(cell => cell, OrderBefore);
+    }
+
+    internal void RestoreSortIndicators(Dictionary<CellRef, SortOrder?> indicators)
+    {
+        foreach (var (cell, order) in indicators)
+        {
+            StoreSortIndicator(cell, order);
+        }
+
+        OnChromeChanged();
+    }
+
+    private void UpdateSortIndicators(RangeRef range, SortKey[] keys)
+    {
+        foreach (var cell in sortIndicators.Keys.Where(cell => range.Contains(cell.Row + 1, cell.Column)).ToList())
+        {
+            sortIndicators.Remove(cell);
+        }
+
+        if (AutoFilter.Range is { } filterRange)
+        {
+            Mark(filterRange, new RangeRef(new CellRef(filterRange.Start.Row + 1, filterRange.Start.Column), filterRange.End));
+        }
+
+        foreach (var table in Tables.Where(table => table.ShowHeaderRow))
+        {
+            Mark(table.Range, table.DataBodyRange);
+        }
+
+        OnChromeChanged();
+
+        void Mark(RangeRef area, RangeRef body)
+        {
+            if (!range.Overlaps(area))
+            {
+                return;
+            }
+
+            var coversBody = range.Start.Row == body.Start.Row && range.End.Row >= body.End.Row;
+
+            for (var column = area.Start.Column; column <= area.End.Column; column++)
+            {
+                var key = coversBody ? Array.Find(keys, key => range.Start.Column + key.ColumnIndex == column) : null;
+                StoreSortIndicator(new CellRef(area.Start.Row, column), key?.Order);
+            }
+        }
     }
 
     private void WriteSortedRows(RangeRef range, List<(int originalIndex, List<Cell> cells)> sortedRows)

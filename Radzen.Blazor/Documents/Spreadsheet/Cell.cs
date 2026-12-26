@@ -158,7 +158,7 @@ public class Cell
     /// </summary>
     internal string? FormatDisplayText(CultureInfo culture)
     {
-        return NumberFormat.Apply(format?.NumberFormat, Value, ValueType, culture) ?? FormatValue(culture);
+        return NumberFormat.Apply(format?.NumberFormat, Value, ValueType, culture) ?? FormatValue(Value, culture);
     }
 
     internal Format? GetEffectiveFormat()
@@ -255,17 +255,17 @@ public class Cell
     /// Gets the value of the cell as a string, formatted with the workbook culture so that the
     /// text round-trips through <see cref="SetValue"/> under the same culture.
     /// </summary>
-    public string? GetValueAsString() => FormatValue(Culture);
+    public string? GetValueAsString() => FormatValue(Value, Culture);
 
-    private string? FormatValue(CultureInfo culture)
+    internal static string? FormatValue(object? value, CultureInfo culture)
     {
-        return Value switch
+        return value switch
         {
             null => null,
             CellError error => error.ToString(),
             string str => str,
             IFormattable formattable => formattable.ToString(null, culture),
-            _ => Value.ToString()
+            _ => value.ToString()
         };
     }
 

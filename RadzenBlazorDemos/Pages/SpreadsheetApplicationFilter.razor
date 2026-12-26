@@ -1,0 +1,173 @@
+@using Radzen.Blazor.Spreadsheet
+@using Radzen.Documents.Spreadsheet
+
+<RadzenSpreadsheet Workbook=@workbook LoadColumnFilterData=@OnLoadColumnFilterData CommandExecuting=@OnCommandExecuting
+                   AllowEditing="false" style="height: 600px" />
+
+@code {
+    const int OrderCount = 100_000;
+
+    static readonly string[] headers = { "Order", "Product", "Region", "Ordered", "Quantity" };
+
+    Workbook workbook = new Workbook();
+    List<Order> orders = new List<Order>();
+    OrderSheet sheet;
+
+    protected override void OnInitialized()
+    {
+        string[] products = { "Laptop Pro", "Desktop Elite", "Tablet Air", "Monitor UHD", "Keyboard MX", "Mouse Precision" };
+        string[] regions = { "North America", "Europe", "Asia Pacific", "Latin America", null };
+        var random = new Random(42);
+
+        for (int i = 0; i < OrderCount; i++)
+        {
+            orders.Add(new Order(i + 1, products[random.Next(products.Length)], regions[random.Next(regions.Length)],
+                new DateTime(2026, 1, 1).AddDays(random.Next(28)), random.Next(1, 21)));
+        }
+
+        sheet = new OrderSheet(orders);
+        workbook.AddSheet(sheet);
+    }
+
+    void OnLoadColumnFilterData(SpreadsheetLoadColumnFilterDataEventArgs args)
+    {
+        args.Data = ApplyFilters(sheet.Filters.Where(filter => filter.Column != args.Column))
+            .Select(order => order.GetValue(args.Column))
+            .Distinct()
+            .OrderBy(value => value);
+    }
+
+    void OnCommandExecuting(SpreadsheetCommandEventArgs args)
+    {
+        switch (args.Command)
+        {
+            case FilterCommand { Filter.Criterion: TopFilterCriterion or DynamicFilterCriterion }:
+                args.PreventDefault();
+                return;
+            case FilterCommand { Filter: var filter }:
+                args.PreventDefault();
+                sheet.AddFilter(new SheetFilter(filter.Criterion, filter.Range) { IsExternal = true });
+                break;
+            case RemoveFilterCommand { Filter: var filter }:
+                args.PreventDefault();
+                sheet.RemoveFilter(filter);
+                break;
+            case SortCommand sort:
+                args.PreventDefault();
+                Sort((sort.Column, sort.Order));
+                break;
+            case MultiKeySortCommand sort:
+                args.PreventDefault();
+                Sort(sort.Keys.Select(key => (sort.Range.Start.Column + key.ColumnIndex, key.Order)).ToArray());
+                break;
+            default:
+                return;
+        }
+
+        sheet.Show(ApplyFilters(sheet.Filters).ToList());
+    }
+
+    void Sort(params (int Column, SortOrder Order)[] keys)
+    {
+        foreach (var (column, order) in keys.Reverse())
+        {
+            orders = order == SortOrder.Ascending
+                ? orders.OrderBy(item => item.GetValue(column)).ToList()
+                : orders.OrderByDescending(item => item.GetValue(column)).ToList();
+        }
+
+        for (int i = 0; i < headers.Length; i++)
+        {
+            sheet.SetSortIndicator(0, i, keys.Where(key => key.Column == i).Select(key => (SortOrder?)key.Order).FirstOrDefault());
+        }
+    }
+
+    IEnumerable<Order> ApplyFilters(IEnumerable<SheetFilter> filters)
+    {
+        var criteria = filters.Select(filter => (filter.Column, filter.Criterion)).ToList();
+
+        return orders.Where(order => criteria.All(item => Matches(item.Criterion, order.GetValue(item.Column ?? 0))));
+    }
+
+    static bool Matches(FilterCriterion criterion, object value) => criterion switch
+    {
+        FilterCriterionLeaf leaf => leaf.Matches(value),
+        AndCriterion and => and.Criteria.All(item => Matches(item, value)),
+        OrCriterion or => or.Criteria.Any(item => Matches(item, value)),
+        _ => true
+    };
+
+    record Order(int Id, string Product, string Region, DateTime Ordered, int Quantity)
+    {
+        public object GetValue(int column) => column switch
+        {
+            0 => Id,
+            1 => Product,
+            2 => Region,
+            3 => Ordered,
+            _ => Quantity
+        };
+    }
+
+    class OrderSheet : Worksheet
+    {
+        readonly OrderCells cells;
+
+        public OrderSheet(List<Order> orders) : base(orders.Count + 1, headers.Length)
+        {
+            Name = "Orders";
+            Cells = cells = new OrderCells(this) { Orders = orders };
+            AutoFilter.Range = new RangeRef(new CellRef(0, 1), new CellRef(orders.Count, headers.Length - 1));
+            Rows.Frozen = 1;
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                Columns[i] = 130;
+            }
+        }
+
+        public void Show(List<Order> orders)
+        {
+            cells.Orders = orders;
+            cells.Reset();
+            Selection.Select(new CellRef(0, 0));
+            Rows.Count = orders.Count + 1;
+        }
+    }
+
+    class OrderCells(Worksheet sheet) : CellStore(sheet)
+    {
+        static readonly Format headerFormat = new Format { Bold = true, BackgroundColor = "#1565c0", Color = "#ffffff" };
+        static readonly Format dateFormat = new Format { NumberFormat = "yyyy-mm-dd" };
+
+        public List<Order> Orders { get; set; }
+
+        public void Reset() => data.Clear();
+
+        public override Cell this[int row, int column]
+        {
+            get
+            {
+                if (data.TryGetValue((row, column), out var existing))
+                {
+                    return existing;
+                }
+
+                var cell = base[row, column];
+                cell.Value = row == 0 ? headers[column] : Orders[row - 1].GetValue(column);
+
+                if (row == 0)
+                {
+                    cell.Format = headerFormat;
+                }
+                else if (column == 3)
+                {
+                    cell.Format = dateFormat;
+                }
+
+                return cell;
+            }
+            set => base[row, column] = value;
+        }
+    }
+}

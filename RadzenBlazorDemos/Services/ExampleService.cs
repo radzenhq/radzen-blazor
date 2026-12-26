@@ -3287,7 +3287,8 @@ namespace RadzenBlazorDemos
                     Title = "Blazor Spreadsheet Filtering & Sorting | Free Radzen Blazor",
                     Description = "Filter and sort spreadsheet data using auto-filter and sort operations.",
                     Tags = new [] { "spreadsheet", "filter", "sort", "autofilter", "data" },
-                    Related = new [] { "spreadsheet", "spreadsheet-tables", "spreadsheet-data-validation" }
+                    Related = new [] { "spreadsheet", "spreadsheet-tables", "spreadsheet-data-validation" },
+                    Toc = [ new () { Text = "Filter and sort in the application", Anchor = "#application-data" } ]
                 },
                 new Example
                 {

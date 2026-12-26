@@ -15,6 +15,11 @@ public class RemoveFilterCommand(Worksheet sheet, SheetFilter filter) : ICommand
     private readonly Worksheet sheet = sheet;
     private readonly SheetFilter filter = filter;
 
+    /// <summary>
+    /// Gets the filter to remove.
+    /// </summary>
+    public SheetFilter Filter => filter;
+
     /// <inheritdoc/>
     public bool Execute()
     {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Radzen.Documents.Spreadsheet;
 namespace Radzen.Blazor.Spreadsheet;
 
@@ -24,6 +25,7 @@ public class SortCommand : RangeSnapshotCommandBase
     private readonly SortOrder order;
     private readonly int keyIndex;
     private readonly bool skipHeaderRow;
+    private Dictionary<CellRef, SortOrder?> replacedIndicators = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SortCommand"/> class.
@@ -41,6 +43,26 @@ public class SortCommand : RangeSnapshotCommandBase
         this.keyIndex = keyIndex;
         this.skipHeaderRow = skipHeaderRow;
     }
+
+    /// <summary>
+    /// Gets the range to sort.
+    /// </summary>
+    public RangeRef Range => range;
+
+    /// <summary>
+    /// Gets a value indicating whether the first row of the range is a header that stays in place.
+    /// </summary>
+    public bool SkipHeaderRow => skipHeaderRow;
+
+    /// <summary>
+    /// Gets the sort order.
+    /// </summary>
+    public SortOrder Order => order;
+
+    /// <summary>
+    /// Gets the index of the column to sort by, counted from the first column of the sheet.
+    /// </summary>
+    public int Column => keyIndex;
 
     /// <inheritdoc/>
     protected override bool DoExecute()
@@ -61,7 +83,7 @@ public class SortCommand : RangeSnapshotCommandBase
         }
 
         var sortRange = new RangeRef(new CellRef(startRow, range.Start.Column), range.End);
-        sheet.Sort(sortRange, order, keyIndex);
+        replacedIndicators = sheet.TrackSortIndicators(() => sheet.Sort(sortRange, order, keyIndex));
 
         return true;
     }
@@ -75,6 +97,7 @@ public class SortCommand : RangeSnapshotCommandBase
         }
 
         RestoreSnapshot();
+        sheet.RestoreSortIndicators(replacedIndicators);
 
         // RestoreSnapshot only restores cell content, not row visibility - re-apply filters by value.
         sheet.ReapplyFilters();

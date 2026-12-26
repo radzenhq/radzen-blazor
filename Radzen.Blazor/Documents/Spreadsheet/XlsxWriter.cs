@@ -1353,7 +1353,7 @@ class XlsxWriter(Workbook sourceWorkbook)
 
     private static XElement? CreateSheetProperties(Worksheet sheet)
     {
-        if (sheet.Filters.Count == 0)
+        if (sheet.Filters.All(filter => filter.IsExternal))
         {
             return null;
         }
@@ -2545,7 +2545,7 @@ class XlsxWriter(Workbook sourceWorkbook)
                 new XAttribute("ref", sheet.AutoFilter.Range.Value.ToString()),
                 new XAttribute(XName.Get("uid", "http://schemas.microsoft.com/office/spreadsheetml/2014/revision"), uid));
 
-            foreach (var filter in sheet.Filters)
+            foreach (var filter in sheet.Filters.Where(filter => !filter.IsExternal))
             {
                 var filterColumn = CreateFilterColumn(filter, sheet.AutoFilter.Range.Value);
                 if (filterColumn is not null)

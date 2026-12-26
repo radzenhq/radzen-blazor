@@ -20,6 +20,11 @@ public class FilterCommand(Worksheet sheet, SheetFilter filter) : ICommand, IPro
     private readonly SheetFilter filter = filter;
     private List<SheetFilter> replaced = [];
 
+    /// <summary>
+    /// Gets the filter to apply.
+    /// </summary>
+    public SheetFilter Filter => filter;
+
     /// <inheritdoc/>
     public bool Execute()
     {
@@ -50,6 +55,6 @@ public class FilterCommand(Worksheet sheet, SheetFilter filter) : ICommand, IPro
         var (start, end) = (filter.Range.Start, filter.Range.End);
 
         return existing.Range == filter.Range ||
-            (start.Column == end.Column && existing.Range.Contains(start.Row, start.Column) && CellMenu.FilterTargetsOnlyColumn(existing, start.Column));
+            (start.Column == end.Column && existing.Range.Contains(start.Row, start.Column) && existing.Column == start.Column);
     }
 }

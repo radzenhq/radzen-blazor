@@ -524,6 +524,21 @@ $spreadsheet-splitter-background-color: var(--rz-base-200) !default;
     overflow: hidden;
 }
 
+.rz-spreadsheet-cell .rz-spreadsheet-cell-sort {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: min(100%, 1.75rem);
+    font-size: 0.75rem;
+    line-height: 1;
+    background: inherit;
+    pointer-events: none;
+}
+
 .rz-spreadsheet-cell-popup {
     display: none;
     position: absolute;
