@@ -2465,7 +2465,7 @@ static class XlsxReader
             "equal" => string.IsNullOrEmpty(value)
                 ? new IsNullCriterion { Column = columnIndex }
                 : new EqualToCriterion { Column = columnIndex, Value = value },
-            "notEqual" => new NotEqualToCriterion { Column = columnIndex, Value = value },
+            "notEqual" => new NotEqualToCriterion { Column = columnIndex, Value = InListCriterion.IsBlank(value) ? null : value },
             "greaterThan" => new GreaterThanCriterion { Column = columnIndex, Value = value },
             "lessThan" => new LessThanCriterion { Column = columnIndex, Value = value },
             "greaterThanOrEqual" => new GreaterThanOrEqualCriterion { Column = columnIndex, Value = value },

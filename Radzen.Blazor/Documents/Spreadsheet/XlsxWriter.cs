@@ -3008,7 +3008,7 @@ class XlsxWriter(Workbook sourceWorkbook)
         var (operatorName, value) = criterion switch
         {
             EqualToCriterion equalCriterion => ("equal", FormatValueInvariant(equalCriterion.Value)),
-            NotEqualToCriterion notEqualCriterion => ("notEqual", FormatValueInvariant(notEqualCriterion.Value)),
+            NotEqualToCriterion notEqualCriterion => ("notEqual", FormatValueInvariant(notEqualCriterion.Value ?? " ")),
             GreaterThanCriterion greaterCriterion => ("greaterThan", FormatValueInvariant(greaterCriterion.Value)),
             LessThanCriterion lessCriterion => ("lessThan", FormatValueInvariant(lessCriterion.Value)),
             GreaterThanOrEqualCriterion greaterEqualCriterion => ("greaterThanOrEqual", FormatValueInvariant(greaterEqualCriterion.Value)),

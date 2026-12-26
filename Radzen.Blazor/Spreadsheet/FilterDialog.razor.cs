@@ -347,7 +347,7 @@ public partial class FilterDialog : SpreadsheetDialogBase
         {
             if (criterion.Column == column)
             {
-                Criteria.Add((FilterOperator.NotEquals, criterion.Value?.ToString()));
+                Criteria.Add((criterion.Value is null ? FilterOperator.IsNotEmpty : FilterOperator.NotEquals, criterion.Value?.ToString()));
             }
         }
 

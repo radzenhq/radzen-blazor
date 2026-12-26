@@ -503,7 +503,12 @@ public class NotEqualToCriterion : FilterCriterionLeaf
     /// <inheritdoc/>
     public override bool Matches(object? value)
     {
-        if (value is null || Value is null)
+        if (Value is null)
+        {
+            return !InListCriterion.IsBlank(value);
+        }
+
+        if (value is null)
         {
             return false;
         }
