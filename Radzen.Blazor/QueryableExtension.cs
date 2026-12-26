@@ -1553,7 +1553,7 @@ namespace Radzen
                     return $"{property} {odataFilterOperator} null";
                 }
 
-                return $"{property} eq {value.ToLowerInvariant()}";
+                return $"{property} {(columnFilterOperator == FilterOperator.NotEquals ? "ne" : "eq")} {value.ToLowerInvariant()}";
                 }
             }
             else if (column != null && (column.FilterPropertyType == typeof(DateTime) ||
