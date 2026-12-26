@@ -162,6 +162,36 @@ namespace Radzen.Blazor.Tests
             Assert.Equal("application/octet-stream", ChatAttachment.GetMediaType("x.bin"));
         }
 
+        [Theory]
+        [InlineData("stop")]
+        [InlineData("length")]
+        [InlineData("content_filter")]
+        public async Task ReportsWhyTheAnswerEnded(string finishReason)
+        {
+            var (client, _) = CreateClient((_, _) => Sse(
+                """{"id":"resp-e","choices":[{"index":0,"delta":{"content":"The answer is"}}]}""",
+                $$$"""{"id":"resp-e","choices":[{"index":0,"delta":{},"finish_reason":"{{{finishReason}}}"}]}"""));
+
+            var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Question")]);
+
+            Assert.Equal("The answer is", response.Text);
+            Assert.Equal(new ChatFinishReason(finishReason), response.FinishReason);
+        }
+
+        [Fact]
+        public async Task ReportsTheTokenLimitWhenItCutsAToolCall()
+        {
+            var (client, _) = CreateClient((_, _) => Sse(
+                """{"id":"resp-l","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_weather","arguments":"{\"city\":\"Var"}}]}}]}""",
+                """{"id":"resp-l","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}"""));
+
+            var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Weather in Varna?")]);
+
+            var call = Assert.Single(response.Messages.SelectMany(message => message.Contents.OfType<FunctionCallContent>()));
+            Assert.NotNull(call.Exception);
+            Assert.Equal(ChatFinishReason.Length, response.FinishReason);
+        }
+
         [Fact]
         public async Task FlushesToolCallsWithoutFinishReason()
         {
