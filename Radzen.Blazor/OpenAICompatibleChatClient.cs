@@ -236,13 +236,28 @@ public sealed class OpenAICompatibleChatClient : IChatClient
                         }
                     }
 
-                    if (choice.TryGetProperty("finish_reason", out var finishReason) && finishReason.ValueKind == JsonValueKind.String && !flushed && toolCalls.Count > 0)
+                    if (choice.TryGetProperty("finish_reason", out var finishReasonElement) && finishReasonElement.ValueKind == JsonValueKind.String && finishReasonElement.GetString() is { Length: > 0 } reason)
                     {
-                        flushed = true;
+                        var finishReason = new ChatFinishReason(reason);
 
-                        foreach (var functionCall in FlushToolCalls(toolCalls))
+                        if (!flushed && toolCalls.Count > 0)
                         {
-                            yield return CreateUpdate(responseId, modelId, createdAt, functionCall, finishReason: ChatFinishReason.ToolCalls);
+                            flushed = true;
+
+                            // Some backends report "stop" for a tool call.
+                            if (finishReason == ChatFinishReason.Stop)
+                            {
+                                finishReason = ChatFinishReason.ToolCalls;
+                            }
+
+                            foreach (var functionCall in FlushToolCalls(toolCalls))
+                            {
+                                yield return CreateUpdate(responseId, modelId, createdAt, functionCall, finishReason: finishReason);
+                            }
+                        }
+                        else if (!flushed)
+                        {
+                            yield return CreateUpdate(responseId, modelId, createdAt, new TextContent(string.Empty), finishReason: finishReason);
                         }
                     }
                 }
