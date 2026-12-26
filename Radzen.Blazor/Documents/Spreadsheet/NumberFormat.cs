@@ -181,7 +181,8 @@ public static class NumberFormat
                 continue;
             }
 
-            if (c == '\\')
+            // The character after these is never a date token
+            if (!inLiteral && !inBracket && c is ('\\' or '_' or '*'))
             {
                 escaped = true;
                 continue;
@@ -387,13 +388,35 @@ public static class NumberFormat
         var sb = StringBuilderCache.Acquire();
         var tokens = section.Tokens;
 
+        var fractionDigits = 0;
+
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            if (IsSecondFraction(tokens, i))
+            {
+                fractionDigits = Math.Max(fractionDigits, tokens[i].Text.Length);
+            }
+        }
+
+        // Excel rounds to the last shown fraction, or to whole seconds, even when the format has no seconds
+        dt = RoundSecondFraction(dt, fractionDigits);
+
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
             switch (token.Type)
             {
-                case TokenType.Literal:
+                case TokenType.Decimal when i + 1 < tokens.Count && IsSecondFraction(tokens, i + 1):
+                    sb.Append(culture.NumberFormat.NumberDecimalSeparator);
+                    break;
+                case TokenType.Literal or TokenType.Other or TokenType.Decimal or TokenType.Comma or TokenType.OpenParen or TokenType.CloseParen:
                     sb.Append(token.Text);
+                    break;
+                case TokenType.Zero when IsSecondFraction(tokens, i):
+                    sb.Append(dt.ToString("fffffff", CultureInfo.InvariantCulture).AsSpan(0, Math.Min(token.Text.Length, 7)));
+                    break;
+                case TokenType.Underscore:
+                    sb.Append(' ');
                     break;
                 case TokenType.Year:
                     sb.Append(token.Text.Length switch
@@ -429,7 +452,7 @@ public static class NumberFormat
                         {
                             h = 12;
                         }
-                        sb.Append(h.ToString(CultureInfo.InvariantCulture));
+                        sb.Append(h.ToString(token.Text.Length >= 2 ? "00" : "0", CultureInfo.InvariantCulture));
                     }
                     else
                     {
@@ -460,6 +483,18 @@ public static class NumberFormat
         }
 
         return StringBuilderCache.GetStringAndRelease(sb);
+    }
+
+    // Zeros after a decimal point in a date format are fractions of a second
+    private static bool IsSecondFraction(List<FormatToken> tokens, int index)
+        => index > 0 && tokens[index].Type == TokenType.Zero && tokens[index - 1].Type == TokenType.Decimal;
+
+    private static DateTime RoundSecondFraction(DateTime date, int digits)
+    {
+        var unit = (long)Math.Pow(10, Math.Max(0, 7 - digits));
+        var ticks = (date.Ticks + unit / 2) / unit * unit;
+
+        return ticks > DateTime.MaxValue.Ticks ? date : new DateTime(ticks);
     }
 
     private static string FormatNumber(FormatSection section, double value, bool showNegativeSign, CultureInfo culture)
