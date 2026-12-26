@@ -275,7 +275,7 @@ static class NumberFormatParser
         };
     }
 
-    private static bool IsDigitPlaceholder(FormatToken token) =>
+    internal static bool IsDigitPlaceholder(FormatToken token) =>
         token.Type is TokenType.Zero or TokenType.Hash or TokenType.QuestionMark;
 
     private static List<FormatToken> Tokenize(string section)
