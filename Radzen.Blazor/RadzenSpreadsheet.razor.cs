@@ -2841,15 +2841,17 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (result)
         {
-            if (grid is not null)
+            if (grid is not null && Worksheet is not null)
             {
                 var capture = new ColumnResizeCapture
                 {
+                    Worksheet = Worksheet,
                     ScrollTop = grid.ScrollTop,
                     ScrollLeft = grid.ScrollLeft,
                     Column = args.Column,
                     StartX = args.Pointer.ClientX,
-                    StartWidth = Worksheet?.Columns[args.Column] ?? 100
+                    StartWidth = Worksheet.Columns[args.Column],
+                    HadOwnWidth = Worksheet.Columns.HasOwnSize(args.Column)
                 };
 
                 activeCapture = capture;
@@ -2876,15 +2878,17 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         if (result)
         {
-            if (grid is not null)
+            if (grid is not null && Worksheet is not null)
             {
                 var capture = new RowResizeCapture
                 {
+                    Worksheet = Worksheet,
                     ScrollTop = grid.ScrollTop,
                     ScrollLeft = grid.ScrollLeft,
                     Row = args.Row,
                     StartY = args.Pointer.ClientY,
-                    StartHeight = Worksheet?.Rows[args.Row] ?? 20
+                    StartHeight = Worksheet.Rows[args.Row],
+                    HadOwnHeight = Worksheet.Rows.HasOwnSize(args.Row)
                 };
 
                 activeCapture = capture;
@@ -2927,11 +2931,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
     private Task OnColumnResizePointerMoveAsync(ColumnResizeCapture capture, PointerEventArgs pointer)
     {
-        if (Worksheet != null && capture.Column >= 0 && capture.Column < Worksheet.Columns.Count)
+        if (capture.Column >= 0 && capture.Column < capture.Worksheet.Columns.Count)
         {
-            var delta = pointer.ClientX - capture.StartX;
-            var newWidth = Math.Max(MinColumnWidth, capture.StartWidth + delta);
-            Worksheet.Columns[capture.Column] = newWidth;
+            capture.Worksheet.Columns[capture.Column] = capture.GetWidth(pointer);
         }
 
         return Task.CompletedTask;
@@ -2939,11 +2941,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
     private Task OnRowResizePointerMoveAsync(RowResizeCapture capture, PointerEventArgs pointer)
     {
-        if (Worksheet != null && capture.Row >= 0 && capture.Row < Worksheet.Rows.Count)
+        if (capture.Row >= 0 && capture.Row < capture.Worksheet.Rows.Count)
         {
-            var delta = pointer.ClientY - capture.StartY;
-            var newHeight = Math.Max(MinRowHeight, capture.StartHeight + delta);
-            Worksheet.Rows[capture.Row] = newHeight;
+            capture.Worksheet.Rows[capture.Row] = capture.GetHeight(pointer);
         }
 
         return Task.CompletedTask;
@@ -2955,16 +2955,19 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     [JSInvokable]
     public async Task OnColumnResizePointerUpAsync(PointerEventArgs args)
     {
+        ArgumentNullException.ThrowIfNull(args);
+
         // The drag set the width live (non-undoable). On release, revert and re-apply via a command
         // so the resize joins the undo stack as a single step.
-        if (activeCapture is ColumnResizeCapture capture && Worksheet != null &&
-            capture.Column >= 0 && capture.Column < Worksheet.Columns.Count)
+        if (activeCapture is ColumnResizeCapture capture &&
+            capture.Column >= 0 && capture.Column < capture.Worksheet.Columns.Count)
         {
-            var finalWidth = Worksheet.Columns[capture.Column];
-            if (finalWidth != capture.StartWidth)
+            var finalWidth = capture.GetWidth(args);
+            capture.Worksheet.Columns.RestoreSize(capture.Column, capture.StartWidth, capture.HadOwnWidth);
+
+            if (finalWidth != capture.StartWidth && capture.Worksheet == Worksheet)
             {
-                Worksheet.Columns[capture.Column] = capture.StartWidth;
-                await ExecuteAsync(new ResizeColumnCommand(Worksheet, capture.Column, capture.StartWidth, finalWidth));
+                await ExecuteAsync(new ResizeColumnCommand(capture.Worksheet, capture.Column, capture.StartWidth, finalWidth));
             }
         }
 
@@ -2977,14 +2980,17 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     [JSInvokable]
     public async Task OnRowResizePointerUpAsync(PointerEventArgs args)
     {
-        if (activeCapture is RowResizeCapture capture && Worksheet != null &&
-            capture.Row >= 0 && capture.Row < Worksheet.Rows.Count)
+        ArgumentNullException.ThrowIfNull(args);
+
+        if (activeCapture is RowResizeCapture capture &&
+            capture.Row >= 0 && capture.Row < capture.Worksheet.Rows.Count)
         {
-            var finalHeight = Worksheet.Rows[capture.Row];
-            if (finalHeight != capture.StartHeight)
+            var finalHeight = capture.GetHeight(args);
+            capture.Worksheet.Rows.RestoreSize(capture.Row, capture.StartHeight, capture.HadOwnHeight);
+
+            if (finalHeight != capture.StartHeight && capture.Worksheet == Worksheet)
             {
-                Worksheet.Rows[capture.Row] = capture.StartHeight;
-                await ExecuteAsync(new ResizeRowCommand(Worksheet, capture.Row, capture.StartHeight, finalHeight));
+                await ExecuteAsync(new ResizeRowCommand(capture.Worksheet, capture.Row, capture.StartHeight, finalHeight));
             }
         }
 
@@ -2993,20 +2999,30 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
     class ColumnResizeCapture
     {
+        public required Worksheet Worksheet { get; init; }
         public double ScrollTop { get; set; }
         public double ScrollLeft { get; set; }
         public int Column { get; set; }
         public double StartX { get; set; }
         public double StartWidth { get; set; }
+        public bool HadOwnWidth { get; set; }
+
+        public double GetWidth(PointerEventArgs pointer) =>
+            Math.Max(Math.Min(MinColumnWidth, StartWidth), StartWidth + (pointer.ClientX - StartX));
     }
 
     class RowResizeCapture
     {
+        public required Worksheet Worksheet { get; init; }
         public double ScrollTop { get; set; }
         public double ScrollLeft { get; set; }
         public int Row { get; set; }
         public double StartY { get; set; }
         public double StartHeight { get; set; }
+        public bool HadOwnHeight { get; set; }
+
+        public double GetHeight(PointerEventArgs pointer) =>
+            Math.Max(Math.Min(MinRowHeight, StartHeight), StartHeight + (pointer.ClientY - StartY));
     }
 
     class DrawingResizeCapture

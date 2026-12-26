@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Radzen.Blazor;
@@ -1739,6 +1740,111 @@ public class SpreadsheetTests
 
         Assert.Equal(120, sheet.Columns[0]);
         Assert.False(sheet.Columns.IsAutoFit(0));
+    }
+
+    [Theory]
+    [InlineData(22, 100, 40, false)]
+    [InlineData(22.1, 127.8, 0, false)]
+    [InlineData(10, 10, 0, false)]
+    [InlineData(22, 100, 40, true)]
+    public async Task ResizeDrag_UndoneOrReturnedToTheStart_RestoresTheSize(double height, double width, double distance, bool ownSize)
+    {
+        using var ctx = CreateContext();
+        var wb = NewWorkbook();
+        var sheet = wb.Sheets[0];
+        sheet.Rows.Size = height;
+        sheet.Columns.Size = width;
+
+        if (ownSize)
+        {
+            sheet.Rows[1] = height;
+            sheet.Columns[1] = width;
+        }
+
+        var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
+
+        await DragResize(c, distance);
+        Assert.Equal(height + distance, sheet.Rows[1]);
+        Assert.Equal(width + distance, sheet.Columns[1]);
+
+        if (distance != 0)
+        {
+            await c.InvokeAsync(c.Instance.Undo);
+            await c.InvokeAsync(c.Instance.Undo);
+        }
+
+        Assert.Equal(height, sheet.Rows[1]);
+        Assert.Equal(width, sheet.Columns[1]);
+        Assert.Equal(ownSize, sheet.Rows.HasOwnSize(1));
+        Assert.Equal(ownSize, sheet.Columns.HasOwnSize(1));
+    }
+
+    [Fact]
+    public async Task ResizeDrag_IsCanceled_WhenAnotherSheetIsSelected()
+    {
+        using var ctx = CreateContext();
+        var wb = NewWorkbook();
+        var sheet = wb.Sheets[0];
+        var other = wb.AddSheet("Other", 10, 10);
+        other.Rows[1] = sheet.Rows[1];
+        other.Columns[1] = sheet.Columns[1];
+        var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
+        var start = new CellEventArgs { Row = 1, Column = 1, Pointer = new PointerEventArgs { ClientX = 100, ClientY = 100 } };
+        var end = new PointerEventArgs { ClientX = 130, ClientY = 130 };
+
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerDownAsync(start));
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerMoveAsync(end));
+        c.SetParametersAndRender(p => p.Add(x => x.SelectedSheetIndex, 1));
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerMoveAsync(end));
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerUpAsync(end));
+
+        c.SetParametersAndRender(p => p.Add(x => x.SelectedSheetIndex, 0));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerDownAsync(start));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerMoveAsync(end));
+        c.SetParametersAndRender(p => p.Add(x => x.SelectedSheetIndex, 1));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerMoveAsync(end));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerUpAsync(end));
+
+        Assert.False(sheet.Rows.HasOwnSize(1));
+        Assert.False(sheet.Columns.HasOwnSize(1));
+        Assert.True(other.Rows.HasOwnSize(1));
+        Assert.True(other.Columns.HasOwnSize(1));
+        Assert.Equal(sheet.Rows[1], other.Rows[1]);
+        Assert.Equal(sheet.Columns[1], other.Columns[1]);
+        Assert.False(c.Instance.CanUndo);
+    }
+
+    [Fact]
+    public async Task AutoFitColumn_Undo_RestoresTheDefaultSize()
+    {
+        using var ctx = CreateContext();
+        SetupSpreadsheetJs(ctx, 300);
+        var wb = NewWorkbook();
+        var sheet = wb.Sheets[0];
+        sheet.Cells[0, 0].Value = "content";
+        var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
+
+        await AutoFit(c, 0);
+        Assert.True(sheet.Columns.HasOwnSize(0));
+
+        await c.InvokeAsync(c.Instance.Undo);
+
+        Assert.False(sheet.Columns.HasOwnSize(0));
+    }
+
+    private static async Task DragResize(IRenderedComponent<RadzenSpreadsheet> c, double distance)
+    {
+        var start = new CellEventArgs { Row = 1, Column = 1, Pointer = new PointerEventArgs { ClientX = 100, ClientY = 100 } };
+        var away = new PointerEventArgs { ClientX = 130, ClientY = 130 };
+        var end = new PointerEventArgs { ClientX = 100 + distance, ClientY = 100 + distance };
+
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerDownAsync(start));
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerMoveAsync(away));
+        await c.InvokeAsync(() => c.Instance.OnRowResizePointerUpAsync(end));
+
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerDownAsync(start));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerMoveAsync(away));
+        await c.InvokeAsync(() => c.Instance.OnColumnResizePointerUpAsync(end));
     }
 
     [Fact]

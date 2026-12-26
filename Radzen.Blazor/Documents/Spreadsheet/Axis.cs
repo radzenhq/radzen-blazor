@@ -257,6 +257,18 @@ public class Axis(double size, int count)
 
     internal bool HasOwnSize(int index) => data.ContainsKey(index);
 
+    internal void RestoreSize(int index, double size, bool isOwn)
+    {
+        if (isOwn)
+        {
+            this[index] = size;
+        }
+        else if (data.Remove(index))
+        {
+            TriggerChange();
+        }
+    }
+
     internal void SetAutomaticSize(int index, double value)
     {
         this[index] = value;
