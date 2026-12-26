@@ -68,6 +68,21 @@ public class TextFunctionTests
         Assert.Equal(expected, sheet.Cells["B1"].Data.Value);
     }
 
+    [Theory]
+    [InlineData("0 min", CellError.Value)]
+    [InlineData("0 days", CellError.Value)]
+    [InlineData("0.00;0 d", CellError.Value)]
+    [InlineData("ss.00", "00.00")]
+    [InlineData("d \"0\"", "5 0")]
+    public void Text_DateFormatWithDigits(string format, object expected)
+    {
+        var sheet = new Worksheet(10, 10);
+        sheet.Cells["A1"].Data = CellData.FromNumber(5);
+        sheet.Cells["A2"].Data = CellData.FromString(format);
+        sheet.Cells["B1"].Formula = "=TEXT(A1,A2)";
+        Assert.Equal(expected, sheet.Cells["B1"].Data.Value);
+    }
+
     [Fact]
     public void Text_Percent_OneDecimal()
     {

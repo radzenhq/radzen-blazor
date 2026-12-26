@@ -477,6 +477,28 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
+    // Excel rejects a format when any of its date sections, used or not, also has a digit placeholder
+    internal static bool HasDateSectionWithDigits(string formatCode)
+    {
+        foreach (var section in NumberFormatParser.Parse(formatCode).Sections)
+        {
+            if (!section.IsDate)
+            {
+                continue;
+            }
+
+            for (var i = 0; i < section.Tokens.Count; i++)
+            {
+                if (NumberFormatParser.IsDigitPlaceholder(section.Tokens[i]) && !IsSecondFraction(section.Tokens, i))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // Zeros after a decimal point in a date format are fractions of a second
     private static bool IsSecondFraction(List<FormatToken> tokens, int index)
         => index > 0 && tokens[index].Type == TokenType.Zero && tokens[index - 1].Type == TokenType.Decimal;

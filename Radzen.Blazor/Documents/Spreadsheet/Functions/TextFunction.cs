@@ -57,6 +57,11 @@ class TextFunction : FormulaFunction
 
     private static CellData FormatDate(string format, CellData valueArg)
     {
+        if (NumberFormat.HasDateSectionWithDigits(format))
+        {
+            return CellData.FromError(CellError.Value);
+        }
+
         string? text;
 
         // Keep numbers as they are, because their sign selects the section of the format
