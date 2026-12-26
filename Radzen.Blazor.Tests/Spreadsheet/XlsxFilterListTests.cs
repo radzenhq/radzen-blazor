@@ -183,6 +183,32 @@ public class XlsxFilterListTests
         Assert.Equal([1, 2, 3], VisibleRows(sheet));
     }
 
+    private static string RichFilter(string content) =>
+        "<extLst><ext uri=\"{1AD28BCE-077C-4C59-8B6E-1921CE8616D4}\">" +
+        $"<filterColumn xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2\">{content}</filterColumn></ext></extLst>";
+
+    [Theory]
+    [InlineData("", new[] { 1 })]
+    [InlineData("<filter val=\"5\"/>", new[] { 1, 2 })]
+    [InlineData("<filter val=\"5\"/><filter val=\"Apple\"/><filter blank=\"1\"/>", new[] { 1, 2, 3, 4 })]
+    public void Load_RichFilter_ShowsTheSameRowsAfterSave(string values, int[] expected)
+    {
+        var sheet = Load(RichFilter($"<filters>{values}<dateGroupItem year=\"2026\" month=\"1\" day=\"2\" dateTimeGrouping=\"day\"/></filters>"),
+            Number(46024, "yyyy-mm-dd"), Number(5), Text("Apple"), Empty, Number(7));
+
+        Assert.Equal(expected, VisibleRows(sheet));
+        Assert.Equal(expected, VisibleRows(Workbook.LoadFromStream(Save(sheet.Workbook)).Sheets[0]));
+    }
+
+    [Fact]
+    public void Load_FilterOfARichValueField_IsIgnored()
+    {
+        var sheet = Load(RichFilter("<filters><filter key=\"When\" val=\"5\"/></filters>"), Number(5), Text("Apple"));
+
+        Assert.Empty(sheet.Filters);
+        Assert.Equal([1, 2], VisibleRows(sheet));
+    }
+
     [Fact]
     public void Save_KeepsTheFilterListOfTheFile()
     {

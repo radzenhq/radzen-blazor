@@ -1405,7 +1405,9 @@ static class XlsxReader
         }
 
         var customFiltersElement = filterColumn.Element(sNs + "customFilters");
-        var filtersElement = filterColumn.Element(sNs + "filters");
+        XNamespace richDataNs = "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2";
+        var filtersElement = filterColumn.Element(sNs + "filters") ?? filterColumn.Descendants(richDataNs + "filters")
+            .FirstOrDefault(filters => filters.HasElements && filters.Elements().All(item => item.Attribute("key") is null));
 
         if (customFiltersElement is not null)
         {
