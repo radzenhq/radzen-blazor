@@ -2978,7 +2978,7 @@ class XlsxWriter(Workbook sourceWorkbook)
             InListCriterion inListCriterion => new XElement(XName.Get("filters", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                 inListCriterion.Values.Contains(null) ? new XAttribute("blank", "1") : null,
                 inListCriterion.Values.Where(v => v is not (null or DateTime)).Select(v => new XElement(XName.Get("filter", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
-                    new XAttribute("val", v!.ToString() ?? ""))),
+                    new XAttribute("val", FormatValueInvariant(v)))),
                 inListCriterion.DateGroups.Concat(inListCriterion.Values.OfType<DateTime>().Select(FilterDateGroup.FromDate)).Distinct().Select(SerializeDateGroup)),
 
             _ => new XElement(XName.Get("customFilters", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
@@ -3007,12 +3007,12 @@ class XlsxWriter(Workbook sourceWorkbook)
     {
         var (operatorName, value) = criterion switch
         {
-            EqualToCriterion equalCriterion => ("equal", equalCriterion.Value?.ToString() ?? ""),
-            NotEqualToCriterion notEqualCriterion => ("notEqual", notEqualCriterion.Value?.ToString() ?? ""),
-            GreaterThanCriterion greaterCriterion => ("greaterThan", greaterCriterion.Value?.ToString() ?? ""),
-            LessThanCriterion lessCriterion => ("lessThan", lessCriterion.Value?.ToString() ?? ""),
-            GreaterThanOrEqualCriterion greaterEqualCriterion => ("greaterThanOrEqual", greaterEqualCriterion.Value?.ToString() ?? ""),
-            LessThanOrEqualCriterion lessEqualCriterion => ("lessThanOrEqual", lessEqualCriterion.Value?.ToString() ?? ""),
+            EqualToCriterion equalCriterion => ("equal", FormatValueInvariant(equalCriterion.Value)),
+            NotEqualToCriterion notEqualCriterion => ("notEqual", FormatValueInvariant(notEqualCriterion.Value)),
+            GreaterThanCriterion greaterCriterion => ("greaterThan", FormatValueInvariant(greaterCriterion.Value)),
+            LessThanCriterion lessCriterion => ("lessThan", FormatValueInvariant(lessCriterion.Value)),
+            GreaterThanOrEqualCriterion greaterEqualCriterion => ("greaterThanOrEqual", FormatValueInvariant(greaterEqualCriterion.Value)),
+            LessThanOrEqualCriterion lessEqualCriterion => ("lessThanOrEqual", FormatValueInvariant(lessEqualCriterion.Value)),
             StartsWithCriterion startsWithCriterion => ("beginsWith", startsWithCriterion.Value?.ToString() ?? ""),
             DoesNotStartWithCriterion doesNotStartWithCriterion => ("notBeginsWith", doesNotStartWithCriterion.Value?.ToString() ?? ""),
             EndsWithCriterion endsWithCriterion => ("endsWith", endsWithCriterion.Value?.ToString() ?? ""),
