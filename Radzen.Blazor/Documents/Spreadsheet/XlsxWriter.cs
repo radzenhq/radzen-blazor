@@ -1844,10 +1844,14 @@ class XlsxWriter(Workbook sourceWorkbook)
         writer.WriteStartElement("row", Main);
         WriteNumberAttribute(writer, "r", row + 1);
 
-        if (sheet.Rows.HasChangedSize || sheet.Rows.HasCustomSize(row))
+        if (sheet.Rows.HasChangedSize || sheet.Rows.HasOwnSize(row))
         {
             writer.WriteAttributeString("ht", XmlConvert.ToString(PixelsToPoints(sheet.Rows[row])));
-            writer.WriteAttributeString("customHeight", "1");
+
+            if (!sheet.Rows.HasAutomaticSize(row))
+            {
+                writer.WriteAttributeString("customHeight", "1");
+            }
         }
 
         if (sheet.Rows.IsHidden(row))
