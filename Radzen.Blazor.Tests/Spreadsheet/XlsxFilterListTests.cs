@@ -381,6 +381,24 @@ public class XlsxFilterListTests
         Assert.Null(Assert.IsType<NotEqualToCriterion>(loaded.Criterion).Value);
     }
 
+    public static TheoryData<FilterCriterion, int[]> DateAndBooleanFilters => new()
+    {
+        { new GreaterThanCriterion { Column = 0, Value = new DateTime(2026, 1, 2) }, [2] },
+        { new EqualToCriterion { Column = 0, Value = true }, [3] },
+        { new NotEqualToCriterion { Column = 0, Value = true }, [1, 2, 4] },
+        { new InListCriterion { Column = 0, Values = [true] }, [3] }
+    };
+
+    [Theory]
+    [MemberData(nameof(DateAndBooleanFilters))]
+    public void Save_KeepsDatesAndBooleansInFilters(FilterCriterion criterion, int[] rows)
+    {
+        var workbook = CreateWorkbook(cell => cell.Value = new DateTime(2026, 1, 2), cell => cell.Value = new DateTime(2026, 1, 3), cell => cell.Value = true, cell => cell.Value = false);
+        workbook.Sheets[0].AddFilter(new SheetFilter(criterion, RangeRef.Parse("A1:A5")));
+
+        AssertVisibleRowsBeforeAndAfterSave(rows, workbook);
+    }
+
     public static TheoryData<FilterCriterion, int[]> NumberFilters => new()
     {
         { new InListCriterion { Column = 0, Values = [1.5] }, [1] },

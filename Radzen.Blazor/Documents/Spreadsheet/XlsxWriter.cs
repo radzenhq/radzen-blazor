@@ -2499,6 +2499,8 @@ class XlsxWriter(Workbook sourceWorkbook)
         return value switch
         {
             double d => d.ToString(CultureInfo.InvariantCulture),
+            DateTime date => date.ToNumber().ToString(CultureInfo.InvariantCulture),
+            bool flag => flag ? "TRUE" : "FALSE",
             float f => f.ToString(CultureInfo.InvariantCulture),
             decimal m => m.ToString(CultureInfo.InvariantCulture),
             IFormattable fmt => fmt.ToString(null, CultureInfo.InvariantCulture),
