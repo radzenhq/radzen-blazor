@@ -530,9 +530,9 @@ internal class FormulaLexer(string expression, bool strict = true)
                     }
                     // In non-strict mode, return the unclosed string as is
                     return new FormulaToken(FormulaTokenType.StringLiteral, buffer.ToString());
-                case '\\':
-                    Advance(1);
-                    buffer.Append(ScanEscapeSequence());
+                case '"' when Peek(1) == '"':
+                    buffer.Append(ch);
+                    Advance(2);
                     break;
                 case '"':
                     Advance(1);
@@ -543,95 +543,6 @@ internal class FormulaLexer(string expression, bool strict = true)
                     break;
             }
         }
-    }
-
-    private char ScanEscapeSequence()
-    {
-        var ch = Peek();
-
-        Advance(1);
-
-        switch (ch)
-        {
-            case '\'':
-            case '"':
-            case '\\':
-                break;
-            case '0':
-                ch = '\u0000';
-                break;
-            case 'a':
-                ch = '\u0007';
-                break;
-            case 'b':
-                ch = '\u0008';
-                break;
-            case 'f':
-                ch = '\u000c';
-                break;
-            case 'n':
-                ch = '\u000a';
-                break;
-            case 'r':
-                ch = '\u000d';
-                break;
-            case 't':
-                ch = '\u0009';
-                break;
-            case 'v':
-                ch = '\u000b';
-                break;
-            case 'u':
-            case 'U':
-            case 'x':
-                ch = ScanUnicodeEscapeSequence(ch);
-                break;
-            default:
-                throw new InvalidOperationException($"Invalid escape sequence '\\{ch}' at position {position}.");
-        }
-
-        return ch;
-    }
-
-    private char ScanUnicodeEscapeSequence(char ch)
-    {
-        var value = 0;
-
-        var count = ch == 'U' ? 8 : 4;
-
-        for (var i = 0; i < count; i++)
-        {
-            var digit = Peek();
-
-            int digitValue;
-
-            if (digit >= '0' && digit <= '9')
-            {
-                digitValue = digit - '0';
-            }
-            else if (digit >= 'a' && digit <= 'f')
-            {
-                digitValue = digit - 'a' + 10;
-            }
-            else if (digit >= 'A' && digit <= 'F')
-            {
-                digitValue = digit - 'A' + 10;
-            }
-            else if (ch != 'x')
-            {
-                throw new InvalidOperationException($"Invalid unicode escape sequence at position {position}.");
-            }
-            else
-            {
-                break;
-            }
-
-            value = (value << 4) + digitValue;
-
-            Advance(1);
-        }
-
-        return (char)value;
     }
 
     private const string RefLiteral = "#REF!";
