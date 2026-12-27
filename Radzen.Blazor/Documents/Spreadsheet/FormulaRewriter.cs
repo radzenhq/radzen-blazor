@@ -36,7 +36,7 @@ internal class FormulaRewriter : FormulaSyntaxNodeVisitorBase
     public override void VisitStringLiteral(StringLiteralSyntaxNode stringLiteralSyntaxNode)
     {
         builder.Append('"');
-        builder.Append(stringLiteralSyntaxNode.Token.Value);
+        builder.Append(stringLiteralSyntaxNode.Token.Value.Replace("\"", "\"\"", StringComparison.Ordinal));
         builder.Append('"');
     }
 
