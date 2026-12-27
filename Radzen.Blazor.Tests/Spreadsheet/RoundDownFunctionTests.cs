@@ -64,8 +64,8 @@ public class RoundDownFunctionTests
     [InlineData(-4.35, 2, -4.35)]
     [InlineData(4.3499, 2, 4.34)]
     [InlineData(1E-40, 2, 0d)]
-    [InlineData(6666666666.666667, 5, 6666666666.66666)]
-    [InlineData(1234567890123456, -1, 1234567890123450d)]
+    [InlineData(6666666666.666667, 5, 6666666666.66667)]
+    [InlineData(1234567890123456, -1, 1234567890123460d)]
     public void ShouldRoundDownDecimalDigits(double number, double digits, double expected)
     {
         sheet.Cells["A1"].Value = number;

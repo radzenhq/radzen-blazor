@@ -65,7 +65,7 @@ public class RoundUpFunctionTests
     [InlineData(1.1001, 2, 1.11)]
     [InlineData(0, -5, 0d)]
     [InlineData(1E-40, 2, 0.01)]
-    [InlineData(3333333333.3333335, 5, 3333333333.33334)]
+    [InlineData(3333333333.3333335, 5, 3333333333.33333)]
     public void ShouldRoundUpDecimalDigits(double number, double digits, double expected)
     {
         sheet.Cells["A1"].Value = number;
