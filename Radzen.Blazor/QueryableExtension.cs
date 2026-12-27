@@ -861,6 +861,26 @@ namespace Radzen
             return member;
         }
 
+        static object? ConvertDateValue(object? value, Type type)
+        {
+            if (value is DateTime date)
+            {
+                var underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+
+                if (underlyingType == typeof(DateOnly))
+                {
+                    return DateOnly.FromDateTime(date);
+                }
+
+                if (underlyingType == typeof(DateTimeOffset))
+                {
+                    return new DateTimeOffset(date);
+                }
+            }
+
+            return value;
+        }
+
         [RequiresUnreferencedCode(ReflectionWarning)]
         [DynamicDependency("Contains", typeof(string))]
         [DynamicDependency("StartsWith", typeof(string))]
@@ -937,6 +957,8 @@ namespace Radzen
                 constantType = typeof(object);
             }
 
+            constantValue = ConvertDateValue(constantValue, constantType);
+
             var constant = Expression.Constant(constantValue, constantType);
 
             var rawProperty = property;
@@ -972,7 +994,7 @@ namespace Radzen
                     secondConstantType = typeof(object);
                 }
 
-                secondConstant = Expression.Constant(secondValue, secondConstantType);
+                secondConstant = Expression.Constant(ConvertDateValue(secondValue, secondConstantType), secondConstantType);
             }
 
             Expression? OrdinalStringOp(FilterOperator op, Expression value)
@@ -2161,6 +2183,14 @@ namespace Radzen
                         }
 
                         value = $"{DateTime.Parse(value, CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)}";
+                    }
+                    else if (ConvertDateValue(filter.FilterValue, filterPropertyType) is DateTimeOffset dateTimeOffset)
+                    {
+                        value = dateTimeOffset.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+                    }
+                    else if (ConvertDateValue(filter.FilterValue, filterPropertyType) is DateOnly dateOnly)
+                    {
+                        value = dateOnly.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                     }
                     else if (filterPropertyType == typeof(bool) || filterPropertyType == typeof(bool?))
                     {
