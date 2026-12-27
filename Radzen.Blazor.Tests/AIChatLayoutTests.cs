@@ -49,7 +49,9 @@ namespace Radzen.Blazor.Tests
 
                 if (options?.Instructions == "slow")
                 {
-                    for (var i = 0; i < 50; i++)
+                    var messageId = "r0";
+
+                    for (var i = 0; Queue != null || i < 50; i++)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         await Task.Delay(20, cancellationToken);
@@ -59,17 +61,18 @@ namespace Radzen.Blazor.Tests
                             yield return new ChatResponseUpdate(ChatRole.User, "leak") { ResponseId = "r0", MessageId = "nope" };
                         }
 
-                        var unread = i >= 10 ? Queue?.Taken.FirstOrDefault(taken => !Read.Contains(taken.MessageId!)) : null;
+                        var unread = Queue is { CanRead: true } ? Queue.Taken.FirstOrDefault(taken => !Read.Contains(taken.MessageId!)) : null;
 
                         if (unread != null)
                         {
                             Read.Add(unread.MessageId!);
                             yield return new ChatResponseUpdate(ChatRole.User, []) { ResponseId = "r0", MessageId = unread.MessageId };
-                            yield return new ChatResponseUpdate(ChatRole.Assistant, "after ") { ResponseId = "r0", MessageId = "r1" };
+                            messageId = "r1";
+                            yield return new ChatResponseUpdate(ChatRole.Assistant, "after ") { ResponseId = "r0", MessageId = messageId };
                             continue;
                         }
 
-                        yield return new ChatResponseUpdate(ChatRole.Assistant, "word ") { ResponseId = "r0", MessageId = "r0" };
+                        yield return new ChatResponseUpdate(ChatRole.Assistant, "word ") { ResponseId = "r0", MessageId = messageId };
                     }
 
                     yield break;
@@ -107,6 +110,8 @@ namespace Radzen.Blazor.Tests
 
         private sealed class QueueingClient : IChatMessageQueue
         {
+            public bool CanRead { get; set; }
+
             public List<Microsoft.Extensions.AI.ChatMessage> Taken { get; } = new();
 
             public Task<bool> TryQueueMessageAsync(Microsoft.Extensions.AI.ChatMessage message, string? sessionId, CancellationToken cancellationToken = default)
@@ -597,8 +602,10 @@ namespace Radzen.Blazor.Tests
             Assert.Empty(component.Instance.QueuedMessages);
             component.WaitForAssertion(() => Assert.Contains("rz-chat-message-queued", component.Markup));
 
+            client.Queue.CanRead = true;
+
             component.WaitForAssertion(() => Assert.Equal(4, component.Instance.GetMessages().Count));
-            component.WaitForAssertion(() => Assert.Contains("after", component.Instance.GetMessages()[3].Content));
+            component.WaitForAssertion(() => Assert.Contains("after word", component.Instance.GetMessages()[3].Content));
 
             var messages = component.Instance.GetMessages();
             Assert.Equal(new[] { true, false, true, false }, messages.Select(message => message.IsUser));
