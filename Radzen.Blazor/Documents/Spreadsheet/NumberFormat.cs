@@ -659,7 +659,8 @@ public static class NumberFormat
         return StringBuilderCache.GetStringAndRelease(sb);
     }
 
-    private const string SignificantDigitsFormat = "E14";
+    internal const int SignificantDigits = 15;
+    internal const string SignificantDigitsFormat = "E14";
     private const int ExponentIndex = 16;
     private const int MaxDecimalDigits = 28;
 
@@ -686,7 +687,7 @@ public static class NumberFormat
             .ToString(format, CultureInfo.InvariantCulture);
     }
 
-    private static int GetExponent(string text) =>
+    internal static int GetExponent(string text) =>
         int.Parse(text.AsSpan(ExponentIndex + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
     private static string FormatScientific(FormatSection section, double value, bool showNegativeSign, CultureInfo culture)

@@ -37,4 +37,48 @@ public class RoundDownFunctionTests
         sheet.Cells["A1"].Formula = "=ROUNDDOWN(31415.92654,0-2)";
         Assert.Equal(31400d, sheet.Cells["A1"].Value);
     }
+
+    [Fact]
+    public void ShouldKeepAmountsThatAreExactToTheCent()
+    {
+        sheet.Cells["B1"].Formula = "=ROUNDDOWN(A1,2)";
+
+        var changed = 0;
+
+        for (var cents = 1; cents <= 10000; cents++)
+        {
+            var amount = cents / 100.0;
+            sheet.Cells["A1"].Value = amount;
+
+            if (!amount.Equals(sheet.Cells["B1"].Value))
+            {
+                changed++;
+            }
+        }
+
+        Assert.Equal(0, changed);
+    }
+
+    [Theory]
+    [InlineData(4.35, 2, 4.35)]
+    [InlineData(-4.35, 2, -4.35)]
+    [InlineData(4.3499, 2, 4.34)]
+    [InlineData(1E-40, 2, 0d)]
+    [InlineData(6666666666.666667, 5, 6666666666.66666)]
+    [InlineData(1234567890123456, -1, 1234567890123450d)]
+    public void ShouldRoundDownDecimalDigits(double number, double digits, double expected)
+    {
+        sheet.Cells["A1"].Value = number;
+        sheet.Cells["A2"].Value = digits;
+        sheet.Cells["B1"].Formula = "=ROUNDDOWN(A1,A2)";
+
+        Assert.Equal(expected, sheet.Cells["B1"].Value);
+    }
+
+    [Fact]
+    public void ShouldRoundDownFormulaResults()
+    {
+        sheet.Cells["A1"].Formula = "=ROUNDDOWN(4.35*100,0)";
+        Assert.Equal(435d, sheet.Cells["A1"].Value);
+    }
 }
