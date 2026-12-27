@@ -1570,12 +1570,12 @@ namespace Radzen
                 }
                 else
                 {
-                if (string.IsNullOrEmpty(value))
-                {
-                    return $"{property} {odataFilterOperator} null";
-                }
+                    if (string.IsNullOrEmpty(value))
+                    {
+                        return $"{property} {odataFilterOperator} null";
+                    }
 
-                return $"{property} {(columnFilterOperator == FilterOperator.NotEquals ? "ne" : "eq")} {value.ToLowerInvariant()}";
+                    return $"{property} {(columnFilterOperator == FilterOperator.NotEquals ? "ne" : "eq")} {value.ToLowerInvariant()}";
                 }
             }
             else if (column != null && (column.FilterPropertyType == typeof(DateTime) ||
