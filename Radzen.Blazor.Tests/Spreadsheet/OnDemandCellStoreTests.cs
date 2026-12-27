@@ -95,12 +95,14 @@ public class OnDemandCellStoreTests
     }
 
     [Theory]
-    [InlineData(1, 100)]
+    [InlineData(1, 3)]
+    [InlineData(3, 9)]
+    [InlineData(9, 100)]
     [InlineData(100, 151)]
-    public async Task CtrlDown_JumpsOverCellsThatWereNeverShown(int from, int to)
+    public async Task CtrlDown_StopsAtTheEdgesOfTheData(int from, int to)
     {
         using var ctx = CreateContext();
-        var sheet = CreateSheet([.. Numbers.Select(number => number is > 100 and <= 150 ? null : number)]);
+        var sheet = CreateSheet([.. Numbers.Select(number => number is (> 3 and < 9) or (> 100 and <= 150) ? null : number)]);
         var spreadsheet = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, sheet.Workbook));
 
         await spreadsheet.InvokeAsync(() => sheet.Selection.Select(new CellRef(from, 0)));

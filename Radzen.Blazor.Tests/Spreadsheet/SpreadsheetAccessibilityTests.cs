@@ -229,6 +229,24 @@ public class SpreadsheetAccessibilityTests
     }
 
     [Fact]
+    public async Task NavKey_CtrlDown_StopsBeforeABlankCell()
+    {
+        using var ctx = CreateContext();
+        var (wb, sheet) = NewWorkbook();
+        foreach (var row in new[] { 0, 1, 2, 5, 6 })
+        {
+            sheet.Cells[row, 0].Value = "x";
+        }
+        sheet.Cells[3, 0].Format = new Format { Bold = true };
+        var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
+
+        await c.InvokeAsync(() => sheet.Selection.Select(new CellRef(0, 0)));
+        await c.InvokeAsync(() => c.Instance.OnKeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown", Code = "ArrowDown", CtrlKey = true }, true));
+
+        Assert.Equal(new CellRef(2, 0), sheet.Selection.Cell);
+    }
+
+    [Fact]
     public async Task NavKey_CtrlSpace_SelectsWholeColumn()
     {
         using var ctx = CreateContext();

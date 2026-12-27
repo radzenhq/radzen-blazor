@@ -1271,7 +1271,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
         var c = from.Column;
 
         bool InBounds(int row, int column) => row >= 0 && row < rows && column >= 0 && column < columns;
-        bool Has(int row, int column) => Worksheet.Cells.HasCell(row, column);
+        // A blank cell can exist because it was drawn or formatted.
+        bool Has(int row, int column) =>
+            Worksheet.Cells.TryGet(row, column, out var cell) && (cell.Value is not null || cell.Formula is not null);
 
         if (!InBounds(r + dRow, c + dColumn))
         {
