@@ -130,8 +130,15 @@ internal sealed record StructuredReference(string TableName, TableArea Area, str
             }
 
             var data = table.DataBodyRange;
-            firstRow = headers && table.ShowHeaderRow ? table.Range.Start.Row : (Area & TableArea.Data) != 0 ? data.Start.Row : table.Range.End.Row;
-            lastRow = totals && table.ShowTotals ? table.Range.End.Row : (Area & TableArea.Data) != 0 ? data.End.Row : table.Range.Start.Row;
+            var hasData = (Area & TableArea.Data) != 0 && data != RangeRef.Invalid;
+
+            if (Area == TableArea.Data && !hasData)
+            {
+                return new EmptyArgumentSyntaxNode(new FormulaToken(FormulaTokenType.None, string.Empty));
+            }
+
+            firstRow = headers && table.ShowHeaderRow ? table.Range.Start.Row : hasData ? data.Start.Row : table.Range.End.Row;
+            lastRow = totals && table.ShowTotals ? table.Range.End.Row : hasData ? data.End.Row : table.Range.Start.Row;
         }
 
         var sheetName = table.Worksheet.Name;
