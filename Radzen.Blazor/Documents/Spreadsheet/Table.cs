@@ -349,6 +349,7 @@ public class Table
 
     /// <summary>
     /// The data body range — the table range minus the header row (if shown) and totals row (if shown).
+    /// <see cref="RangeRef.Invalid"/> if the table has no data rows.
     /// </summary>
     public RangeRef DataBodyRange
     {
@@ -356,7 +357,7 @@ public class Table
         {
             var startRow = showHeaderRow ? range.Start.Row + 1 : range.Start.Row;
             var endRow = showTotals ? range.End.Row - 1 : range.End.Row;
-            return new RangeRef(
+            return startRow > endRow ? RangeRef.Invalid : new RangeRef(
                 new CellRef(startRow, range.Start.Column),
                 new CellRef(endRow, range.End.Column));
         }
@@ -720,7 +721,8 @@ public class TableColumn
         set
         {
             formula = value;
-            if (value is null)
+            var data = table.DataBodyRange;
+            if (value is null || data == RangeRef.Invalid)
             {
                 return;
             }
@@ -728,7 +730,6 @@ public class TableColumn
             // Translate structured references to absolute cell references for the
             // formula stored on each data row — naive replacement is enough for v1.
             var sheetCol = table.Range.Start.Column + index;
-            var data = table.DataBodyRange;
             for (var r = data.Start.Row; r <= data.End.Row; r++)
             {
                 table.Worksheet.Cells[r, sheetCol].Formula = ResolveStructuredRefs(value, r);
@@ -738,6 +739,7 @@ public class TableColumn
 
     /// <summary>
     /// The data-body range of this column (excludes header and totals rows).
+    /// <see cref="RangeRef.Invalid"/> if the table has no data rows.
     /// </summary>
     public RangeRef Range
     {
@@ -745,7 +747,7 @@ public class TableColumn
         {
             var data = table.DataBodyRange;
             var col = table.Range.Start.Column + index;
-            return new RangeRef(
+            return data == RangeRef.Invalid ? data : new RangeRef(
                 new CellRef(data.Start.Row, col),
                 new CellRef(data.End.Row, col));
         }
