@@ -309,6 +309,15 @@ public class XlsxFilterListTests
     }
 
     [Fact]
+    public void EmptyFilter_ShowsFormulasThatReturnEmptyText()
+    {
+        var workbook = CreateWorkbook(Number(1), Empty, Formula("=\"\""), Text("a"));
+        workbook.Sheets[0].AddFilter(new SheetFilter(new IsNullCriterion { Column = 0 }, RangeRef.Parse("A1:A5")));
+
+        AssertVisibleRowsBeforeAndAfterSave([2, 3], workbook);
+    }
+
+    [Fact]
     public void NotEmptyFilter_HidesFormulasThatReturnEmptyText()
     {
         var workbook = CreateWorkbook(Number(1), Empty, Formula("=\"\""), Text("a"));
