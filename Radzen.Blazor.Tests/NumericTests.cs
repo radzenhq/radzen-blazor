@@ -40,6 +40,27 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void Numeric_ParsesWhenCultureHasEmptyNegativeSign()
+        {
+            var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NegativeSign = "";
+
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            decimal? value = null;
+
+            var component = ctx.RenderComponent<RadzenNumeric<decimal?>>(parameters =>
+            {
+                parameters.Add(p => p.Culture, culture);
+                parameters.Add(p => p.ValueChanged, args => value = args);
+            });
+
+            component.Find("input").Change("6");
+
+            Assert.Equal(6m, value);
+        }
+
+        [Fact]
         public void Numeric_Renders_CssClasses()
         {
             using var ctx = new TestContext();
