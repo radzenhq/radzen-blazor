@@ -90,13 +90,18 @@ public class CellStore(Worksheet sheet)
 
     /// <summary>
     /// Attempts to get a cell at the specified row and column.
-    /// Returns true only if the cell has been populated. Does not create new cells.
+    /// Returns true only if the store has the cell. The built-in store does not create new cells.
     /// </summary>
+    /// <remarks>
+    /// Filters, copying and Ctrl+arrow navigation read cells with this method. Override it together with the
+    /// indexer in a store that creates its cells on demand, and create the cell here if the store has a value for it.
+    /// Export, column auto fit and Ctrl+End still see only the cells that were created.
+    /// </remarks>
     /// <param name="row">The row index of the cell.</param>
     /// <param name="column">The column index of the cell.</param>
     /// <param name="cell">The cell at the specified row and column if it exists; otherwise, null.</param>
     /// <returns>True if the cell exists in the store; otherwise, false.</returns>
-    public bool TryGet(int row, int column, out Cell cell)
+    public virtual bool TryGet(int row, int column, out Cell cell)
     {
         cell = (InBounds(row, column) ? Find(row, column) : null)!;
 
@@ -127,7 +132,7 @@ public class CellStore(Worksheet sheet)
 
     internal int PopulatedCount => data.Count;
 
-    internal bool HasCell(int row, int column) => Find(row, column) is not null;
+    internal bool HasCell(int row, int column) => TryGet(row, column, out _);
 
     internal Cell? Find(int row, int column) => data.TryGetValue((row, column), out var cell) ? cell : null;
 
