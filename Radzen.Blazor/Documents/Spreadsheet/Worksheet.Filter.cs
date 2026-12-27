@@ -350,6 +350,9 @@ public abstract class FilterCriterionLeaf : FilterCriterion
     /// <returns></returns>
     protected static bool TryCoerce(object? value, out double result)
         => NumericCoercion.TryCoerceToDouble(value, out result);
+
+    private protected static bool IsSameValue(object? value, object? criterion)
+        => Equals(value, criterion) || (value is bool flag && bool.TryParse(criterion as string, out var parsed) && flag == parsed);
 }
 
 /// <summary>
@@ -405,7 +408,7 @@ public class EqualToCriterion : FilterCriterionLeaf
             return false;
         }
 
-        if (Equals(value, Value))
+        if (IsSameValue(value, Value))
         {
             return true;
         }
@@ -513,7 +516,7 @@ public class NotEqualToCriterion : FilterCriterionLeaf
             return false;
         }
 
-        if (Equals(value, Value))
+        if (IsSameValue(value, Value))
         {
             return false;
         }
@@ -686,6 +689,10 @@ public class InListCriterion : FilterCriterionLeaf
                 if (value is DateTime date)
                 {
                     dates.Add(FilterDateGroup.FromDate(date));
+                }
+                else if (bool.TryParse(value as string, out var flag))
+                {
+                    values.Add(flag);
                 }
                 else if (TryCoerce(value, out var number) && !double.IsNaN(number))
                 {
