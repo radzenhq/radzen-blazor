@@ -1,9 +1,15 @@
 #nullable enable
 
+using System.Text.RegularExpressions;
+
 namespace Radzen.Documents.Spreadsheet;
 
 static class Wildcard
 {
+    public static string Escape(string? text) => Regex.Replace(text ?? "", "[~*?]", "~$0");
+
+    public static string Unescape(string text) => Regex.Replace(text, "~([~*?])", "$1");
+
     private static bool Match(string text, int textIndex, string pattern, bool allowTrailing)
     {
         int t = textIndex;

@@ -759,12 +759,12 @@ public abstract class StringFilterCriterion : FilterCriterionLeaf
     /// <inheritdoc/>
     public override bool Matches(object? value)
     {
-        if (value is null || Value is null)
+        if (Value is null)
         {
             return false;
         }
 
-        return Matches(value!.ToString()!, Value.ToString()!);
+        return Matches(value?.ToString() ?? "", Value.ToString()!);
     }
 
     /// <summary>
