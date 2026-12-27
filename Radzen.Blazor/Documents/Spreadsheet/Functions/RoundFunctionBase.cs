@@ -94,8 +94,8 @@ abstract class RoundFunctionBase : FormulaFunction
             return number;
         }
 
-        // With 15 or more digits to keep, the digits after the 15th count too.
-        if (digitsToKeep >= NumberFormat.SignificantDigits)
+        // With more than 15 digits to keep, the digits after the 15th count too.
+        if (digitsToKeep > NumberFormat.SignificantDigits)
         {
             text = value.ToString("R", CultureInfo.InvariantCulture);
         }
