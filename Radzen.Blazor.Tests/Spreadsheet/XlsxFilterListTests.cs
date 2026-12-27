@@ -308,6 +308,48 @@ public class XlsxFilterListTests
         AssertVisibleRowsBeforeAndAfterSave([1, 2], Filter(46024d));
     }
 
+    [Theory]
+    [InlineData("<customFilters><customFilter val=\"*a\"/><customFilter val=\"*b*\"/></customFilters>", new[] { 4, 6 })]
+    [InlineData("<customFilters and=\"1\"><customFilter operator=\"notEqual\" val=\"*a*\"/><customFilter operator=\"notEqual\" val=\"b*\"/></customFilters>", new[] { 1, 2, 3, 5 })]
+    public void Load_TextFilter_ShowsTheSameRowsAsExcel(string filters, int[] rows)
+    {
+        var sheet = Load(filters, Number(1), Empty, Formula("=\"\""), Text("a"), Text(" "), Text("b"));
+
+        Assert.Equal(rows, VisibleRows(sheet));
+    }
+
+    [Fact]
+    public void Load_EqualFilter_KeepsATildeThatEscapesNothing()
+    {
+        var sheet = Load("<customFilters><customFilter operator=\"equal\" val=\"a~b\"/></customFilters>", Text("a~b"), Text("ab"));
+
+        Assert.Equal([1], VisibleRows(sheet));
+    }
+
+    public static TheoryData<FilterCriterion, string, string> TextFilters => new()
+    {
+        { new StartsWithCriterion { Column = 0, Value = "a" }, "equal", "a*" },
+        { new DoesNotEndWithCriterion { Column = 0, Value = "a" }, "notEqual", "*a" },
+        { new ContainsCriterion { Column = 0, Value = "~*" }, "equal", "*~~~**" },
+        { new EqualToCriterion { Column = 0, Value = "a*" }, "equal", "a~*" },
+        { new NotEqualToCriterion { Column = 0, Value = "a~*" }, "notEqual", "a~~~*" }
+    };
+
+    [Theory]
+    [MemberData(nameof(TextFilters))]
+    public void Save_TextFilter_UsesWildcards(FilterCriterion criterion, string operatorName, string value)
+    {
+        var workbook = CreateWorkbook(Text("a"));
+        workbook.Sheets[0].AddFilter(new SheetFilter(criterion, RangeRef.Parse("A1:A2")));
+
+        var saved = ReadSheet(workbook).Descendants(Ns + "customFilter").Single();
+        var loaded = Workbook.LoadFromStream(Save(workbook)).Sheets[0].Filters.Single();
+
+        Assert.Equal((operatorName, value), (saved.Attribute("operator")!.Value, saved.Attribute("val")!.Value));
+        Assert.Equivalent(criterion, loaded.Criterion);
+        Assert.IsType(criterion.GetType(), loaded.Criterion);
+    }
+
     [Fact]
     public void EmptyFilter_ShowsFormulasThatReturnEmptyText()
     {

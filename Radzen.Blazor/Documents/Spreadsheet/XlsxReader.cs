@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -2457,8 +2458,24 @@ static class XlsxReader
 
     private static FilterCriterion DeserializeCustomFilter(XElement element, int columnIndex)
     {
-        var operatorName = element.Attribute("operator")?.Value ?? "";
+        var operatorName = element.Attribute("operator")?.Value ?? "equal";
         var value = element.Attribute("val")?.Value ?? "";
+
+        if (operatorName is "equal" or "notEqual"
+            && Regex.Match(value, @"^(?<start>\*?)(?<text>(?:~.|[^~*?])*)(?<end>\*?)\z", RegexOptions.Singleline) is { Success: true } match)
+        {
+            value = Wildcard.Unescape(match.Groups["text"].Value);
+            operatorName = (operatorName, match.Groups["start"].Value, match.Groups["end"].Value) switch
+            {
+                ("equal", "*", "*") => "contains",
+                ("notEqual", "*", "*") => "notContains",
+                ("equal", "*", _) => "endsWith",
+                ("notEqual", "*", _) => "notEndsWith",
+                ("equal", _, "*") => "beginsWith",
+                ("notEqual", _, "*") => "notBeginsWith",
+                _ => operatorName
+            };
+        }
 
         return operatorName switch
         {

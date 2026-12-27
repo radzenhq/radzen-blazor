@@ -3007,18 +3007,18 @@ class XlsxWriter(Workbook sourceWorkbook)
     {
         var (operatorName, value) = criterion switch
         {
-            EqualToCriterion equalCriterion => ("equal", FormatValueInvariant(equalCriterion.Value)),
-            NotEqualToCriterion notEqualCriterion => ("notEqual", FormatValueInvariant(notEqualCriterion.Value ?? " ")),
+            EqualToCriterion equalCriterion => ("equal", Wildcard.Escape(FormatValueInvariant(equalCriterion.Value))),
+            NotEqualToCriterion notEqualCriterion => ("notEqual", Wildcard.Escape(FormatValueInvariant(notEqualCriterion.Value ?? " "))),
             GreaterThanCriterion greaterCriterion => ("greaterThan", FormatValueInvariant(greaterCriterion.Value)),
             LessThanCriterion lessCriterion => ("lessThan", FormatValueInvariant(lessCriterion.Value)),
             GreaterThanOrEqualCriterion greaterEqualCriterion => ("greaterThanOrEqual", FormatValueInvariant(greaterEqualCriterion.Value)),
             LessThanOrEqualCriterion lessEqualCriterion => ("lessThanOrEqual", FormatValueInvariant(lessEqualCriterion.Value)),
-            StartsWithCriterion startsWithCriterion => ("beginsWith", startsWithCriterion.Value?.ToString() ?? ""),
-            DoesNotStartWithCriterion doesNotStartWithCriterion => ("notBeginsWith", doesNotStartWithCriterion.Value?.ToString() ?? ""),
-            EndsWithCriterion endsWithCriterion => ("endsWith", endsWithCriterion.Value?.ToString() ?? ""),
-            DoesNotEndWithCriterion doesNotEndWithCriterion => ("notEndsWith", doesNotEndWithCriterion.Value?.ToString() ?? ""),
-            ContainsCriterion containsCriterion => ("contains", containsCriterion.Value?.ToString() ?? ""),
-            DoesNotContainCriterion doesNotContainCriterion => ("notContains", doesNotContainCriterion.Value?.ToString() ?? ""),
+            StartsWithCriterion startsWithCriterion => ("equal", $"{Wildcard.Escape(startsWithCriterion.Value?.ToString())}*"),
+            DoesNotStartWithCriterion doesNotStartWithCriterion => ("notEqual", $"{Wildcard.Escape(doesNotStartWithCriterion.Value?.ToString())}*"),
+            EndsWithCriterion endsWithCriterion => ("equal", $"*{Wildcard.Escape(endsWithCriterion.Value?.ToString())}"),
+            DoesNotEndWithCriterion doesNotEndWithCriterion => ("notEqual", $"*{Wildcard.Escape(doesNotEndWithCriterion.Value?.ToString())}"),
+            ContainsCriterion containsCriterion => ("equal", $"*{Wildcard.Escape(containsCriterion.Value?.ToString())}*"),
+            DoesNotContainCriterion doesNotContainCriterion => ("notEqual", $"*{Wildcard.Escape(doesNotContainCriterion.Value?.ToString())}*"),
             IsNullCriterion => ("equal", ""),
             InListCriterion inListCriterion => throw new NotSupportedException("InListCriterion must be converted to OrCriterion before serialization"),
             _ => throw new NotSupportedException($"Filter criterion type {criterion.GetType().Name} is not supported for serialization.")
