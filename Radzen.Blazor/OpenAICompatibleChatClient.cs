@@ -244,8 +244,7 @@ public sealed class OpenAICompatibleChatClient : IChatClient
                         {
                             flushed = true;
 
-                            // Some backends report "stop" for a tool call.
-                            if (finishReason == ChatFinishReason.Stop)
+                            if (finishReason != ChatFinishReason.Length && finishReason != ChatFinishReason.ContentFilter)
                             {
                                 finishReason = ChatFinishReason.ToolCalls;
                             }

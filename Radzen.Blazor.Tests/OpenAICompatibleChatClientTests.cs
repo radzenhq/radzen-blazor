@@ -192,6 +192,24 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(ChatFinishReason.Length, response.FinishReason);
         }
 
+        [Theory]
+        [InlineData("stop")]
+        [InlineData("tool_calls")]
+        [InlineData("function_call")]
+        [InlineData("end_turn")]
+        public async Task ReportsToolCallsWhenACompleteToolCallEnds(string finishReason)
+        {
+            var (client, _) = CreateClient((_, _) => Sse(
+                """{"id":"resp-t","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_weather","arguments":"{\"city\":\"Varna\"}"}}]}}]}""",
+                $$$"""{"id":"resp-t","choices":[{"index":0,"delta":{},"finish_reason":"{{{finishReason}}}"}]}"""));
+
+            var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "Weather in Varna?")]);
+
+            var call = Assert.Single(response.Messages.SelectMany(message => message.Contents.OfType<FunctionCallContent>()));
+            Assert.Null(call.Exception);
+            Assert.Equal(ChatFinishReason.ToolCalls, response.FinishReason);
+        }
+
         [Fact]
         public async Task FlushesToolCallsWithoutFinishReason()
         {
