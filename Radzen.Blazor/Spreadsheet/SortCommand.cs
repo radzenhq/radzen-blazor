@@ -20,10 +20,8 @@ public class SortCommand : RangeSnapshotCommandBase
     /// <inheritdoc/>
     public override SpreadsheetFeature? Feature => SpreadsheetFeature.Sorting;
 
-    private readonly RangeRef range;
     private readonly SortOrder order;
     private readonly int keyIndex;
-    private readonly bool skipHeaderRow;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SortCommand"/> class.
@@ -36,32 +34,46 @@ public class SortCommand : RangeSnapshotCommandBase
     public SortCommand(Worksheet sheet, RangeRef range, SortOrder order, int keyIndex, bool skipHeaderRow = false)
         : base(sheet)
     {
-        this.range = range;
+        Range = !skipHeaderRow ? range
+            : range.Rows > 1 ? new RangeRef(new CellRef(range.Start.Row + 1, range.Start.Column), range.End)
+            : RangeRef.Invalid;
         this.order = order;
         this.keyIndex = keyIndex;
-        this.skipHeaderRow = skipHeaderRow;
     }
+
+    /// <summary>
+    /// Gets the range of the rows to sort, without the header row that the command skips.
+    /// It is <see cref="RangeRef.Invalid"/> if there are no rows to sort.
+    /// </summary>
+    public RangeRef Range { get; }
+
+    /// <summary>
+    /// Gets the sort order.
+    /// </summary>
+    public SortOrder Order => order;
+
+    /// <summary>
+    /// Gets the index of the column to sort by, counted from the first column of the sheet.
+    /// </summary>
+    public int Column => keyIndex;
 
     /// <inheritdoc/>
     protected override bool DoExecute()
     {
-        if (range == RangeRef.Invalid)
+        if (Range == RangeRef.Invalid)
         {
             return false;
         }
 
-        var startRow = range.Start.Row + (skipHeaderRow ? 1 : 0);
-
-        for (var row = startRow; row <= range.End.Row; row++)
+        for (var row = Range.Start.Row; row <= Range.End.Row; row++)
         {
-            for (var column = range.Start.Column; column <= range.End.Column; column++)
+            for (var column = Range.Start.Column; column <= Range.End.Column; column++)
             {
                 Capture(new CellRef(row, column));
             }
         }
 
-        var sortRange = new RangeRef(new CellRef(startRow, range.Start.Column), range.End);
-        sheet.Sort(sortRange, order, keyIndex);
+        sheet.Sort(Range, order, keyIndex);
 
         return true;
     }
@@ -69,7 +81,7 @@ public class SortCommand : RangeSnapshotCommandBase
     /// <inheritdoc/>
     public override void Unexecute()
     {
-        if (range == RangeRef.Invalid)
+        if (Range == RangeRef.Invalid)
         {
             return;
         }
