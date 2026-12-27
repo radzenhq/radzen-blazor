@@ -728,14 +728,14 @@ public class InListCriterion : FilterCriterionLeaf
 }
 
 /// <summary>
-/// Represents a filter criterion that matches only if the value is null.
+/// Represents a filter criterion that matches only blank values: null, empty text and text with only spaces.
 /// </summary>
 public class IsNullCriterion : FilterCriterionLeaf
 {
     /// <inheritdoc/>
     public override bool Matches(object? value)
     {
-        return value is null;
+        return InListCriterion.IsBlank(value);
     }
 
     /// <inheritdoc/>
