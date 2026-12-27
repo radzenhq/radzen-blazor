@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Radzen.Documents.Spreadsheet;
 
 namespace Radzen.Blazor.Spreadsheet;
@@ -17,9 +18,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
     /// <inheritdoc/>
     public override SpreadsheetFeature? Feature => SpreadsheetFeature.Sorting;
 
-    private readonly RangeRef range;
     private readonly SortKey[] keys;
-    private readonly bool skipHeaderRow;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiKeySortCommand"/> class.
@@ -27,31 +26,40 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
     public MultiKeySortCommand(Worksheet sheet, RangeRef range, SortKey[] keys, bool skipHeaderRow = false)
         : base(sheet)
     {
-        this.range = range;
+        Range = !skipHeaderRow ? range
+            : range.Rows > 1 ? new RangeRef(new CellRef(range.Start.Row + 1, range.Start.Column), range.End)
+            : RangeRef.Invalid;
         this.keys = keys ?? throw new ArgumentNullException(nameof(keys));
-        this.skipHeaderRow = skipHeaderRow;
     }
+
+    /// <summary>
+    /// Gets the range of the rows to sort, without the header row that the command skips.
+    /// It is <see cref="RangeRef.Invalid"/> if there are no rows to sort.
+    /// </summary>
+    public RangeRef Range { get; }
+
+    /// <summary>
+    /// Gets the sort levels. Their column indices are relative to the first column of <see cref="Range"/>.
+    /// </summary>
+    public IReadOnlyList<SortKey> Keys => keys;
 
     /// <inheritdoc/>
     protected override bool DoExecute()
     {
-        if (range == RangeRef.Invalid || keys.Length == 0)
+        if (Range == RangeRef.Invalid || keys.Length == 0)
         {
             return false;
         }
 
-        var startRow = range.Start.Row + (skipHeaderRow ? 1 : 0);
-
-        for (var row = startRow; row <= range.End.Row; row++)
+        for (var row = Range.Start.Row; row <= Range.End.Row; row++)
         {
-            for (var col = range.Start.Column; col <= range.End.Column; col++)
+            for (var col = Range.Start.Column; col <= Range.End.Column; col++)
             {
                 Capture(new CellRef(row, col));
             }
         }
 
-        var sortRange = new RangeRef(new CellRef(startRow, range.Start.Column), range.End);
-        sheet.Sort(sortRange, keys);
+        sheet.Sort(Range, keys);
 
         return true;
     }
@@ -59,7 +67,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
     /// <inheritdoc/>
     public override void Unexecute()
     {
-        if (range == RangeRef.Invalid)
+        if (Range == RangeRef.Invalid)
         {
             return;
         }

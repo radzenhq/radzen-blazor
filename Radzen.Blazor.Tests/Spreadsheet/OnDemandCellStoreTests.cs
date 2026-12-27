@@ -153,4 +153,31 @@ public class OnDemandCellStoreTests
         Assert.Equal(RangeRef.Invalid, command.Range);
         Assert.Equal("Z header", sheet.Cells[0, 0].Value);
     }
+
+    [Theory]
+    [InlineData(false, "B2:C5")]
+    [InlineData(true, "B3:C5")]
+    public void MultiKeySortCommand_ExposesRangeAndKeys(bool skipHeaderRow, string expectedRange)
+    {
+        SortKey[] keys = [new() { ColumnIndex = 1, Order = SortOrder.Descending }, new() { ColumnIndex = 0 }];
+
+        var command = new MultiKeySortCommand(CreateSheet(Numbers), RangeRef.Parse("B2:C5"), keys, skipHeaderRow);
+
+        Assert.Equal(RangeRef.Parse(expectedRange), command.Range);
+        Assert.Equal(keys, command.Keys);
+    }
+
+    [Fact]
+    public void SortByKeys_DoesNothing_WhenTheRangeIsOnlyAHeader()
+    {
+        var sheet = new Workbook().AddSheet("Sheet1", 2, 1);
+        sheet.Cells[0, 0].Value = "Z header";
+        sheet.Cells[1, 0].Value = "A row";
+
+        var command = new MultiKeySortCommand(sheet, RangeRef.Parse("A1:A1"), [new SortKey()], skipHeaderRow: true);
+
+        Assert.False(command.Execute());
+        Assert.Equal(RangeRef.Invalid, command.Range);
+        Assert.Equal("Z header", sheet.Cells[0, 0].Value);
+    }
 }
