@@ -27,6 +27,16 @@ public class TruncFunctionTests
         sheet.Cells["A1"].Formula = "=TRUNC(0.45)";
         Assert.Equal(0d, sheet.Cells["A1"].Value);
     }
+
+    [Fact]
+    public void ShouldTruncateDecimalDigits()
+    {
+        sheet.Cells["A1"].Formula = "=TRUNC(4.35,2)";
+        Assert.Equal(4.35, sheet.Cells["A1"].Value);
+
+        sheet.Cells["A2"].Formula = "=TRUNC(4.359,2)";
+        Assert.Equal(4.35, sheet.Cells["A2"].Value);
+    }
 }
 
 

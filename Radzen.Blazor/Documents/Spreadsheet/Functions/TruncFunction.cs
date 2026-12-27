@@ -20,7 +20,7 @@ class TruncFunction : RoundFunctionBase
         return true;
     }
 
-    protected override double Round(double value)
+    protected override decimal Round(decimal value)
     {
         return Math.Truncate(value);
     }

@@ -8,5 +8,5 @@ class RoundDownFunction : RoundFunctionBase
 {
     public override string Name => "ROUNDDOWN";
 
-    protected override double Round(double value) => Math.Floor(value);
+    protected override decimal Round(decimal value) => Math.Floor(value);
 }
