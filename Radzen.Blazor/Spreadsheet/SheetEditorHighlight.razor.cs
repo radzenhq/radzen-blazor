@@ -41,7 +41,7 @@ public partial class SheetEditorHighlight : ComponentBase
                 {
                     // Use the raw lexed text so the highlight overlay aligns with the input and
                     // keeps a cross-sheet reference's worksheet prefix (Address.ToString() drops it).
-                    Text = token.Value,
+                    Text = FormulaLexer.GetText(Value, token),
                     Class = GetTokenClassName(token.Type),
                     Style = GetTokenStyle(token.Type, refCount)
                 };

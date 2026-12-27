@@ -1,3 +1,4 @@
+using System.Linq;
 using Bunit;
 using Xunit;
 
@@ -48,5 +49,19 @@ public class FormulaDisplayTests
 
         Assert.Contains("B2", cut.Markup);
         Assert.Contains("C2", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("=\"abc\"&A1")]
+    [InlineData("=IF(A1 = \"a b\", \"\", 'Q1 Sales'!B2)")]
+    [InlineData("=\"abc")]
+    public void Highlight_ShowsTheFormulaAsTyped(string formula)
+    {
+        using var ctx = new TestContext();
+
+        var cut = ctx.RenderComponent<SheetEditorHighlight>(
+            parameters => parameters.Add(p => p.Value, formula));
+
+        Assert.Equal(formula, string.Concat(cut.FindAll("span").Select(span => span.TextContent)));
     }
 }

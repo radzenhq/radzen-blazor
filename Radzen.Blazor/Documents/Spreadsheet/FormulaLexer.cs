@@ -174,7 +174,7 @@ internal class FormulaLexer(string expression, bool strict = true)
     private static bool CanBeColumnOrRow(FormulaToken token) =>
         token.Type is FormulaTokenType.Identifier or FormulaTokenType.NumericLiteral or FormulaTokenType.Unknown;
 
-    private static string GetText(string expression, FormulaToken token)
+    internal static string GetText(string expression, FormulaToken token)
     {
         var start = token.Start;
         foreach (var trivia in token.LeadingTrivia)
