@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Collections.Generic;
 using System.Linq;
@@ -193,6 +194,103 @@ namespace Radzen.Blazor.Tests
             component.InvokeAsync(() => navigationManager.SimulateNavigate("/foo")).Wait();
 
             Assert.Contains("rz-navigation-item-wrapper-active", component.Markup);
+        }
+
+        static IRenderedComponent<RadzenPanelMenu> RenderWithTooltips(TestContext ctx, List<string> log, bool showTooltips = true)
+        {
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+            ctx.Services.AddScoped<TooltipService>();
+            var service = ctx.Services.GetRequiredService<TooltipService>();
+            service.OnOpen += (_, _, options) => log.Add($"{options.Text} {options.Position}");
+            service.OnClose += () => log.Add("closed");
+
+            return ctx.RenderComponent<RadzenPanelMenu>(parameters => parameters
+                .Add(p => p.ShowTooltips, showTooltips)
+                .AddChildContent<RadzenPanelMenuItem>(item => item
+                    .Add(p => p.Text, "Orders")
+                    .AddChildContent<RadzenPanelMenuItem>(child => child.Add(p => p.Text, "Returns"))));
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ShowTooltips_ShowsTheTextOfTheItemUnderThePointer()
+        {
+            using var ctx = new TestContext();
+            var log = new List<string>();
+            var component = RenderWithTooltips(ctx, log);
+            var renders = component.RenderCount;
+
+            component.FindAll(".rz-navigation-item-wrapper")[0].MouseEnter();
+            component.FindAll(".rz-navigation-item-wrapper")[0].MouseLeave();
+            component.FindAll(".rz-navigation-item-wrapper")[1].MouseEnter();
+            component.FindAll(".rz-navigation-item-wrapper")[1].MouseLeave();
+
+            Assert.Equal(new[] { "Orders Right", "closed", "Returns Right", "closed" }, log);
+            Assert.Equal(renders, component.RenderCount);
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ByDefault_DoesNotListenForThePointer()
+        {
+            using var ctx = new TestContext();
+            var component = RenderWithTooltips(ctx, new List<string>(), showTooltips: false);
+
+            Assert.Throws<MissingEventHandlerException>(() => component.Find(".rz-navigation-item-wrapper").MouseEnter());
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ClosesTheOpenTooltip_WhenItsItemIsClicked()
+        {
+            using var ctx = new TestContext();
+            var log = new List<string>();
+            var component = RenderWithTooltips(ctx, log);
+
+            component.Find(".rz-navigation-item-wrapper").MouseEnter();
+            component.Find(".rz-navigation-item").Click();
+            component.Find(".rz-navigation-item-wrapper").MouseLeave();
+
+            Assert.Equal(new[] { "Orders Right", "closed" }, log);
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ClosesTheOpenTooltip_WhenTooltipsAreTurnedOff()
+        {
+            using var ctx = new TestContext();
+            var log = new List<string>();
+            var component = RenderWithTooltips(ctx, log);
+
+            component.Find(".rz-navigation-item-wrapper").MouseEnter();
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.ShowTooltips, false));
+
+            Assert.Equal(new[] { "Orders Right", "closed" }, log);
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ClosesTheOpenTooltip_WhenItsItemIsRemoved()
+        {
+            using var ctx = new TestContext();
+            var log = new List<string>();
+            var component = RenderWithTooltips(ctx, log);
+
+            component.Find(".rz-navigation-item-wrapper").MouseEnter();
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Visible, false));
+
+            Assert.Equal(new[] { "Orders Right", "closed" }, log);
+        }
+
+        [Fact]
+        public void RadzenPanelMenu_ShowTooltips_IgnoresThePointer_WithoutTooltipService()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var component = ctx.RenderComponent<RadzenPanelMenu>(parameters => parameters
+                .Add(p => p.ShowTooltips, true)
+                .AddChildContent<RadzenPanelMenuItem>(item => item.Add(p => p.Text, "Orders")));
+
+            component.Find(".rz-navigation-item-wrapper").MouseEnter();
+            component.Find(".rz-navigation-item").Click();
+
+            Assert.Contains("Orders", component.Markup);
         }
     }
 }
