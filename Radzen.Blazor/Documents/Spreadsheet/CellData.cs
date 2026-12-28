@@ -759,7 +759,6 @@ public class CellData : IComparable, IComparable<CellData>
     {
         date = default;
 
-        // Excel reads dates with dots, such as 1.12.2026, as text.
         return CanBeDate(operand) && !operand.Contains('.', StringComparison.Ordinal) &&
                DateTime.TryParse(operand, CultureInfo.InvariantCulture, DateTimeStyles.NoCurrentDateDefault, out date) &&
                date.Year >= 1900;
