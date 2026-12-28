@@ -234,7 +234,7 @@ class InlineParser
 
         var position = index;
 
-        while (position < text.Length && text[position] == ch)
+        while (position < text.Length && text[position] == ch && (ch is not OpenBracket || position == index))
         {
             Append(ch, position);
 
@@ -467,12 +467,7 @@ class InlineParser
                 continue;
             }
 
-            if (TryParseLinkFromReference(text, index, references, out index))
-            {
-                continue;
-            }
-
-            if (TryParseLinkOrImage(text, index, out index))
+            if (TryParseLinkOrImage(text, index, references, out index))
             {
                 continue;
             }
@@ -863,30 +858,37 @@ class InlineParser
         return true;
     }
 
-    private bool TryParseLinkOrImage(string text, int index, out int newIndex)
+    private bool TryParseLinkOrImage(string text, int index, Dictionary<string, LinkReference> references, out int newIndex)
     {
         newIndex = index;
 
-        if (!TryGetOpenerIndex(text, index, out var openerIndex, out var position))
+        if (text[index] is not CloseBracket)
         {
             return false;
         }
 
-        if (!TryParseDestinationAndTitle(text, position, out var destination, out var title, out position))
+        var openerIndex = delimiters.FindLastIndex(delimiter => delimiter.Char is OpenBracket or Exclamation);
+
+        if (openerIndex < 0)
         {
             return false;
         }
 
-        if (position >= text.Length || text[position] is not CloseParenthesis)
-        {
-            return false;
-        }
+        AddTextNode();
 
         var opener = delimiters[openerIndex];
 
+        if (!opener.Active ||
+            (!TryParseInlineTarget(text, index + 1, out var destination, out var title, out var position) &&
+             !TryParseReferenceTarget(text, opener.End - 1, index, references, out destination, out title, out position)))
+        {
+            delimiters.RemoveAt(openerIndex);
+            return false;
+        }
+
         InlineContainer container = opener.Char == Exclamation ? new Image { Destination = destination, Title = title } : new Link { Destination = destination, Title = title };
         container.SourceStart = opener.Node?.SourceStart ?? opener.Position;
-        container.SourceEnd = position + 1;
+        container.SourceEnd = position;
 
         if (!ReplaceOpener(openerIndex, container))
         {
@@ -894,7 +896,7 @@ class InlineParser
             return false;
         }
 
-        newIndex = position + 1;
+        newIndex = position;
 
         if (container is Link)
         {
@@ -912,51 +914,76 @@ class InlineParser
         return true;
     }
 
-
-    private bool TryGetOpenerIndex(string text, int index, out int openerIndex, out int position)
+    private static bool TryParseInlineTarget(string text, int index, out string? destination, out string? title, out int newIndex)
     {
-        position = index;
-        openerIndex = -1;
+        destination = null;
+        title = null;
+        newIndex = index;
 
-        if (text[index] is not CloseBracket)
-        {
-            return false;
-        }
-        var di = delimiters.Count - 1;
-
-        while (di >= 0)
-        {
-            var delimiter = delimiters[di];
-
-            if ((delimiter.Active && delimiter.Char is OpenBracket) || delimiter.Char is Exclamation)
-            {
-                openerIndex = di;
-                break;
-            }
-
-            di--;
-        }
-
-        if (di < 0)
+        if (index >= text.Length || text[index] is not OpenParenthesis)
         {
             return false;
         }
 
-        AddTextNode();
-
-        position = index + 1;
-
-        // Skip if not followed by opening parenthesis
-        if (position >= text.Length || text[position] is not OpenParenthesis)
+        if (!TryParseDestinationAndTitle(text, index + 1, out destination, out title, out var position) || position >= text.Length || text[position] is not CloseParenthesis)
         {
-            delimiters.RemoveAt(openerIndex);
             return false;
         }
 
-        position++; // Skip opening parenthesis
+        newIndex = position + 1;
 
         return true;
     }
+
+    // CommonMark 0.31.2, 6.3 Links: a link label has at most 999 characters, at least one of them is not blank, and no unescaped brackets
+    private static readonly Regex LinkLabelRegex = new(@"\G\[((?:[^\\\[\]]|\\.){0,999})\]", RegexOptions.Compiled | RegexOptions.Singleline);
+
+    private static bool TryParseReferenceTarget(string text, int openIndex, int closeIndex, Dictionary<string, LinkReference> references, out string? destination, out string? title, out int newIndex)
+    {
+        destination = null;
+        title = null;
+        newIndex = closeIndex + 1;
+
+        if (references.Count == 0)
+        {
+            return false;
+        }
+
+        var match = LinkLabelRegex.Match(text, closeIndex + 1);
+        var label = NormalizeLabel(match.Groups[1].Value);
+
+        if (label.Length > 0 || match.Length == 2)
+        {
+            newIndex += match.Length;
+        }
+
+        if (label.Length == 0)
+        {
+            match = LinkLabelRegex.Match(text, openIndex);
+
+            if (openIndex + match.Length != closeIndex + 1)
+            {
+                return false;
+            }
+
+            label = NormalizeLabel(match.Groups[1].Value);
+        }
+
+        if (label.Length == 0 || !references.TryGetValue(label, out var reference))
+        {
+            return false;
+        }
+
+        destination = reference.Destination;
+        title = reference.Title;
+
+        return true;
+    }
+
+    private static readonly Regex EscapeRegex = new(@"\\([!-/:-@\[-`{-~])", RegexOptions.Compiled);
+
+    // CommonMark 0.31.2, 6.3 Links: labels match after case folding and collapsing whitespace. Escapes are ignored because MarkdownWriter adds them to labels.
+    internal static string NormalizeLabel(string label) => string.Join(Space, EscapeRegex.Replace(label, "$1").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
 
     private bool ReplaceOpener(int openerIndex, InlineContainer parent)
     {
@@ -998,77 +1025,6 @@ class InlineParser
         }
 
         return depth;
-    }
-
-    private bool TryParseLinkFromReference(string text, int index, Dictionary<string, LinkReference> references, out int newIndex)
-    {
-        newIndex = index;
-
-        if (references.Count == 0 || text[index] is not CloseBracket)
-        {
-            return false;
-        }
-
-        var openerIndex = FindOpenBracketIndex(OpenBracket);
-
-        if (openerIndex < 0)
-        {
-            return false;
-        }
-
-        AddTextNode();
-
-        var startIndex = delimiters[openerIndex].Node != null ? inlines.FindIndex(node => node.Equals(delimiters[openerIndex].Node)) : -1;
-
-        var endIndex = inlines.Count - startIndex;
-
-        var children = inlines.GetRange(startIndex + 1, endIndex - 1);
-
-        var id = new StringBuilder();
-
-        foreach (var child in children)
-        {
-            if (child is Text textNode)
-            {
-                id.Append(textNode.Value);
-            }
-        }
-
-        if (!references.TryGetValue(id.ToString().ToLowerInvariant(), out var reference) || NestingLimit.IsReached(MaxDepth(children)))
-        {
-            return false;
-        }
-
-        var link = new Link { Destination = reference.Destination, Title = reference.Title };
-        link.SourceStart = delimiters[openerIndex].Node?.SourceStart ?? 0;
-        link.SourceEnd = index + 1;
-
-        foreach (var child in children)
-        {
-            link.Add(child);
-        }
-
-        inlines.RemoveRange(startIndex, endIndex);
-        inlines.Insert(startIndex, link);
-
-        link.Destination = reference.Destination;
-        link.Title = reference.Title;
-        newIndex = index + 1;
-
-        return true;
-    }
-
-    private int FindOpenBracketIndex(char ch)
-    {
-        for (var index = delimiters.Count - 1; index >= 0; index--)
-        {
-            if (delimiters[index].Char == ch)
-            {
-                return index;
-            }
-        }
-
-        return -1;
     }
 
     private void ParseEmphasisAndStrong(int index = -1)

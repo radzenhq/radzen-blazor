@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Radzen.Documents.Markdown;
@@ -495,26 +494,20 @@ class BlockParser
             return false;
         }
 
-        var id = new StringBuilder();
-
-        for (var index = openIndex + 1; index < closeIndex; index++)
-        {
-            var next = index < closeIndex - 1 ? markdown[index + 1] : default;
-
-            if (markdown[index] is not InlineParser.Backslash || !next.IsEscapable())
-            {
-                id.Append(markdown[index]);
-            }
-        }
-
         if (!InlineParser.TryParseDestinationAndTitle(markdown, colonIndex + 1, out var destination, out var title, out position))
         {
             return false;
         }
-        
+
+        // CommonMark 0.31.2, 4.7 Link reference definitions: only spaces or tabs may follow on the same line
+        if (position < markdown.Length && markdown.AsSpan(0, position).TrimEnd(" \t") is not [.., InlineParser.LineFeed])
+        {
+            return false;
+        }
+
         var link = new LinkReference { Destination = destination, Title = title };
 
-        var key = id.ToString().ToLowerInvariant();
+        var key = InlineParser.NormalizeLabel(markdown[(openIndex + 1)..closeIndex]);
 
         if (!linkReferences.ContainsKey(key))
         {
