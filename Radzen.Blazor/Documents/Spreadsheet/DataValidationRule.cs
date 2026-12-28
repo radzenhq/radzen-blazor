@@ -150,8 +150,19 @@ public class DataValidationRule : ICellValidator
             return sheet is not null ? ResolveListFromRange(sheet) : [];
         }
 
-        return Formula1.Split(',').Select(s => s.Trim().Trim('"')).ToList();
+        var text = Formula1.Trim();
+
+        if (IsQuoted(text) && !text[1..^1].Contains('"', StringComparison.Ordinal))
+        {
+            text = text[1..^1];
+        }
+
+        var items = text.Split(',').Select(s => s.Trim()).ToList();
+
+        return items.TrueForAll(item => item.Length == 0 || IsQuoted(item)) ? items.ConvertAll(item => item.Length == 0 ? item : item[1..^1]) : items;
     }
+
+    private static bool IsQuoted(string text) => text.Length > 1 && text[0] == '"' && text[^1] == '"';
 
     private IReadOnlyList<string> ResolveListFromRange(Worksheet sheet)
     {

@@ -2341,8 +2341,9 @@ static class XlsxReader
             }
             else if (type == DataValidationType.List && formula1 is not null)
             {
-                var parts = formula1.Split(',');
-                formula1 = string.Join(",", parts.Select(p => p.Trim().Trim('"')));
+                formula1 = Regex.Match(formula1, @"^\s*""(?<text>(?:[^""]|"""")*)""\s*\z") is { Success: true } match
+                    ? match.Groups["text"].Value.Replace("\"\"", "\"", StringComparison.Ordinal)
+                    : string.Join(",", formula1.Split(',').Select(p => Regex.Replace(p.Trim(), @"^""(.*)""\z", "$1", RegexOptions.Singleline)));
             }
 
             var rule = new DataValidationRule
