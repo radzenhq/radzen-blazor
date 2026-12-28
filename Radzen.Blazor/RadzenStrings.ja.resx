@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>テーブル名</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>テーブル名は文字またはアンダースコアで始め、文字、数字、ピリオド、アンダースコアのみを使用してください。A1 のようなセル参照は使用できません。</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>'{0}' という名前は既に使用されています。</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>先頭行をテーブルの見出しとして使用する</value>
   </data>

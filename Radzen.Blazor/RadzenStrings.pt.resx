@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>Nome da tabela</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>O nome da tabela deve começar com uma letra ou um sublinhado, conter apenas letras, números, pontos e sublinhados, e não pode ser uma referência de célula como A1.</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>O nome '{0}' já está em uso.</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>Minha tabela tem cabeçalhos</value>
   </data>

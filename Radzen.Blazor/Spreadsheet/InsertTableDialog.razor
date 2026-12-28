@@ -13,6 +13,10 @@
     <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem">
         <RadzenLabel Text=@L(nameof(RadzenStrings.Spreadsheet_TableName)) Component="nameInput" class="rz-text-subtitle2" />
         <RadzenTextBox Value=@Draft.Name Change=@OnNameChanged Name="nameInput" Style="width: 100%" />
+        @if (error is not null)
+        {
+            <RadzenText TextStyle="TextStyle.Caption" Style="color: var(--rz-form-error-color, #f44336)">@error</RadzenText>
+        }
     </RadzenStack>
 
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
@@ -34,8 +38,11 @@
 
     internal const string RangeFieldId = "Range";
 
+    [Parameter] public Worksheet? Worksheet { get; set; }
     [Parameter] public InsertTableDraft Draft { get; set; } = default!;
     [Parameter] public string? FocusFieldId { get; set; }
+
+    private string? error;
 
     private void OnNameChanged(string value) => Draft.Name = value ?? string.Empty;
     private void OnHasHeadersChanged(bool value) => Draft.HasHeaders = value;
@@ -49,6 +56,11 @@
     private void OnOk()
     {
         Draft.Name = Draft.Name.Trim();
-        DialogService.Close(Draft);
+        error = Worksheet is null ? null : TableNameValidator.GetError(Worksheet, Draft.Name, null, L);
+
+        if (error is null)
+        {
+            DialogService.Close(Draft);
+        }
     }
 }

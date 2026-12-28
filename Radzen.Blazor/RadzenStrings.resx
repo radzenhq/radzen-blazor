@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>Table name</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>A table name must start with a letter or an underscore, contain only letters, numbers, periods and underscores, and cannot be a cell reference such as A1.</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>The name '{0}' is already in use.</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>My table has headers</value>
   </data>

@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>Nom du tableau</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>Le nom du tableau doit commencer par une lettre ou un trait de soulignement, ne contenir que des lettres, des chiffres, des points et des traits de soulignement, et ne peut pas être une référence de cellule telle que A1.</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>Le nom '{0}' est déjà utilisé.</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>Mon tableau comporte des en-têtes</value>
   </data>

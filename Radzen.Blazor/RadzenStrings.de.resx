@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>Tabellenname</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>Ein Tabellenname muss mit einem Buchstaben oder Unterstrich beginnen, darf nur Buchstaben, Ziffern, Punkte und Unterstriche enthalten und kein Zellbezug wie A1 sein.</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>Der Name '{0}' wird bereits verwendet.</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>Meine Tabelle hat Überschriften</value>
   </data>

@@ -620,6 +620,12 @@
   <data name="Spreadsheet_TableName" xml:space="preserve">
     <value>Nome tabella</value>
   </data>
+  <data name="Spreadsheet_TableNameInvalid" xml:space="preserve">
+    <value>Il nome della tabella deve iniziare con una lettera o un carattere di sottolineatura, contenere solo lettere, numeri, punti e caratteri di sottolineatura e non può essere un riferimento di cella come A1.</value>
+  </data>
+  <data name="Spreadsheet_TableNameInUse" xml:space="preserve">
+    <value>Il nome '{0}' è già in uso.</value>
+  </data>
   <data name="Spreadsheet_TableHasHeaders" xml:space="preserve">
     <value>La tabella ha intestazioni</value>
   </data>

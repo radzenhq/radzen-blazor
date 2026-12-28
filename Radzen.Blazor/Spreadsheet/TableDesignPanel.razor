@@ -4,6 +4,7 @@
 @using Radzen.Documents.Spreadsheet
 @implements IDisposable
 @inject Localizer Localizer
+@inject DialogService DialogService
 
 @if (CurrentTable is not null)
 {
@@ -196,14 +197,20 @@
         tableName = CurrentTable?.Name ?? "";
     }
 
-    private void CommitName()
+    private async Task CommitName()
     {
-        if (CurrentTable is null) return;
+        if (Worksheet is null || CurrentTable is not { } table) return;
         var trimmed = tableName.Trim();
-        if (string.IsNullOrEmpty(trimmed) || trimmed == CurrentTable.Name) return;
-        try { CurrentTable.Name = trimmed; }
-        catch (System.ArgumentException) { tableName = CurrentTable.Name; }
-        StateHasChanged();
+        if (string.IsNullOrEmpty(trimmed) || trimmed == table.Name) return;
+
+        if (TableNameValidator.GetError(Worksheet, trimmed, table, L) is { } error)
+        {
+            tableName = table.Name;
+            await DialogService.Alert(error, L(nameof(RadzenStrings.Spreadsheet_InvalidValueTitle)));
+            return;
+        }
+
+        table.Name = trimmed;
     }
 
     private void CommitStyle(string? value)

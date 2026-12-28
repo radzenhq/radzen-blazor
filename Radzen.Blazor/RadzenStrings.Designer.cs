@@ -243,6 +243,8 @@ namespace Radzen.Blazor {
         public static string Spreadsheet_InsertChart { get { return ResourceManager.GetString("Spreadsheet_InsertChart", resourceCulture); } }
         public static string Spreadsheet_InsertTable { get { return ResourceManager.GetString("Spreadsheet_InsertTable", resourceCulture); } }
         public static string Spreadsheet_TableName { get { return ResourceManager.GetString("Spreadsheet_TableName", resourceCulture); } }
+        public static string Spreadsheet_TableNameInvalid { get { return ResourceManager.GetString("Spreadsheet_TableNameInvalid", resourceCulture); } }
+        public static string Spreadsheet_TableNameInUse { get { return ResourceManager.GetString("Spreadsheet_TableNameInUse", resourceCulture); } }
         public static string Spreadsheet_TableHasHeaders { get { return ResourceManager.GetString("Spreadsheet_TableHasHeaders", resourceCulture); } }
         public static string Spreadsheet_TableRange { get { return ResourceManager.GetString("Spreadsheet_TableRange", resourceCulture); } }
         public static string Spreadsheet_TableDesignTab { get { return ResourceManager.GetString("Spreadsheet_TableDesignTab", resourceCulture); } }

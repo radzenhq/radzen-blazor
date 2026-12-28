@@ -56,6 +56,10 @@ public class Workbook
     internal Table? FindTable(string name, Worksheet preferred) =>
         FindTable(name, preferred, table => table.DisplayName) ?? FindTable(name, preferred, table => table.Name);
 
+    internal bool IsNameInUse(string name, Worksheet worksheet, Table? except) =>
+        (FindTable(name, worksheet) is { } table && table != except) ||
+        DefinedNameScopes.Any(scope => scope.Names.ContainsKey(name));
+
     private Table? FindTable(string name, Worksheet preferred, Func<Table, string> nameOf)
     {
         foreach (var table in preferred.Tables)

@@ -34,8 +34,10 @@ internal static class SheetNameFormat
             i += rune.Utf16SequenceLength;
         }
 
-        return IsCellAddress(name) || LooksLikeR1C1(name);
+        return IsReference(name);
     }
+
+    public static bool IsReference(string name) => IsCellAddress(name) || LooksLikeR1C1(name);
 
     private static bool IsCellAddress(string name)
     {
