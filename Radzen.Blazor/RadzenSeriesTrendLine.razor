@@ -51,24 +51,27 @@
             return null!;
         }
 
-        double x1, x2, y1, y2;
+        var invertAxes = Chart.ShouldInvertAxes();
+        var width = Chart.CategoryScale.OutputSize;
+        var height = Chart.ValueScale.OutputSize;
+        var (length, limit) = invertAxes ? (height, width) : (width, height);
 
-        if (Chart.ShouldInvertAxes())
+        // Cut the line where it leaves the chart, so that it keeps its slope.
+        // The tolerance keeps a line that runs along the edge.
+        const double tolerance = 0.01;
+        var enter = (-tolerance - a) / b;
+        var leave = (limit + tolerance - a) / b;
+        var start = Math.Max(0, Math.Min(enter, leave));
+        var end = Math.Min(length, Math.Max(enter, leave));
+
+        if (!(start <= end))
         {
-            y1 = 0; y2 = Chart.ValueScale.OutputSize;
-            x1 = a; x2 = (a + b * y2);
-
-            x1 = Math.Min(Math.Max(0, x1), Chart.CategoryScale.OutputSize);
-            x2 = Math.Max(Math.Min(Chart.CategoryScale.OutputSize, x2), 0);
+            return null!;
         }
-        else
-        {
-            x1 = 0; x2 = Chart.CategoryScale.OutputSize;
-            y1 = a; y2 = (a + b * x2);
 
-            y1 = Math.Min(Math.Max(0, y1), Chart.ValueScale.OutputSize);
-            y2 = Math.Max(Math.Min(Chart.ValueScale.OutputSize, y2), 0);
-        }
+        var startValue = Math.Clamp(a + b * start, 0, limit);
+        var endValue = Math.Clamp(a + b * end, 0, limit);
+        var (x1, y1, x2, y2) = invertAxes ? (startValue, start, endValue, end) : (start, startValue, end, endValue);
 
         var path = $"M{x1.ToInvariantString()} {y1.ToInvariantString()} L{x2.ToInvariantString()} {y2.ToInvariantString()} ";
 
