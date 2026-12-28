@@ -147,7 +147,7 @@ public class SourcePositionTests
                     Assert.True(source.StartsWith("~~") && source.EndsWith("~~"), $"example {example}: strikethrough source \"{source}\" in {Show(markdown)}");
                     break;
                 case Image:
-                    Assert.True(source.StartsWith("![") && source.EndsWith(')'), $"example {example}: image source \"{source}\" in {Show(markdown)}");
+                    Assert.True(source.StartsWith("![") && source[^1] is ')' or ']', $"example {example}: image source \"{source}\" in {Show(markdown)}");
                     break;
                 case Link:
                     Assert.True(source.StartsWith('[') && source.EndsWith(')') || source.StartsWith('<') && source.EndsWith('>') || source.StartsWith('[') && source.EndsWith(']'), $"example {example}: link source \"{source}\" in {Show(markdown)}");

@@ -18,6 +18,7 @@ public class InlineContentTests
     [InlineData("_under_ and __score__ and ~~double~~")]
     [InlineData("hard  \nbreak and\\\nanother")]
     [InlineData("a [r] b\n\n[r]: /u")]
+    [InlineData("a [t][r] b\n\n[r]: /u")]
     public void RebuildingUnchangedRunsReproducesTheMarkdown(string markdown)
     {
         var (document, paragraph) = Load(markdown);

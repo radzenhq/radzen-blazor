@@ -852,4 +852,22 @@ bar
     {
         Assert.Equal(expected, ToXml(markdown));
     }
+
+    [Theory]
+    [InlineData("[text][site]", "<a href=\"/site\">text</a>")]
+    [InlineData("[Site][]", "<a href=\"/site\">Site</a>")]
+    [InlineData("[`code`]", "<a href=\"/code\"><code>code</code></a>")]
+    [InlineData("![logo][badge]", "<img src=\"/badge.svg\" alt=\"logo\">")]
+    [InlineData("[![logo][badge]](/ci)", "<a href=\"/ci\"><img src=\"/badge.svg\" alt=\"logo\"></a>")]
+    [InlineData("[![logo][badge]][site]", "<a href=\"/site\"><img src=\"/badge.svg\" alt=\"logo\"></a>")]
+    [InlineData("[[text][site]]", "[<a href=\"/site\">text</a>]")]
+    [InlineData("[site](/other)", "<a href=\"/other\">site</a>")]
+    [InlineData("[site][missing]", "[site][missing]")]
+    [InlineData("[note]", "[note]")]
+    public void Render_LinkReference(string markdown, string expected)
+    {
+        const string definitions = "[site]: /site\n[badge]: /badge.svg\n[`code`]: /code\n\n[note]: this is text";
+
+        Assert.Equal($"<p>{expected}</p><p>[note]: this is text</p>", HtmlVisitor.ToHtml($"{markdown}\n\n{definitions}"));
+    }
 }
