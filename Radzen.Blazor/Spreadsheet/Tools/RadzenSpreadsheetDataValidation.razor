@@ -31,11 +31,8 @@
             return;
         }
 
-        var result = await DialogService.OpenAsync<DataValidationDialog>(Spreadsheet.Localize(nameof(RadzenStrings.Spreadsheet_DataValidationTitle)),
-            new Dictionary<string, object?>
-            {
-                { "Culture", Worksheet.Culture }
-            }, new DialogOptions { Width = "520px" });
+        var result = await DialogService.OpenAsync<DataValidationDialog>(Spreadsheet, Worksheet, Spreadsheet.Localize(nameof(RadzenStrings.Spreadsheet_DataValidationTitle)),
+            options: new DialogOptions { Width = "520px" });
 
         if (result is DataValidationRule rule)
         {

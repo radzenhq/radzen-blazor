@@ -103,7 +103,7 @@
     [Parameter] public Worksheet? Worksheet { get; set; }
     [CascadingParameter] public ISpreadsheet? Spreadsheet { get; set; }
 
-    private string L(string key) => Localizer.Get(key, System.Globalization.CultureInfo.CurrentUICulture);
+    private string L(string key) => Localizer.Get(key, Spreadsheet?.UICulture ?? System.Globalization.CultureInfo.CurrentUICulture);
 
     private Table? CurrentTable
     {
@@ -206,7 +206,7 @@
         if (TableNameValidator.GetError(Worksheet, trimmed, table, L) is { } error)
         {
             tableName = table.Name;
-            await DialogService.Alert(error, L(nameof(RadzenStrings.Spreadsheet_InvalidValueTitle)));
+            await DialogService.Alert(error, L(nameof(RadzenStrings.Spreadsheet_InvalidValueTitle)), Spreadsheet?.CreateMessageOptions());
             return;
         }
 

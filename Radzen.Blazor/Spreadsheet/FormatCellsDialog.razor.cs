@@ -40,18 +40,7 @@ public partial class FormatCellsDialog : SpreadsheetDialogBase
     private string? selectedPreset;
     private string preview = "";
 
-    private static readonly NumberFormatCategory[] categories =
-    [
-        NumberFormatCategory.General,
-        NumberFormatCategory.Number,
-        NumberFormatCategory.Currency,
-        NumberFormatCategory.Accounting,
-        NumberFormatCategory.Percentage,
-        NumberFormatCategory.Scientific,
-        NumberFormatCategory.Date,
-        NumberFormatCategory.Time,
-        NumberFormatCategory.Text
-    ];
+    private IEnumerable<object> categories = [];
 
     private IReadOnlyList<(string, string)> presets = [];
 
@@ -70,6 +59,19 @@ public partial class FormatCellsDialog : SpreadsheetDialogBase
     /// <inheritdoc />
     protected override void OnInitialized()
     {
+        categories =
+        [
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatGeneral)), Value = NumberFormatCategory.General },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatNumber)), Value = NumberFormatCategory.Number },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatCurrency)), Value = NumberFormatCategory.Currency },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatAccounting)), Value = NumberFormatCategory.Accounting },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatPercentage)), Value = NumberFormatCategory.Percentage },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatScientific)), Value = NumberFormatCategory.Scientific },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatDate)), Value = NumberFormatCategory.Date },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatTime)), Value = NumberFormatCategory.Time },
+            new { Text = L(nameof(RadzenStrings.Spreadsheet_FormatText)), Value = NumberFormatCategory.Text },
+        ];
+
         if (!string.IsNullOrEmpty(CurrentFormat) &&
             !string.Equals(CurrentFormat, "General", StringComparison.OrdinalIgnoreCase))
         {

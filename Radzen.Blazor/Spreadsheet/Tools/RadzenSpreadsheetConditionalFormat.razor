@@ -35,11 +35,10 @@
             _ => ConditionalFormatRuleType.GreaterThan
         };
 
-        var result = await DialogService.OpenAsync<ConditionalFormatDialog>(Spreadsheet?.Localize(nameof(RadzenStrings.Spreadsheet_ConditionalFormattingTitle)) ?? "Conditional Formatting",
+        var result = await DialogService.OpenAsync<ConditionalFormatDialog>(Spreadsheet, Worksheet, Spreadsheet?.Localize(nameof(RadzenStrings.Spreadsheet_ConditionalFormattingTitle)) ?? "Conditional Formatting",
             new Dictionary<string, object?>
             {
-                { "RuleType", ruleType },
-                { "Culture", Worksheet.Culture }
+                { "RuleType", ruleType }
             });
 
         if (result is ConditionalFormatBase rule && Spreadsheet is not null)

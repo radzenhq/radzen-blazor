@@ -58,6 +58,8 @@
             };
 
             result = await DialogService.OpenAsync<InsertTableDialog>(
+                Spreadsheet,
+                Worksheet,
                 title,
                 args,
                 new DialogOptions { Width = "420px", ShowClose = true });

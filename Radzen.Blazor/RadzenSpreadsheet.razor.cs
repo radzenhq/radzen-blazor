@@ -1050,8 +1050,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
             {
                 { nameof(FormatCellsDialog.CurrentFormat), cell.Format.NumberFormat },
                 { nameof(FormatCellsDialog.SampleValue), cell.Value ?? 1234.5 },
-                { nameof(FormatCellsDialog.ValueType), cell.ValueType },
-                { nameof(FormatCellsDialog.Culture), Worksheet!.Culture }
+                { nameof(FormatCellsDialog.ValueType), cell.ValueType }
             };
 
             var result = await OpenDialogAsync<FormatCellsDialog>(
@@ -1107,7 +1106,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
                     switch (errorStyle)
                     {
                         case DataValidationErrorStyle.Information:
-                            await DialogService.Alert(error, Localize(nameof(RadzenStrings.Spreadsheet_InformationTitle)));
+                            await DialogService.Alert(error, Localize(nameof(RadzenStrings.Spreadsheet_InformationTitle)), this.CreateMessageOptions());
                             // Accept the value despite validation failure - keep validation errors to show indicator
                             Editor!.EndEdit();
                             break;
@@ -1115,7 +1114,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
                         case DataValidationErrorStyle.Warning:
                             var confirmed = await DialogService.Confirm(
                                 error + Environment.NewLine + Environment.NewLine + Localize(nameof(RadzenStrings.Spreadsheet_DoYouWantToContinue)),
-                                Localize(nameof(RadzenStrings.Spreadsheet_WarningTitle)));
+                                Localize(nameof(RadzenStrings.Spreadsheet_WarningTitle)), this.CreateMessageOptions());
 
                             if (confirmed == true)
                             {
@@ -1132,7 +1131,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
                             break;
 
                         default: // Stop
-                            await DialogService.Alert(error, Localize(nameof(RadzenStrings.Spreadsheet_InvalidValueTitle)));
+                            await DialogService.Alert(error, Localize(nameof(RadzenStrings.Spreadsheet_InvalidValueTitle)), this.CreateMessageOptions());
                             Editor!.Cell.ClearValidationErrors();
                             command.Unexecute();
                             Editor!.Cancel();
@@ -1772,14 +1771,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
             Localize(nameof(RadzenStrings.Spreadsheet_HelpTitle)), parameters, new DialogOptions { Width = "600px" });
     }
 
-    // Opens a dialog and returns focus to the grid after it closes (WCAG 2.4.3 focus order).
-    private async Task<dynamic?> OpenDialogAsync<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All)] T>(
-        string title, Dictionary<string, object?>? parameters = null, DialogOptions? options = null) where T : ComponentBase
-    {
-        var result = await DialogService.OpenAsync<T>(title, parameters, options);
-        await Element.FocusAsync();
-        return result;
-    }
+    private Task<dynamic?> OpenDialogAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(
+        string title, Dictionary<string, object?>? parameters = null, DialogOptions? options = null) where T : ComponentBase =>
+        DialogService.OpenAsync<T>(this, Worksheet, title, parameters, options);
 
     private async Task FocusRegionAsync(bool forward)
     {

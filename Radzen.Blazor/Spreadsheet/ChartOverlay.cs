@@ -203,6 +203,8 @@ public class ChartOverlay : DrawingOverlayBase<SheetChart>
             };
 
             result = await DialogService.OpenAsync<EditChartDialog>(
+                spreadsheet,
+                Worksheet,
                 title,
                 parameters,
                 new DialogOptions { Width = "480px" });

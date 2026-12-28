@@ -36,6 +36,8 @@
         };
 
         var result = await DialogService.OpenAsync<CustomSortDialog>(
+            Spreadsheet,
+            Worksheet,
             Spreadsheet?.Localize(nameof(RadzenStrings.Spreadsheet_CustomSort)) ?? "Custom Sort",
             args,
             new DialogOptions { Width = "800px", ShowClose = true });

@@ -5,7 +5,7 @@
 @inherits SpreadsheetDialogBase
 
 <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
-    <RadzenListBox @bind-Value=@selectedCategory Data=@categories TValue="NumberFormatCategory"
+    <RadzenListBox @bind-Value=@selectedCategory Data=@categories TextProperty="Text" ValueProperty="Value" TValue="NumberFormatCategory"
         InputSize="InputSize.Small" Style="width: 140px" Change=@OnCategoryChanged />
 
     <RadzenStack Orientation="Orientation.Vertical" Gap="0.5rem" Style="flex: 1">

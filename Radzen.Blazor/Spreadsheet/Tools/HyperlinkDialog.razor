@@ -32,7 +32,10 @@
     [Inject]
     Localizer Localizer { get; set; } = default!;
 
-    string L(string key) => Localizer.Get(key, System.Globalization.CultureInfo.CurrentUICulture);
+    [CascadingParameter(Name = "DefaultUICulture")]
+    System.Globalization.CultureInfo? DefaultUICulture { get; set; }
+
+    string L(string key) => Localizer.Get(key, DefaultUICulture ?? System.Globalization.CultureInfo.CurrentUICulture);
 
     private void OnOk()
     {

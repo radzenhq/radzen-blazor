@@ -24,9 +24,8 @@ public abstract class SpreadsheetDialogBase : ComponentBase
     internal Localizer Localizer { get; set; } = default!;
 
     /// <summary>
-    /// The UI culture cascaded from a parent component. Dialogs render outside the component that
-    /// opened them, so this resolves only when a <c>DefaultUICulture</c> cascade is set above the
-    /// dialog host; otherwise <see cref="L"/> falls back to <see cref="CultureInfo.CurrentUICulture"/>.
+    /// The UI culture of the spreadsheet that opened the dialog. When it is not set, <see cref="L"/>
+    /// falls back to <see cref="CultureInfo.CurrentUICulture"/>.
     /// </summary>
     [CascadingParameter(Name = "DefaultUICulture")]
     protected CultureInfo? DefaultUICulture { get; set; }
@@ -37,11 +36,23 @@ public abstract class SpreadsheetDialogBase : ComponentBase
     protected string L(string key) => Localizer.Get(key, DefaultUICulture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>
-    /// The culture used to parse and format values entered in the dialog. The spreadsheet passes
-    /// its workbook culture when opening the dialog.
+    /// The culture of the spreadsheet that opened the dialog.
+    /// </summary>
+    [CascadingParameter(Name = "DefaultCulture")]
+    protected CultureInfo? DefaultCulture { get; set; }
+
+    private CultureInfo? culture;
+
+    /// <summary>
+    /// The culture used to parse and format values entered in the dialog. Defaults to <see cref="DefaultCulture"/>
+    /// and falls back to <see cref="CultureInfo.CurrentCulture"/>.
     /// </summary>
     [Parameter]
-    public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
+    public CultureInfo Culture
+    {
+        get => culture ?? DefaultCulture ?? CultureInfo.CurrentCulture;
+        set => culture = value;
+    }
 
     /// <summary>
     /// Converts a numeric string entered in <see cref="Culture"/> to the canonical invariant form

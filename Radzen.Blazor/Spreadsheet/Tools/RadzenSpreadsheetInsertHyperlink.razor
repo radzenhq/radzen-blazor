@@ -26,7 +26,7 @@
         var url = existing?.Url ?? "";
         var displayText = existing?.Text ?? cell?.Value?.ToString() ?? "";
 
-        var result = await DialogService.OpenAsync<HyperlinkDialog>(Spreadsheet?.Localize(nameof(RadzenStrings.Spreadsheet_InsertHyperlinkTitle)) ?? "Insert Hyperlink",
+        var result = await DialogService.OpenAsync<HyperlinkDialog>(Spreadsheet, Worksheet, Spreadsheet?.Localize(nameof(RadzenStrings.Spreadsheet_InsertHyperlinkTitle)) ?? "Insert Hyperlink",
             new Dictionary<string, object?>
             {
                 { "Url", url },
