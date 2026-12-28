@@ -420,6 +420,74 @@ public class DataValidationTests
         Assert.Equal("Yes,No,Maybe", loadedRule.Formula1);
     }
 
+    [Theory]
+    [InlineData("5\" pipe,6\" pipe", new[] { "5\" pipe", "6\" pipe" })]
+    [InlineData("5\",6\"", new[] { "5\"", "6\"" })]
+    [InlineData("\"quoted\",b", new[] { "\"quoted\"", "b" })]
+    public void Xlsx_RoundTrip_List_KeepsQuotesInItems(string formula, string[] items)
+    {
+        var workbook = new Workbook();
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = formula };
+        workbook.AddSheet("Test", 5, 5).Validation.Add(RangeRef.Parse("A1:A5"), rule);
+
+        Assert.Equal(items, rule.ListItems);
+
+        using var stream = new MemoryStream();
+        workbook.SaveToStream(stream);
+        stream.Position = 0;
+
+        var loaded = Workbook.LoadFromStream(stream).Sheets[0].Validation.GetValidators(RangeRef.Parse("A1:A5"));
+        Assert.Equal(formula, Assert.IsType<DataValidationRule>(Assert.Single(loaded)).Formula1);
+    }
+
+    [Theory]
+    [InlineData("\"Yes,No\"", "Yes,No")]
+    [InlineData("\"Yes\", \"No\"", "Yes,No")]
+    [InlineData("\"Yes\",\"No\",", "Yes,No,")]
+    public void List_QuotesAroundTheListOrEachItem_AreNotPartOfTheItems(string formula, string expected)
+    {
+        var workbook = new Workbook();
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = formula };
+        workbook.AddSheet("Test", 5, 5).Validation.Add(RangeRef.Parse("A1:A5"), rule);
+
+        Assert.Equal(expected.Split(','), rule.ListItems);
+
+        using var stream = new MemoryStream();
+        workbook.SaveToStream(stream);
+
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
+        using var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        Assert.Equal($"\"{expected}\"", XDocument.Load(entry).Descendants().Single(element => element.Name.LocalName == "formula1").Value);
+    }
+
+    [Theory]
+    [InlineData("\"5\"\" pipe,6\"\",\"\"quoted\"\",b\"", "5\" pipe,6\",\"quoted\",b")]
+    [InlineData("\"Yes\",\"No\"", "Yes,No")]
+    [InlineData("\"5\" pipe\",\"3e\"", "5\" pipe,3e")]
+    [InlineData("\"5\"\",\"6\"\"", "5\",6\"")]
+    public void Xlsx_List_LoadsOneTextOrQuotedItems(string saved, string expected)
+    {
+        var workbook = new Workbook();
+        var rule = new DataValidationRule { Type = DataValidationType.List, Formula1 = "a" };
+        workbook.AddSheet("Test", 5, 5).Validation.Add(RangeRef.Parse("A1:A5"), rule);
+
+        using var stream = new MemoryStream();
+        workbook.SaveToStream(stream);
+
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            using var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+            var doc = XDocument.Load(entry);
+            doc.Descendants().Single(element => element.Name.LocalName == "formula1").Value = saved;
+            entry.SetLength(0);
+            doc.Save(entry);
+        }
+
+        stream.Position = 0;
+        var loaded = Workbook.LoadFromStream(stream).Sheets[0].Validation.GetValidators(RangeRef.Parse("A1:A5"));
+        Assert.Equal(expected, Assert.IsType<DataValidationRule>(Assert.Single(loaded)).Formula1);
+    }
+
     [Fact]
     public void Xlsx_RoundTrip_ListFromRange()
     {

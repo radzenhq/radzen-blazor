@@ -2842,7 +2842,7 @@ class XlsxWriter(Workbook sourceWorkbook)
                         }
                         else if (rule.Type == DataValidationType.List)
                         {
-                            var items = string.Join(",", rule.Formula1.Split(',').Select(i => i.Trim()));
+                            var items = string.Join(",", rule.ListItems);
                             element.Add(new XElement(XName.Get("formula1", ns), $"\"{items.Replace("\"", "\"\"", StringComparison.Ordinal)}\""));
                         }
                         else
