@@ -34,9 +34,7 @@ public class SortCommand : RangeSnapshotCommandBase
     public SortCommand(Worksheet sheet, RangeRef range, SortOrder order, int keyIndex, bool skipHeaderRow = false)
         : base(sheet)
     {
-        Range = !skipHeaderRow ? range
-            : range.Rows > 1 ? new RangeRef(new CellRef(range.Start.Row + 1, range.Start.Column), range.End)
-            : RangeRef.Invalid;
+        Range = skipHeaderRow ? WithoutHeaderRow(range) : range;
         this.order = order;
         this.keyIndex = keyIndex;
     }
