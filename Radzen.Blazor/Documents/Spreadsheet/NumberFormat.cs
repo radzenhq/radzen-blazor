@@ -157,6 +157,28 @@ public static class NumberFormat
         return result;
     }
 
+    /// <summary>
+    /// Formats a number without a number format as Excel does: up to 11 characters without the sign, or scientific notation.
+    /// </summary>
+    internal static string FormatGeneral(double value, CultureInfo culture)
+    {
+        var number = Math.Abs(value);
+
+        if (number is 0 or (>= 1e-10 and < 1e11))
+        {
+            var exact = decimal.Parse(number.ToString(SignificantDigitsFormat, CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+            var integerDigits = number < 10 ? 1 : (int)Math.Log10(number) + 1;
+            var rounded = Math.Round(exact, Math.Max(0, 10 - integerDigits), MidpointRounding.AwayFromZero);
+
+            if (rounded < 100_000_000_000 && (number >= 0.0001 || rounded == exact))
+            {
+                return (value < 0 ? -rounded : rounded).ToString("0.#########", culture);
+            }
+        }
+
+        return value.ToString(number is >= 1e100 or < 1e-99 ? "0.####E+00" : "0.#####E+00", culture);
+    }
+
     internal static bool IsGeneral([NotNullWhen(false)] string? formatCode) =>
         string.IsNullOrEmpty(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase);
 

@@ -135,7 +135,7 @@ public partial class FormatCellsDialog : SpreadsheetDialogBase
         }
 
         var result = NumberFormat.Apply(customFormatCode, SampleValue, ValueType, Culture);
-        preview = result ?? SampleValue.ToString() ?? "";
+        preview = result ?? (SampleValue is double number ? NumberFormat.FormatGeneral(number, Culture) : SampleValue.ToString()) ?? "";
     }
 
     private void OnOk()

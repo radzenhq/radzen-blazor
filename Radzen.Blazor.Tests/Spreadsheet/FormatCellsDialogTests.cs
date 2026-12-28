@@ -69,9 +69,8 @@ public class FormatCellsDialogTests : TestContext
     [Fact]
     public void Dialog_Preview_ShowsGeneralValue()
     {
-        var cut = RenderDialog(sampleValue: 1234.5);
+        var cut = RenderDialog(sampleValue: 2000d / 3);
         var markup = cut.Markup;
-        // Preview shows the sample value formatted using ToString()
-        Assert.Contains(1234.5.ToString(), markup);
+        Assert.Contains(666.6666667.ToString(), markup);
     }
 }
