@@ -14,7 +14,6 @@ public class OnDemandCellStoreTests
 {
     private const int LastRow = 200;
 
-    // Row 0 is a header. A null value is a cell that the store does not have.
     private sealed class OnDemandSheet : Worksheet
     {
         public OnDemandSheet(params int?[] values) : base(LastRow + 1, 2) => Show(values);
