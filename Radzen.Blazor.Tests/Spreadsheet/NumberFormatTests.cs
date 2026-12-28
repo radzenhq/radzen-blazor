@@ -533,4 +533,15 @@ public class NumberFormatTests
     {
         Assert.Equal(" $- ", NumberFormat.Apply("_($* #,##0.00_);_($* (#,##0.00);_($* \"-\"??_);_(@_)", 0.0, CellDataType.Number));
     }
+
+    [Theory]
+    [InlineData(2958465, "9999")]
+    [InlineData(2958466, "#######")]
+    [InlineData(1e10, "#######")]
+    [InlineData(-1e10, "#######")]
+    [InlineData(2958465.9999, "9999")]
+    public void Format_DateOutOfRange_ShowsNumberSigns(double value, string expected)
+    {
+        Assert.Equal(expected, NumberFormat.Apply("yyyy", value, CellDataType.Number));
+    }
 }

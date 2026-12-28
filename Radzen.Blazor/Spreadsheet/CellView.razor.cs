@@ -125,7 +125,7 @@ public partial class CellView : CellBase, IDisposable
 
         var (formatted, color) = NumberFormat.ApplyWithColor(cell.FormatOrNull?.NumberFormat, cell.Value, cell.ValueType, Worksheet.Culture);
         numberFormatColor = color;
-        return formatted ?? cell.FormatGeneralText(Worksheet.Culture);
+        return formatted ?? Cell.FormatGeneralText(cell.Value, Worksheet.Culture);
     }
 
     private Type? ResolveRendererType()

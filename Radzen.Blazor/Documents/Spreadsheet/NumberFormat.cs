@@ -15,6 +15,9 @@ namespace Radzen.Documents.Spreadsheet;
 /// </summary>
 public static class NumberFormat
 {
+    internal const string InvalidDateText = "#######";
+    internal const double FirstSerialAfterMaxDate = 2958466;
+    private const double MinDateSerial = -693595;
 
     /// <summary>
     /// Applies a format code to a value and returns the formatted string.
@@ -53,7 +56,7 @@ public static class NumberFormat
 
         if (formatCode == "@")
         {
-            return (value.ToString(), null);
+            return (Cell.FormatGeneralText(value, culture), null);
         }
 
         if (type == CellDataType.String && value is string s)
@@ -84,7 +87,9 @@ public static class NumberFormat
 
         if (section.IsDate)
         {
-            text = FormatDate(section, value, type, number, culture);
+            text = value is DateTime || number is >= MinDateSerial and < FirstSerialAfterMaxDate
+                ? FormatDate(section, value, type, number, culture)
+                : InvalidDateText;
         }
         else
         {
@@ -344,6 +349,9 @@ public static class NumberFormat
 
         return double.TryParse(value?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out number);
     }
+
+    internal static bool DisplaysDate(string? formatCode, double number) =>
+        !IsGeneral(formatCode) && SelectSection(NumberFormatParser.Parse(formatCode), number).Section is { IsDate: true };
 
     private static (FormatSection? Section, bool ShowNegativeSign) SelectSection(ParsedFormat parsed, double value)
     {

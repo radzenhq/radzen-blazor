@@ -1121,8 +1121,8 @@ public class FilteringTests
         (InListCriterion Criterion, int[] Rows)[] cases =
         [
             (new() { Values = [1] }, [1, 2]),
-            (new() { Values = ["001"] }, [1, 2]),
-            (new() { Values = ["a"] }, [3]),
+            (new() { Values = ["001"] }, [2]),
+            (new() { Values = ["a"] }, [3, 4]),
             (new() { Values = [""] }, [5]),
             (new() { Values = [null] }, [5, 6, 7]),
             (new() { Values = ["NaN"] }, [11]),
@@ -1134,7 +1134,7 @@ public class FilteringTests
             (new() { Values = [new DateTime(2026, 1, 3)] }, [9]),
             (new() { DateGroups = [new() { Year = 2026 }] }, [8, 9]),
             (new() { DateGroups = [new() { Year = 2026, Day = 2 }] }, [8]),
-            (new() { Values = ["a", null], DateGroups = [new() { Year = 2025 }, new() { Year = 2026, Month = 1, Day = 3 }] }, [3, 5, 6, 7, 9]),
+            (new() { Values = ["a", null], DateGroups = [new() { Year = 2025 }, new() { Year = 2026, Month = 1, Day = 3 }] }, [3, 4, 5, 6, 7, 9]),
         ];
 
         foreach (var (criterion, rows) in cases)
@@ -1143,6 +1143,8 @@ public class FilteringTests
 
             Assert.Equal(rows, Enumerable.Range(1, values.Length).Where(row => !sheet.Rows.IsHidden(row)));
         }
+
+        Assert.False(new InListCriterion { Values = [""] }.Matches(null));
     }
 
     [Fact]
