@@ -26,9 +26,7 @@ public class MultiKeySortCommand : RangeSnapshotCommandBase
     public MultiKeySortCommand(Worksheet sheet, RangeRef range, SortKey[] keys, bool skipHeaderRow = false)
         : base(sheet)
     {
-        Range = !skipHeaderRow ? range
-            : range.Rows > 1 ? new RangeRef(new CellRef(range.Start.Row + 1, range.Start.Column), range.End)
-            : RangeRef.Invalid;
+        Range = skipHeaderRow ? WithoutHeaderRow(range) : range;
         this.keys = keys ?? throw new ArgumentNullException(nameof(keys));
     }
 

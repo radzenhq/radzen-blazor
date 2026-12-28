@@ -106,4 +106,9 @@ public abstract class RangeSnapshotCommandBase : ICommand, IProtectedCommand
     /// Performs the command-specific execution. The base class clears the snapshot before this is called.
     /// </summary>
     protected abstract bool DoExecute();
+
+    // Invalid if the range has no other rows: RangeRef would swap the inverted corners and include the header again.
+    private protected static RangeRef WithoutHeaderRow(RangeRef range) => range.Rows > 1
+        ? new RangeRef(new CellRef(range.Start.Row + 1, range.Start.Column), range.End)
+        : RangeRef.Invalid;
 }
