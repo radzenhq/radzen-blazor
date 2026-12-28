@@ -161,9 +161,6 @@ public class Cell
         return NumberFormat.Apply(format?.NumberFormat, Value, ValueType, culture) ?? FormatGeneralText(culture);
     }
 
-    /// <summary>
-    /// Formats the display text of a value that has no number format.
-    /// </summary>
     internal string? FormatGeneralText(CultureInfo culture) =>
         Value is double number ? NumberFormat.FormatGeneral(number, culture) : FormatValue(culture);
 

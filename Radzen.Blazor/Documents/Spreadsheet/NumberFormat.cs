@@ -157,9 +157,6 @@ public static class NumberFormat
         return result;
     }
 
-    /// <summary>
-    /// Formats a number without a number format as Excel does: up to 11 characters without the sign, or scientific notation.
-    /// </summary>
     internal static string FormatGeneral(double value, CultureInfo culture)
     {
         var number = Math.Abs(value);
