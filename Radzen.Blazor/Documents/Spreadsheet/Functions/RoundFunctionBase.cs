@@ -13,7 +13,6 @@ abstract class RoundFunctionBase : FormulaFunction
         new("num_digits", ParameterType.Single, isRequired: true)
     ];
 
-    // Seventeen digits identify every double.
     private const int MaxDigits = 17;
 
     protected abstract decimal Round(decimal value);
@@ -77,7 +76,6 @@ abstract class RoundFunctionBase : FormulaFunction
         return CellData.FromNumber(RoundToDigits(number, d));
     }
 
-    // Rounds decimal digits, like NumberFormat, because 4.35 * 100 is 434.99999999999994 in binary.
     private double RoundToDigits(double number, int digits)
     {
         if (number == 0 || !double.IsFinite(number))
@@ -94,13 +92,11 @@ abstract class RoundFunctionBase : FormulaFunction
             return number;
         }
 
-        // With more than 15 digits to keep, the digits after the 15th count too.
         if (digitsToKeep > NumberFormat.SignificantDigits)
         {
             text = value.ToString("R", CultureInfo.InvariantCulture);
         }
 
-        // A number far below the last kept digit can be too small for decimal, and ROUNDUP must not see zero.
         var scaled = digitsToKeep < 0 ? 0.01m : decimal.Parse(ShiftExponent(text, digits), NumberStyles.Float, CultureInfo.InvariantCulture);
         var rounded = Round(scaled).ToString(CultureInfo.InvariantCulture);
         var result = double.Parse(ShiftExponent(rounded, -digits), NumberStyles.Float, CultureInfo.InvariantCulture);
