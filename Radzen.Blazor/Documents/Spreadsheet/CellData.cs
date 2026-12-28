@@ -742,6 +742,11 @@ public class CellData : IComparable, IComparable<CellData>
             };
         }
 
+        if (Type is CellDataType.Number or CellDataType.Date && TryParseCriteriaDate(operand, out var dateOperand))
+        {
+            return IsEqualTo(FromDate(dateOperand));
+        }
+
         if (IsEmpty)
         {
             return operand.Length == 0;
@@ -750,12 +755,26 @@ public class CellData : IComparable, IComparable<CellData>
         return string.Equals(cellString, operand, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool TryParseCriteriaDate(string operand, out DateTime date)
+    {
+        date = default;
+
+        return CanBeDate(operand) &&
+               DateTime.TryParse(operand, CultureInfo.InvariantCulture, DateTimeStyles.NoCurrentDateDefault, out date) &&
+               date.Year >= 1900;
+    }
+
     private bool EvaluateNumericComparison(string op, string operand)
     {
         if (!double.TryParse(operand, NumberStyles.Any, CultureInfo.InvariantCulture, out var numericValue))
         {
-            // Text-ordering comparisons (e.g. ">m") are not supported.
-            return false;
+            if (!TryParseCriteriaDate(operand, out var dateValue))
+            {
+                // Text-ordering comparisons (e.g. ">m") are not supported.
+                return false;
+            }
+
+            numericValue = dateValue.ToNumber();
         }
 
         double cellValue;
