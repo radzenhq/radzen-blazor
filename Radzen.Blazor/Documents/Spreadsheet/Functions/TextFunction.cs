@@ -81,7 +81,7 @@ class TextFunction : FormulaFunction
             return CellData.FromError(CellError.Value);
         }
 
-        return CellData.FromString(text);
+        return text == NumberFormat.InvalidDateText ? CellData.FromError(CellError.Value) : CellData.FromString(text);
     }
 
     private static bool TryCoerceToDouble(CellData valueArg, out double number)

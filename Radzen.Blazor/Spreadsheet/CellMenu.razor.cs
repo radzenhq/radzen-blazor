@@ -74,7 +74,7 @@ public partial class CellMenu : ComponentBase
     [Parameter]
     public EventCallback CustomFilter { get; set; }
 
-    private readonly HashSet<object?> selectedFilterValues = [];
+    private readonly HashSet<object?> selectedFilterValues = new(InListCriterion.IgnoreCase);
     private HashSet<object?> initialFilterValues = [];
     private List<(string Text, object? Value)>? cachedAvailableValues;
     private bool? cachedShowBlank;
@@ -143,7 +143,7 @@ public partial class CellMenu : ComponentBase
     private static object? GetFilterValue(Cell cell)
     {
         var value = cell.GetFilterValue();
-        return InListCriterion.IsBlank(value) ? null : value;
+        return InListCriterion.IsBlank(value) ? null : value as FilterDateGroup ?? (object?)cell.GetFilterText(cell.Worksheet.Culture);
     }
 
     private sealed class FilterColumnVisitor : FilterCriterionVisitorBase
@@ -397,7 +397,8 @@ public partial class CellMenu : ComponentBase
                     {
                         Column = Column,
                         Values = [.. selectedFilterValues.Where(value => value is not FilterDateGroup)],
-                        DateGroups = [.. selectedFilterValues.OfType<FilterDateGroup>()]
+                        DateGroups = [.. selectedFilterValues.OfType<FilterDateGroup>()],
+                        TextCulture = Worksheet.Culture
                     },
                     columnRange
                 );
@@ -451,21 +452,11 @@ public partial class CellMenu : ComponentBase
                     continue;
                 }
 
-                var text = value switch
-                {
-                    FilterDateGroup date => date.ToDate().ToString(Worksheet.Culture),
-                    double number => number.ToString(Worksheet.Culture),
-                    _ => cell.GetValueAsString()
-                };
-
-                if (!string.IsNullOrEmpty(text))
-                {
-                    uniqueValues.Add((text, value));
-                }
+                uniqueValues.Add((value is FilterDateGroup date ? date.ToDate().ToString(Worksheet.Culture) : (string)value, value));
             }
 
             availableValues = [.. uniqueValues
-                .DistinctBy(x => x.Value)
+                .DistinctBy(x => x.Value, InListCriterion.IgnoreCase)
                 .OrderBy(x => x.Value is FilterDateGroup date ? date.ToDate().ToString("s", CultureInfo.InvariantCulture) : x.Text)];
         }
 

@@ -188,7 +188,7 @@ public class CellMenuFilterSelectionTests
         Toggle(menu, "1");
         ClickOk(menu);
 
-        Assert.Equal([2d], Assert.IsType<InListCriterion>(applied!.Criterion).Values);
+        Assert.Equal(["2"], Assert.IsType<InListCriterion>(applied!.Criterion).Values);
     }
 
     [Fact]
@@ -315,7 +315,7 @@ public class CellMenuFilterSelectionTests
         Toggle(menu, "250");
         ClickOk(menu);
 
-        Assert.Equal([150d], Assert.IsType<InListCriterion>(applied!.Criterion).Values);
+        Assert.Equal(["150"], Assert.IsType<InListCriterion>(applied!.Criterion).Values);
     }
 
     [Fact]
@@ -393,5 +393,42 @@ public class CellMenuFilterSelectionTests
         stream.Position = 0;
 
         Assert.Equal([false, true, true, false], HiddenRows(Workbook.LoadFromStream(stream).Sheets[0]));
+    }
+
+    [Fact]
+    public void Menu_ListsTheDisplayedTextOnce()
+    {
+        using var ctx = CreateContext();
+        var sheet = CreateSheet(1.01, 0.99, 2, "Apple", "apple", 0);
+        sheet.Workbook.Culture = CultureInfo.InvariantCulture;
+        sheet.Cells[6, 0].Format.NumberFormat = "0;-0;;@";
+        sheet.Cells[1, 0].Format.NumberFormat = sheet.Cells[2, 0].Format.NumberFormat = "$0.0";
+        Filter(sheet, "$1.0", "APPLE");
+        SheetFilter? applied = null;
+
+        var menu = Render(ctx, sheet, filter => applied = filter);
+        Assert.Equal(new Dictionary<string, bool> { ["$1.0"] = true, ["0"] = false, ["2"] = false, ["Apple"] = true }, ValueStates(menu));
+
+        menu.FindComponents<RadzenCheckBox<bool>>()[0].Find("input").Change(false);
+        ClickOk(menu);
+        Assert.Equal(["Apple"], Assert.IsType<InListCriterion>(applied!.Criterion).Values);
+    }
+
+    [Fact]
+    public void Ok_KeepsTheFilteredRowsWhenTheCultureChanges()
+    {
+        using var ctx = CreateContext();
+        var sheet = CreateSheet(1.5, 2.5, 3.5);
+        sheet.Workbook.Culture = CultureInfo.GetCultureInfo("de-DE");
+        Filter(sheet, 1.5);
+        SheetFilter? applied = null;
+
+        var menu = Render(ctx, sheet, filter => applied = filter);
+        Toggle(menu, "3,5");
+        ClickOk(menu);
+        sheet.Workbook.Culture = CultureInfo.InvariantCulture;
+        AddColumnFilter(sheet, applied!.Criterion);
+
+        Assert.Equal([false, true, false], HiddenRows(sheet));
     }
 }

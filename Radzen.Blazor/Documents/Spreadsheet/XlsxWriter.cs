@@ -2549,7 +2549,7 @@ class XlsxWriter(Workbook sourceWorkbook)
 
             foreach (var filter in sheet.Filters)
             {
-                var filterColumn = CreateFilterColumn(filter, sheet.AutoFilter.Range.Value);
+                var filterColumn = CreateFilterColumn(sheet, filter, sheet.AutoFilter.Range.Value);
                 if (filterColumn is not null)
                 {
                     autoFilter.Add(filterColumn);
@@ -2869,7 +2869,7 @@ class XlsxWriter(Workbook sourceWorkbook)
         }
     }
 
-    private static XElement? CreateFilterColumn(SheetFilter filter, RangeRef autoFilterRange)
+    private static XElement? CreateFilterColumn(Worksheet sheet, SheetFilter filter, RangeRef autoFilterRange)
     {
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 
@@ -2931,7 +2931,7 @@ class XlsxWriter(Workbook sourceWorkbook)
             {
                 return new XElement(XName.Get("filterColumn", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                     new XAttribute("colId", colId),
-                    SerializeFilterCriterion(filter.Criterion, colId));
+                    SerializeFilterCriterion(sheet, autoFilterRange, filter.Criterion, colId));
             }
         }
         else if (filter.Criterion is OrCriterion orCriterion)
@@ -2944,7 +2944,7 @@ class XlsxWriter(Workbook sourceWorkbook)
                 {
                     return new XElement(XName.Get("filterColumn", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                         new XAttribute("colId", colId),
-                        SerializeFilterCriterion(filter.Criterion, colId));
+                        SerializeFilterCriterion(sheet, autoFilterRange, filter.Criterion, colId));
                 }
             }
         }
@@ -2958,7 +2958,7 @@ class XlsxWriter(Workbook sourceWorkbook)
                 {
                     return new XElement(XName.Get("filterColumn", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                         new XAttribute("colId", colId),
-                        SerializeFilterCriterion(filter.Criterion, colId));
+                        SerializeFilterCriterion(sheet, autoFilterRange, filter.Criterion, colId));
                 }
             }
         }
@@ -2966,7 +2966,43 @@ class XlsxWriter(Workbook sourceWorkbook)
         return null;
     }
 
-    private static XElement SerializeFilterCriterion(FilterCriterion criterion, int columnIndex)
+    private static IEnumerable<object> GetFilterItems(Worksheet sheet, RangeRef range, InListCriterion criterion)
+    {
+        var cellItems = new List<(object Key, object Item)>();
+        var needsCells = criterion.Values.Any(value => value is not (null or DateTime));
+
+        for (var row = range.Start.Row + 1; needsCells && row <= range.End.Row; row++)
+        {
+            if (criterion.Matches(sheet, row) &&
+                sheet.Cells.TryGet(row, criterion.Column, out var cell) &&
+                cell.GetSavedFilterText() is { Length: > 0 } text)
+            {
+                cellItems.Add((cell.GetFilterText(criterion.TextCulture ?? sheet.Culture)!, text));
+
+                if (NumericCoercion.TryCoerceToDouble(cell.Value, out var number))
+                {
+                    cellItems.Add((number, number >= 1 && cell.TryGetDateGroup(out var date) ? date : text));
+                }
+            }
+        }
+
+        var itemsByKey = cellItems.ToLookup(cell => cell.Key, cell => cell.Item, InListCriterion.IgnoreCase);
+
+        return criterion.Values.OfType<object>()
+            .Select(value => value is string text ? InListCriterion.TrimSpaces(text)! : value)
+            .Distinct(InListCriterion.IgnoreCase).SelectMany<object, object>(value =>
+        {
+            if (value is DateTime date)
+            {
+                return [FilterDateGroup.FromDate(date)];
+            }
+
+            var key = value is not string && NumericCoercion.TryCoerceToDouble(value, out var number) ? number : value;
+            return itemsByKey.Contains(key) ? itemsByKey[key] : [FormatValueInvariant(value)];
+        }).Concat(criterion.DateGroups).Distinct(InListCriterion.IgnoreCase)!;
+    }
+
+    private static XElement SerializeFilterCriterion(Worksheet sheet, RangeRef autoFilterRange, FilterCriterion criterion, int columnIndex)
     {
         return criterion switch
         {
@@ -2979,9 +3015,9 @@ class XlsxWriter(Workbook sourceWorkbook)
 
             InListCriterion inListCriterion => new XElement(XName.Get("filters", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                 inListCriterion.Values.Contains(null) ? new XAttribute("blank", "1") : null,
-                inListCriterion.Values.Where(v => v is not (null or DateTime)).Select(v => new XElement(XName.Get("filter", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
-                    new XAttribute("val", FormatValueInvariant(v)))),
-                inListCriterion.DateGroups.Concat(inListCriterion.Values.OfType<DateTime>().Select(FilterDateGroup.FromDate)).Distinct().Select(SerializeDateGroup)),
+                GetFilterItems(sheet, autoFilterRange, inListCriterion).OrderBy(item => item is FilterDateGroup).Select(item => item is FilterDateGroup date
+                    ? SerializeDateGroup(date)
+                    : new XElement(XName.Get("filter", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"), new XAttribute("val", item)))),
 
             _ => new XElement(XName.Get("customFilters", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                 SerializeCustomFilter(criterion))

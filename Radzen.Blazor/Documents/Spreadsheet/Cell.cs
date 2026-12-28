@@ -115,20 +115,18 @@ public class Cell
 
     internal bool TryGetDateGroup([NotNullWhen(true)] out FilterDateGroup? group)
     {
-        const double firstSerialAfterMaxDate = 2958466;
-
         group = null;
 
         var formatCode = format?.NumberFormat;
 
         if (Value is DateTime date)
         {
-            if (NumberFormat.IsGeneral(formatCode) || NumberFormat.IsDateFormat(formatCode))
+            if (NumberFormat.IsGeneral(formatCode) || NumberFormat.DisplaysDate(formatCode, date.ToNumber()))
             {
                 group = FilterDateGroup.FromDate(date);
             }
         }
-        else if (Value is double number and >= 1 and < firstSerialAfterMaxDate && NumberFormat.IsDateFormat(formatCode ?? ""))
+        else if (Value is double number and >= 1 and < NumberFormat.FirstSerialAfterMaxDate && NumberFormat.DisplaysDate(formatCode, number))
         {
             group = FilterDateGroup.FromDate(number.ToDate());
         }
@@ -158,11 +156,32 @@ public class Cell
     /// </summary>
     internal string? FormatDisplayText(CultureInfo culture)
     {
-        return NumberFormat.Apply(format?.NumberFormat, Value, ValueType, culture) ?? FormatGeneralText(culture);
+        return NumberFormat.Apply(format?.NumberFormat, Value, ValueType, culture) ?? FormatGeneralText(Value, culture);
     }
 
-    internal string? FormatGeneralText(CultureInfo culture) =>
-        Value is double number ? NumberFormat.FormatGeneral(number, culture) : FormatValue(culture);
+    internal string? GetFilterText(CultureInfo culture) => GetFilterText(format?.NumberFormat, Value, ValueType, culture);
+
+    internal string? GetSavedFilterText()
+    {
+        if (Value is not DateTime date)
+        {
+            return GetFilterText(CultureInfo.InvariantCulture);
+        }
+
+        var formatCode = NumberFormat.IsGeneral(format?.NumberFormat) ? "mm/dd/yyyy" : format?.NumberFormat;
+
+        return GetFilterText(formatCode, date.ToNumber(), CellDataType.Number, CultureInfo.InvariantCulture);
+    }
+
+    private static string? GetFilterText(string? formatCode, object? value, CellDataType type, CultureInfo culture)
+    {
+        var text = NumberFormat.Apply(formatCode, value, type, culture);
+
+        return InListCriterion.TrimSpaces(string.IsNullOrEmpty(text) ? FormatGeneralText(value, culture) : text);
+    }
+
+    internal static string? FormatGeneralText(object? value, CultureInfo culture) =>
+        value is double number ? NumberFormat.FormatGeneral(number, culture) : FormatValue(value, culture);
 
     internal Format? GetEffectiveFormat()
     {
@@ -258,17 +277,17 @@ public class Cell
     /// Gets the value of the cell as a string, formatted with the workbook culture so that the
     /// text round-trips through <see cref="SetValue"/> under the same culture.
     /// </summary>
-    public string? GetValueAsString() => FormatValue(Culture);
+    public string? GetValueAsString() => FormatValue(Value, Culture);
 
-    private string? FormatValue(CultureInfo culture)
+    private static string? FormatValue(object? value, CultureInfo culture)
     {
-        return Value switch
+        return value switch
         {
             null => null,
             CellError error => error.ToString(),
             string str => str,
             IFormattable formattable => formattable.ToString(null, culture),
-            _ => Value.ToString()
+            _ => value.ToString()
         };
     }
 

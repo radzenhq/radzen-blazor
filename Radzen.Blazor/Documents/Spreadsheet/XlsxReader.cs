@@ -2426,7 +2426,7 @@ static class XlsxReader
                 values.Add(null);
             }
 
-            return new InListCriterion { Column = columnIndex, Values = [.. values], DateGroups = dateGroups };
+            return new InListCriterion { Column = columnIndex, Values = [.. values], DateGroups = dateGroups, TextCulture = CultureInfo.InvariantCulture };
         }
 
         throw new NotSupportedException($"Filter element type {element.Name.LocalName} is not supported for deserialization.");

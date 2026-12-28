@@ -71,6 +71,6 @@ public class FormatCellsDialogTests : TestContext
     {
         var cut = RenderDialog(sampleValue: 2000d / 3);
         var markup = cut.Markup;
-        Assert.Contains(666.6666667.ToString(), markup);
+        Assert.Contains("666.6666667", markup);
     }
 }
