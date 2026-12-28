@@ -203,4 +203,32 @@ public class FormulaLexerTests
 
         Assert.Equal(FormulaTokenType.None, tokens[^1].Type);
     }
+
+    [Theory]
+    [InlineData("=A1\u00a0")]
+    [InlineData("=A1#")]
+    [InlineData("=A1@")]
+    [InlineData("=1e")]
+    [InlineData("=1.2.")]
+    [InlineData("=0x")]
+    [InlineData("=99999999999999999999")]
+    public void FormulaLexer_ShouldScanToTheEnd_WhileTheFormulaIsTyped(string expression)
+    {
+        var tokens = FormulaLexer.Scan(expression, strict: false);
+
+        Assert.Equal(FormulaTokenType.None, tokens[^1].Type);
+        Assert.Equal(expression.Length, tokens[^1].End);
+    }
+
+    [Theory]
+    [InlineData("=A1\u00a0+1", 1d)]
+    [InlineData("=A1#", CellError.Name)]
+    [InlineData("=1e", CellError.Name)]
+    public void Formula_ShouldAcceptANonBreakingSpace_AndRejectIncompleteInput(string formula, object expected)
+    {
+        var sheet = new Workbook().AddSheet("Sheet1", 5, 5);
+        sheet.Cells["B1"].Formula = formula;
+
+        Assert.Equal(expected, sheet.Cells["B1"].Value);
+    }
 }

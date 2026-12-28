@@ -487,7 +487,7 @@ internal class FormulaLexer(string expression, bool strict = true)
                 Advance(1);
                 return new FormulaToken(FormulaTokenType.Colon, ":");
             case >= '0' and <= '9':
-                return ScanNumericLiteral();
+                return ScanNumber();
             case '_':
             case (>= 'a' and <= 'z') or (>= 'A' and <= 'Z'):
                 return ScanIdentifier();
@@ -573,6 +573,20 @@ internal class FormulaLexer(string expression, bool strict = true)
         var unknown = new FormulaToken(FormulaTokenType.Unknown, Peek().ToString());
         Advance(1);
         return unknown;
+    }
+
+    private FormulaToken ScanNumber()
+    {
+        var start = position;
+
+        try
+        {
+            return ScanNumericLiteral();
+        }
+        catch (InvalidOperationException) when (!strict)
+        {
+            return new FormulaToken(FormulaTokenType.Unknown, expression[start..position]);
+        }
     }
 
     private FormulaToken ScanNumericLiteral()
@@ -873,36 +887,6 @@ internal class FormulaLexer(string expression, bool strict = true)
 
             switch (Peek())
             {
-                case '\0':
-                case ' ':
-                case '\r':
-                case '\n':
-                case '\t':
-                case '%':
-                case '&':
-                case '(':
-                case ')':
-                case '*':
-                case '+':
-                case ',':
-                case '-':
-                case '.':
-                case '/':
-                case ':':
-                case ';':
-                case '<':
-                case '=':
-                case '>':
-                case '?':
-                case ']':
-                case '^':
-                case '{':
-                case '|':
-                case '}':
-                case '~':
-                case '"':
-                case '\'':
-                    return CreateIdentifierToken(expression[startOffset..position], hasLetters, hasNumbers);
                 case >= '0' and <= '9':
                     hasNumbers = true;
                     if (position == startOffset)
@@ -943,7 +927,7 @@ internal class FormulaLexer(string expression, bool strict = true)
                         continue;
                     }
 
-                    throw new InvalidOperationException($"Unexpected character '{Peek()}' at position {position}.");
+                    return CreateIdentifierToken(expression[startOffset..position], hasLetters, hasNumbers);
             }
         }
     }
