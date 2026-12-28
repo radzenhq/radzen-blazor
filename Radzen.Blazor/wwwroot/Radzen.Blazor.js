@@ -9823,7 +9823,7 @@ class SheetEditor {
 
   onPaste = (e) => {
     e.preventDefault();
-    const text = e.clipboardData.getData('text/plain');
+    const text = e.clipboardData.getData('text/plain').replace(/\r\n/g, '\n').replace(/\n$/, '');
     const selection = getSelection();
     if (!selection.rangeCount) return;
     selection.deleteFromDocument();

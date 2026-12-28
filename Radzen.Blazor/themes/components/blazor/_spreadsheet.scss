@@ -291,12 +291,14 @@ $spreadsheet-splitter-background-color: var(--rz-base-200) !default;
 }
 
 .rz-spreadsheet-editor > .rz-spreadsheet-editor-input {
+    white-space: pre-wrap;
     color: transparent;
     caret-color: var(--rz-text-color);
     outline: none;
 }
 
 .rz-spreadsheet-editor-highlight {
+    white-space: pre-wrap;
     position: absolute;
     inset: 0;
     pointer-events: none;
