@@ -90,6 +90,32 @@ public class TableXlsxRoundTripTests
     }
 
     [Fact]
+    public void Save_ShouldNameCountTotalsAsExcelDoes()
+    {
+        var (wb, ws) = Build("Sales");
+        var t = ws.Tables[0];
+        t.ShowTotals = true;
+        t.Columns[0].TotalsCalculation = TotalsCalculation.Count;
+        t.Columns[1].TotalsCalculation = TotalsCalculation.CountNumbers;
+
+        using var ms = new MemoryStream();
+        wb.SaveToStream(ms);
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: true))
+        using (var reader = new StreamReader(zip.GetEntry("xl/tables/table1.xml")!.Open()))
+        {
+            var xml = reader.ReadToEnd();
+            Assert.Contains("name=\"Region\" totalsRowFunction=\"count\"", xml);
+            Assert.Contains("name=\"Product\" totalsRowFunction=\"countNums\"", xml);
+        }
+
+        ms.Position = 0;
+        var sheet = Workbook.LoadFromStream(ms).Sheets[0];
+        var row = sheet.Tables[0].Range.End.Row;
+        Assert.Equal(4d, sheet.Cells[row, 0].Value);
+        Assert.Equal(0d, sheet.Cells[row, 1].Value);
+    }
+
+    [Fact]
     public void RoundTrip_ShouldPreserveStyleAndStripingToggles()
     {
         var (wb, ws) = Build("T");

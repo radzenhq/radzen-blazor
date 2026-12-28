@@ -304,8 +304,8 @@ class XlsxWriter(Workbook sourceWorkbook)
         TotalsCalculation.None => "none",
         TotalsCalculation.Sum => "sum",
         TotalsCalculation.Average => "average",
-        TotalsCalculation.Count => "countNums",   // Excel reverses these — see ECMA-376
-        TotalsCalculation.CountNumbers => "count",
+        TotalsCalculation.Count => "count",
+        TotalsCalculation.CountNumbers => "countNums",
         TotalsCalculation.Min => "min",
         TotalsCalculation.Max => "max",
         TotalsCalculation.StdDev => "stdDev",
@@ -318,8 +318,8 @@ class XlsxWriter(Workbook sourceWorkbook)
     {
         "sum" => TotalsCalculation.Sum,
         "average" => TotalsCalculation.Average,
-        "countNums" => TotalsCalculation.Count,
-        "count" => TotalsCalculation.CountNumbers,
+        "countNums" => TotalsCalculation.CountNumbers,
+        "count" => TotalsCalculation.Count,
         "min" => TotalsCalculation.Min,
         "max" => TotalsCalculation.Max,
         "stdDev" => TotalsCalculation.StdDev,

@@ -92,4 +92,54 @@ public class SubtotalFunctionTests
         sheet.Cells["B1"].Formula = "=SUBTOTAL(109,A2:A5)";
         Assert.Equal(290d, sheet.Cells["B1"].Value); // 120 + 150 + 20 (excludes hidden 10)
     }
+
+    [Theory]
+    [InlineData(6, 20250)]
+    [InlineData(7, 15)]
+    [InlineData(8, 12.24744871391589)]
+    [InlineData(10, 225)]
+    [InlineData(11, 150)]
+    public void ShouldSupportProductAndDeviationCodes(int code, double expected)
+    {
+        sheet.Cells["A2"].Value = 15;
+        sheet.Cells["A3"].Value = 30;
+        sheet.Cells["A4"].Value = "x";
+        sheet.Cells["A5"].Value = 45;
+
+        sheet.Cells["B1"].Formula = $"=SUBTOTAL({code},A2:A5)";
+        sheet.Cells["B2"].Formula = $"=SUBTOTAL({code + 100},A2:A5)";
+
+        Assert.Equal(expected, (double)sheet.Cells["B1"].Value!, 10);
+        Assert.Equal(sheet.Cells["B1"].Value, sheet.Cells["B2"].Value);
+    }
+
+    [Theory]
+    [InlineData(103, 2)]
+    [InlineData(3, 3)]
+    public void ShouldCountHiddenRowsOnlyBelow100(int code, double expected)
+    {
+        sheet.Cells["A2"].Value = "Ann";
+        sheet.Cells["A3"].Value = "Ben";
+        sheet.Cells["A4"].Value = "Cid";
+        sheet.Rows.Hide(2);
+
+        sheet.Cells["B1"].Formula = $"=SUBTOTAL({code},A2:A5)";
+
+        Assert.Equal(expected, sheet.Cells["B1"].Value);
+    }
+
+    [Fact]
+    public void ShouldIgnoreErrorsInHiddenRowsWith109()
+    {
+        sheet.Cells["A2"].Value = 120;
+        sheet.Cells["A3"].Formula = "=1/0";
+        sheet.Cells["A4"].Value = 150;
+        sheet.Rows.Hide(2);
+
+        sheet.Cells["B1"].Formula = "=SUBTOTAL(109,A2:A4)";
+        sheet.Cells["B2"].Formula = "=SUBTOTAL(9,A2:A4)";
+
+        Assert.Equal(270d, sheet.Cells["B1"].Value);
+        Assert.Equal(CellError.Div0, sheet.Cells["B2"].Value);
+    }
 }
