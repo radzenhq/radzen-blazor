@@ -982,7 +982,7 @@ class InlineParser
 
     private static readonly Regex EscapeRegex = new(@"\\([!-/:-@\[-`{-~])", RegexOptions.Compiled);
 
-    // CommonMark 0.31.2, 6.3 Links: labels match after case folding and collapsing whitespace. Escapes are ignored because MarkdownWriter adds them to labels.
+    // CommonMark 0.31.2, 6.3 Links: labels match after case folding and collapsing whitespace.
     internal static string NormalizeLabel(string label) => string.Join(Space, EscapeRegex.Replace(label, "$1").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
 
     private bool ReplaceOpener(int openerIndex, InlineContainer parent)
