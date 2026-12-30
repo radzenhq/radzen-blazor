@@ -330,6 +330,17 @@ public partial class Worksheet
         return removed;
     }
 
+    private void UpdateGeneratedTotals(List<GeneratedTotals> generatedTotals)
+    {
+        foreach (var totals in generatedTotals)
+        {
+            if (tables.Contains(totals.Table))
+            {
+                totals.Table.UpdateGeneratedTotals(totals);
+            }
+        }
+    }
+
     private void ShiftStructures(int index, int count, bool isRow)
     {
         ShiftTables(table => count > 0
@@ -935,6 +946,11 @@ public partial class Worksheet
     {
         var count = endIndex - startIndex + 1;
 
+        var generatedTotals = tables
+            .Where(table => table.Range.End.Row < startIndex || table.Range.End.Row > endIndex)
+            .Select(table => table.CaptureGeneratedTotals())
+            .ToList();
+
         RemoveFormulaCells(cell => cell.Address.Row >= startIndex && cell.Address.Row <= endIndex);
 
         Cells.ShiftRowsUp(startIndex, count);
@@ -949,6 +965,8 @@ public partial class Worksheet
         }
 
         Workbook.AdjustFormulas(this, new AxisShift(startIndex, -count, IsRow: true));
+
+        UpdateGeneratedTotals(generatedTotals);
 
         RowCount -= count;
 
@@ -1073,6 +1091,8 @@ public partial class Worksheet
 
     private void InsertRowCore(int rowIndex, int count)
     {
+        var generatedTotals = tables.Select(table => table.CaptureGeneratedTotals()).ToList();
+
         // Sparse shift - O(populated cells) instead of O(rows x columns)
         Cells.ShiftRowsDown(rowIndex, count);
 
@@ -1083,6 +1103,8 @@ public partial class Worksheet
         ShiftStructures(rowIndex, count, isRow: true);
 
         Workbook.AdjustFormulas(this, new AxisShift(rowIndex, count, IsRow: true));
+
+        UpdateGeneratedTotals(generatedTotals);
 
         // Increase the row count last so the axis change event fires after every shift
         // is in place. Doing it first would re-render the grid (and the selection overlay)

@@ -411,6 +411,7 @@ public class Table
 
         range = newRange;
         Filter = new AutoFilter(Worksheet, range);
+        ForgetEmptyTotals();
         Worksheet.OnTablesChanged();
     }
 
@@ -554,6 +555,7 @@ public class Table
         columns.AddRange(state.Columns);
         Reindex();
         Filter.Range = range;
+        ForgetEmptyTotals();
         Worksheet.OnTablesChanged();
     }
 
@@ -573,32 +575,38 @@ public class Table
         }
     }
 
-    internal void ApplyTotalsCalculation(int columnIndex)
+    internal GeneratedTotals CaptureGeneratedTotals() =>
+        new(this, [.. columns.Where(column => column.IsTotalGenerated)]);
+
+    internal void UpdateGeneratedTotals(GeneratedTotals before)
     {
-        if (!showTotals)
+        foreach (var column in before.Columns)
         {
-            return;
+            ApplyTotalsCalculation(column.Index);
         }
 
-        var col = columns[columnIndex];
-        var totalsRow = range.End.Row;
-        var sheetCol = range.Start.Column + columnIndex;
-        var cell = Worksheet.Cells[totalsRow, sheetCol];
+        ForgetEmptyTotals();
+    }
 
-        if (col.TotalsCalculation == TotalsCalculation.None)
+    private void ForgetEmptyTotals()
+    {
+        if (DataBodyRange != RangeRef.Invalid)
         {
-            cell.Formula = null;
-            return;
+            foreach (var column in columns)
+            {
+                column.HasEmptyTotal = false;
+            }
         }
-        if (col.TotalsCalculation == TotalsCalculation.Custom)
-        {
-            // Custom retains whatever the caller put in via TotalsRowFormula; do not overwrite.
-            return;
-        }
+    }
 
+    internal static object? EmptyTotal(TotalsCalculation calculation) =>
+        calculation is TotalsCalculation.Average or TotalsCalculation.StdDev or TotalsCalculation.Var ? null : 0d;
+
+    internal static string SubtotalFormula(TotalsCalculation calculation, RangeRef data)
+    {
         // SUBTOTAL function codes per Excel: 109=SUM, 101=AVERAGE, 103=COUNTA, 102=COUNT,
         // 105=MIN, 104=MAX, 107=STDEV, 110=VAR. Codes 100+ skip hidden rows (filtered).
-        var subtotalCode = col.TotalsCalculation switch
+        var subtotalCode = calculation switch
         {
             TotalsCalculation.Sum => 109,
             TotalsCalculation.Average => 101,
@@ -611,14 +619,52 @@ public class Table
             _ => 109,
         };
 
-        var dataStart = new CellRef(showHeaderRow ? range.Start.Row + 1 : range.Start.Row, sheetCol);
-        var dataEnd = new CellRef(totalsRow - 1, sheetCol);
-        cell.Formula = $"=SUBTOTAL({subtotalCode.ToString(CultureInfo.InvariantCulture)},{dataStart}:{dataEnd})";
+        return $"=SUBTOTAL({subtotalCode.ToString(CultureInfo.InvariantCulture)},{data.Start}:{data.End})";
+    }
+
+    internal void ApplyTotalsCalculation(int columnIndex)
+    {
+        if (!showTotals)
+        {
+            return;
+        }
+
+        var col = columns[columnIndex];
+        var totalsRow = range.End.Row;
+        var sheetCol = range.Start.Column + columnIndex;
+        var cell = Worksheet.Cells[totalsRow, sheetCol];
+
+        col.HasEmptyTotal = false;
+
+        if (col.TotalsCalculation == TotalsCalculation.None)
+        {
+            cell.Formula = null;
+            return;
+        }
+        if (col.TotalsCalculation == TotalsCalculation.Custom)
+        {
+            // Custom retains whatever the caller put in via TotalsRowFormula; do not overwrite.
+            return;
+        }
+
+        var data = col.Range;
+
+        if (data == RangeRef.Invalid)
+        {
+            cell.Formula = null;
+            cell.Value = EmptyTotal(col.TotalsCalculation);
+            col.HasEmptyTotal = true;
+            return;
+        }
+
+        cell.Formula = SubtotalFormula(col.TotalsCalculation, data);
     }
 
 }
 
 internal readonly record struct TableState(RangeRef Range, bool ShowHeaderRow, bool ShowTotals, TableColumn[] Columns);
+
+internal readonly record struct GeneratedTotals(Table Table, TableColumn[] Columns);
 
 internal enum TableShift
 {
@@ -648,6 +694,31 @@ public class TableColumn
         customName = source.customName;
         totalsCalculation = source.totalsCalculation;
         formula = source.formula;
+        HasEmptyTotal = source.HasEmptyTotal;
+    }
+
+    internal bool HasEmptyTotal { get; set; }
+
+    internal bool IsTotalGenerated
+    {
+        get
+        {
+            if (totalsCalculation is TotalsCalculation.None or TotalsCalculation.Custom || TotalsCell is not { } address)
+            {
+                return false;
+            }
+
+            table.Worksheet.Cells.TryGet(address.Row, address.Column, out var cell);
+
+            var data = Range;
+
+            if (data == RangeRef.Invalid)
+            {
+                return HasEmptyTotal && cell?.Formula is null && Equals(cell?.Value, Table.EmptyTotal(totalsCalculation));
+            }
+
+            return cell?.Formula == Table.SubtotalFormula(totalsCalculation, data);
+        }
     }
 
     internal TableColumn WithIndex(int newIndex) => newIndex == index ? this : new TableColumn(table, newIndex, this);
@@ -706,8 +777,14 @@ public class TableColumn
                 return;
             }
 
+            var clearsTotal = value == TotalsCalculation.None && IsTotalGenerated;
             totalsCalculation = value;
             table.ApplyTotalsCalculation(index);
+
+            if (clearsTotal && Range == RangeRef.Invalid && TotalsCell is { } totals)
+            {
+                table.Worksheet.Cells[totals.Row, totals.Column].Value = null;
+            }
         }
     }
 
