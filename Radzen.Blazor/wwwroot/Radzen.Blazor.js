@@ -3199,12 +3199,22 @@ window.Radzen = {
     }
 
     if (position && !(disableSmartPosition === true && x != null && y != null)) {
+      // A tooltip above or below the target starts at the edge of the target.
+      var tooltipAnchor = function () {
+        return isRTL ? parentRect.right - rect.width : parentRect.left;
+      };
+
+      // It is moved along that edge to stay in the viewport instead of changing its side.
+      var tooltipInlinePosition = function () {
+        return Math.max(0, Math.min(tooltipAnchor(), window.innerWidth - rect.width));
+      };
+
       var tooltipPlacement = function (side) {
         switch (side) {
           case 'left':  return { left: parentRect.left - rect.width - 5, top: parentRect.top };
           case 'right': return { left: parentRect.right + 10, top: parentRect.top };
-          case 'top':   return { left: isRTL ? parentRect.right - rect.width : parentRect.left, top: parentRect.top - rect.height + 5 };
-          default:      return { left: isRTL ? parentRect.right - rect.width : parentRect.left, top: parentRect.bottom + 20 };
+          case 'top':   return { left: tooltipInlinePosition(), top: parentRect.top - rect.height + 5 };
+          default:      return { left: tooltipInlinePosition(), top: parentRect.bottom + 20 };
         }
       };
 
@@ -3306,6 +3316,18 @@ window.Radzen = {
       left = placement.left;
       top = placement.top;
 
+      // The arrow keeps pointing at the target when the tooltip is moved along its edge.
+      var arrowOffset = 0;
+      if (resolvedPosition == 'top' || resolvedPosition == 'bottom') {
+        arrowOffset = isRTL ? left - tooltipAnchor() : tooltipAnchor() - left;
+        arrowOffset = Math.max(0, Math.min(arrowOffset, rect.width - 24));
+      }
+      if (arrowOffset > 0) {
+        popup.style.setProperty('--rz-tooltip-arrow-offset', arrowOffset + 'px');
+      } else {
+        popup.style.removeProperty('--rz-tooltip-arrow-offset');
+      }
+
       if (resolvedPosition != position) {
         position = resolvedPosition;
         if (instance && callback) {
@@ -3315,6 +3337,7 @@ window.Radzen = {
     }
 
     if (disableSmartPosition && x != null && y != null) {
+        popup.style.removeProperty('--rz-tooltip-arrow-offset');
         left = x + 10;
         top = y + 10;
         var tooltipContent = popup.children[0];
