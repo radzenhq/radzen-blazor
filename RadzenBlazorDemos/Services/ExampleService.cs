@@ -2233,13 +2233,13 @@ namespace RadzenBlazorDemos
                             Name = "Zoom and Pan",
                             Path = "zoom-pan-chart",
                             Description = "Let readers scroll to zoom and drag to pan through a large dataset with an interactive Blazor chart.",
-                            Tags = new [] { "chart", "zoom", "pan", "scroll", "interactive", "mouse", "wheel" },
+                            Tags = new [] { "chart", "zoom", "pan", "scroll", "interactive", "mouse", "wheel", "selection", "drag" },
                             New = true,
                             Related = new [] { "range-navigator", "line-chart", "live-chart" },
                             Faq = new []
                             {
                                 new FaqItem { Question = "When should I enable zoom and pan?", Answer = "When a series has more points than fit comfortably at once - a year of daily readings, say - and you want readers to focus on a slice and move through it rather than see it all at once." },
-                                new FaqItem { Question = "How do readers control it?", Answer = "The mouse wheel zooms in and out, and a scrollbar or drag pans along the axis." }
+                                new FaqItem { Question = "How do readers control it?", Answer = "The mouse wheel zooms in and out and a scrollbar pans along the axis. Set AllowSelectionZoom to also let readers drag across the plot area to zoom to the selected range." }
                             }
                         },
                         new Example
