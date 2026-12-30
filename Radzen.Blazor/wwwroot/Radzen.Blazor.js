@@ -3222,7 +3222,11 @@ window.Radzen = {
       }[position] || [position];
 
       var tooltipContent = popup.children[0];
-      var tooltipSide = position;
+      // The content element can be reused for the next target while it still has the side
+      // class set for the previous one, so the current side is read from the element.
+      var tooltipSide = ['top', 'bottom', 'left', 'right'].find(function (side) {
+        return tooltipContent && tooltipContent.classList.contains('rz-' + side + '-tooltip-content');
+      }) || position;
       var setTooltipSide = function (side) {
         if (side == tooltipSide || !tooltipContent || !tooltipContent.classList.contains('rz-' + tooltipSide + '-tooltip-content')) return;
         tooltipContent.classList.remove('rz-' + tooltipSide + '-tooltip-content');
