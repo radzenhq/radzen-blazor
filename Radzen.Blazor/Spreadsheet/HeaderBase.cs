@@ -60,8 +60,6 @@ public abstract class HeaderBase : CellBase, IDisposable
 
     private bool draggable;
 
-    private protected bool Draggable => draggable;
-
     private protected virtual bool CheckIsDraggable(Selection selection) => false;
 
     private readonly EventBinding<Selection> selectionBinding;

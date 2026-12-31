@@ -51,7 +51,7 @@ public class MoveColumnCommand : ICommand, IProtectedCommand
     /// <inheritdoc/>
     public bool Execute()
     {
-        if (sheet.Protection.IsActionBlocked(SheetAction.InsertColumns) || !sheet.CanMoveColumn(FromIndex, ToIndex))
+        if (FromIndex == ToIndex || !sheet.AllowsMovingColumns || !sheet.CanMoveColumn(FromIndex, ToIndex))
         {
             return false;
         }

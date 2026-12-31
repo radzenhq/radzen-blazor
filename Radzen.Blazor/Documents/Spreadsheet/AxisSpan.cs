@@ -10,6 +10,8 @@ internal readonly record struct AxisSpan(int Start, int End)
 
     public static AxisSpan Rows(RangeRef range) => new(range.Start.Row, range.End.Row);
 
+    private bool IsEmpty => Start > End;
+
     public bool Contains(AxisSpan other) => Start <= other.Start && End >= other.End;
 
     public bool Contains(int position) => position >= Start && position <= End;
@@ -26,7 +28,9 @@ internal readonly record struct AxisSpan(int Start, int End)
     {
         var destination = source.Offset(delta);
 
-        if (source.Contains(Start) ? destination.Start > End : destination.End < Start)
+        var movesStart = source.Contains(Start);
+
+        if (movesStart ? destination.Start > End : destination.End < Start)
         {
             return this;
         }
@@ -34,6 +38,24 @@ internal readonly record struct AxisSpan(int Start, int End)
         var moved = new AxisSpan(Math.Max(Start, source.Start), Math.Min(End, source.End)).Offset(delta);
         var rest = Trim(source).Trim(destination);
 
-        return rest.Start > rest.End ? moved : rest.Union(moved);
+        if (movesStart ? source.Start < Start : source.End > End)
+        {
+            if (rest.IsEmpty)
+            {
+                return destination.Trim(source).Union(moved);
+            }
+
+            if (movesStart && destination.End < End)
+            {
+                return new AxisSpan(moved.Start, End);
+            }
+
+            if (!movesStart && destination.Start > Start)
+            {
+                return new AxisSpan(Start, moved.End);
+            }
+        }
+
+        return rest.IsEmpty ? moved : rest.Union(moved);
     }
 }

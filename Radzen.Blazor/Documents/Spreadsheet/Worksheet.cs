@@ -407,11 +407,14 @@ public partial class Worksheet
 
     internal void MoveReferences(RangeRef source, CellRef destination)
     {
-        var move = new RangeMove(source, destination.Row - source.Start.Row, destination.Column - source.Start.Column);
+        var rows = destination.Row - source.Start.Row;
+        var columns = destination.Column - source.Start.Column;
+        var end = new CellRef(source.Rows == RowCount ? MaxRows - 1 : source.End.Row, source.Columns == ColumnCount ? MaxColumns - 1 : source.End.Column);
+        var move = new RangeMove(new RangeRef(source.Start, end), rows, columns);
 
         AdjustRulesAndCharts(move);
 
-        Workbook.AdjustFormulas(this, move, Workbook.GetFormulasThatUse(this, source, move.Destination));
+        Workbook.AdjustFormulas(this, move, Workbook.GetFormulasThatUse(this, source, source.Offset(rows, columns)));
     }
 
     private void AdjustRulesAndCharts(IReferenceShift shift)
@@ -1007,6 +1010,11 @@ public partial class Worksheet
         }
     }
 
+    private IEnumerable<IAnchoredDrawing> Drawings => images.Concat<IAnchoredDrawing>(charts);
+
+    internal bool AllowsMovingColumns =>
+        !Protection.IsActionBlocked(SheetAction.InsertColumns) && !Protection.IsActionBlocked(SheetAction.DeleteColumns);
+
     internal void ValidateColumnIndex(int index, string name)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index, name);
@@ -1050,7 +1058,7 @@ public partial class Worksheet
         ConditionalFormats.MoveColumn(move);
         Validation.MoveColumn(move);
 
-        foreach (var drawing in images.Concat<IAnchoredDrawing>(charts))
+        foreach (var drawing in Drawings)
         {
             var columns = new RangeRef(new CellRef(0, drawing.From.Column), new CellRef(0, Math.Max(drawing.From.Column, drawing.To?.Column ?? 0)));
             var offset = move.MapRange(columns)[0].Start.Column - drawing.From.Column;
@@ -1081,6 +1089,7 @@ public partial class Worksheet
         var restoreFormats = ConditionalFormats.Capture();
         var restoreValidation = Validation.Capture();
         var customTypes = Cells.GetCustomTypes();
+        var anchors = Drawings.Select(drawing => (drawing, from: drawing.From.Column, to: drawing.To?.Column)).ToList();
 
         return () =>
         {
@@ -1099,6 +1108,15 @@ public partial class Worksheet
             restoreFormats();
             restoreValidation();
             Cells.RestoreCustomTypes(customTypes);
+
+            foreach (var (drawing, from, to) in anchors)
+            {
+                drawing.From.Column = from;
+                drawing.To?.Column = to ?? drawing.To.Column;
+            }
+
+            ImagesChanged?.Invoke();
+            ChartsChanged?.Invoke();
             OnChromeChanged();
         };
     }

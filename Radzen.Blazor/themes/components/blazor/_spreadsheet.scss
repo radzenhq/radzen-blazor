@@ -242,6 +242,7 @@ $spreadsheet-splitter-background-color: var(--rz-base-200) !default;
 
 .rz-spreadsheet-header-draggable {
     cursor: grab;
+    touch-action: none;
 }
 
 .rz-spreadsheet-row-header {

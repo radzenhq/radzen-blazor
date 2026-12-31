@@ -88,14 +88,26 @@ public class ColumnDragTests : IDisposable
         Assert.Equal(("ABCDEF", 1, 3), (Headers, sheet.Selection.Range.Start.Column, sheet.Selection.Range.End.Column));
     }
 
-    [Fact]
-    public async Task Escape_CancelsTheDrag()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EscapeOrACancelledPointer_CancelsTheDrag(bool escape)
     {
         var spreadsheet = Render();
         await Select(spreadsheet, 1);
 
         await Press(spreadsheet, 1, 260);
-        await spreadsheet.InvokeAsync(() => spreadsheet.Instance.OnKeyDownAsync(new KeyboardEventArgs { Key = "Escape", Code = "Escape" }, true));
+        await spreadsheet.InvokeAsync(async () =>
+        {
+            if (escape)
+            {
+                await spreadsheet.Instance.OnKeyDownAsync(new KeyboardEventArgs { Key = "Escape", Code = "Escape" }, true);
+            }
+            else
+            {
+                spreadsheet.Instance.OnColumnPointerCancelAsync();
+            }
+        });
         Assert.Empty(spreadsheet.FindAll(Indicator));
 
         await Release(spreadsheet);
@@ -129,6 +141,36 @@ public class ColumnDragTests : IDisposable
         await Release(spreadsheet);
 
         Assert.Equal("ABCDEF", Headers);
+    }
+
+    [Fact]
+    public async Task ProtectedSheet_ColumnsAreNotDraggable()
+    {
+        sheet.Protection.IsProtected = true;
+        var spreadsheet = Render();
+        await Select(spreadsheet, 1);
+        Assert.Empty(spreadsheet.FindAll(".rz-spreadsheet-header-draggable"));
+
+        await Press(spreadsheet, 1, 260);
+        await Release(spreadsheet);
+
+        Assert.Equal(("ABCDEF", 1), (Headers, sheet.Selection.Range.Start.Column));
+    }
+
+    [Theory]
+    [InlineData(0, 260, "BDAEF")]
+    [InlineData(3, -260, "DABEF")]
+    public async Task Dragging_WorksAcrossFrozenAndHiddenColumns(int column, int moveBy, string expected)
+    {
+        sheet.Columns.Frozen = 1;
+        sheet.Columns.Hide(2);
+        var spreadsheet = Render();
+        await Select(spreadsheet, column);
+
+        await Press(spreadsheet, column, moveBy);
+        await Release(spreadsheet);
+
+        Assert.Equal(expected, string.Concat(Enumerable.Range(0, 6).Where(index => !sheet.Columns.IsHidden(index)).Select(index => sheet.Cells[0, index].Value)));
     }
 
     [Fact]

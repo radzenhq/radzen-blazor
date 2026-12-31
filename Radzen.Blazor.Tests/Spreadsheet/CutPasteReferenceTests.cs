@@ -45,6 +45,12 @@ public class CutPasteReferenceTests
     [InlineData("C1:C3", "A1", "=SUM(C1:E1)", "=SUM(A1:E1)")]
     [InlineData("A3:G3", "A8", "=SUM(B1:B3)", "=SUM(B1:B8)")]
     [InlineData("B1:B3", "H1", "=SUM(B:B)", "=SUM(B:B)")]
+    [InlineData("B1:B20", "H1", "=SUM(B:B)", "=SUM(H:H)")]
+    [InlineData("A2:L2", "A8", "=SUM(2:2)", "=SUM(8:8)")]
+    [InlineData("A1:B3", "C1", "=SUM(B1:D1)", "=SUM(C1:D1)")]
+    [InlineData("A1:B3", "D1", "=SUM(B1:F1)", "=SUM(E1:F1)")]
+    [InlineData("E1:G3", "B1", "=SUM(B1:E1)", "=SUM(B1:D1)")]
+    [InlineData("A1:C3", "C1", "=SUM(C1:D1)", "=SUM(D1:E1)")]
     [InlineData("B1:B3", "D1", "=D1", "=#REF!")]
     [InlineData("B1:B3", "D1", "=SUM(D1:D3)", "=SUM(#REF!)")]
     [InlineData("A1:B3", "B1", "=SUM(C1:D1)", "=SUM(D1:D1)")]
@@ -123,6 +129,17 @@ public class CutPasteReferenceTests
 
         stack.Redo();
         AssertReferences("H1", "$H$1:$H$3");
+    }
+
+    [Fact]
+    public void CutPasteBeyondTheSheet_IsRefused()
+    {
+        var sheet = CreateSheet();
+        sheet.Cells["J10"].Formula = "=C1";
+
+        CutPaste(sheet, "A1:C1", "K1");
+
+        Assert.Equal((11d, 31d, "=C1"), (sheet.Cells["A1"].Value, sheet.Cells["C1"].Value, sheet.Cells["J10"].Formula));
     }
 
     [Theory]

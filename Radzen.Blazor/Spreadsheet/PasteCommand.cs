@@ -57,9 +57,16 @@ class PasteCommand : RangeSnapshotCommandBase
             return false;
         }
 
+        var isMove = clipboard.TryGetMoveSource(sheet, out var moveSource);
+
+        if (isMove && (destinationRange.End.Row >= sheet.RowCount || destinationRange.End.Column >= sheet.ColumnCount))
+        {
+            return false;
+        }
+
         CaptureRange(destinationRange.GetCells());
 
-        if (clipboard.TryGetMoveSource(sheet, out var moveSource))
+        if (isMove)
         {
             CaptureRange(moveSource.GetCells());
             references = new ReferenceSnapshot(sheet, sheet.Workbook.GetFormulasThatUse(sheet, moveSource, destinationRange));

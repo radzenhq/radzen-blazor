@@ -9420,6 +9420,7 @@ class Spreadsheet {
     } else if (e.target.matches('.rz-spreadsheet-column-header')) {
       const column = +e.target.dataset.column;
       addEventListener('pointerup', this.onColumnPointerUp);
+      addEventListener('pointercancel', this.onColumnPointerCancel);
       addEventListener('pointermove', this.onColumnPointerMove);
       if (!(await this.dotNetRef.invokeMethodAsync('OnColumnPointerDownAsync', { column, pointer: this.toEventArgs(e) }))) {
         removeEventListener('pointermove', this.onColumnPointerMove);
@@ -9528,10 +9529,20 @@ class Spreadsheet {
     });
   }
 
-  onColumnPointerUp = (e) => {
+  endColumnPointer = () => {
     removeEventListener('pointermove', this.onColumnPointerMove);
     removeEventListener('pointerup', this.onColumnPointerUp);
+    removeEventListener('pointercancel', this.onColumnPointerCancel);
+  }
+
+  onColumnPointerUp = (e) => {
+    this.endColumnPointer();
     this.dotNetRef.invokeMethodAsync('OnSelectionPointerUpAsync');
+  }
+
+  onColumnPointerCancel = (e) => {
+    this.endColumnPointer();
+    this.dotNetRef.invokeMethodAsync('OnColumnPointerCancelAsync');
   }
 
   onColumnPointerMove = (e) => {

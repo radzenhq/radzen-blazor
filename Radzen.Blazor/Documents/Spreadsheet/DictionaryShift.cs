@@ -47,7 +47,7 @@ internal static class DictionaryShift
 
         foreach (var (range, list) in entries)
         {
-            foreach (var moved in move.MapRange(range))
+            foreach (var moved in move.MapRuleRange(range))
             {
                 var offset = move.Inverse.Map(moved.Start.Column) - range.Start.Column;
 

@@ -86,6 +86,9 @@ public class MoveColumnTests
     [InlineData("A1:C5", 1, 2, "A1:C5")]
     [InlineData("A1:C5", 3, 0, "B1:D5")]
     [InlineData("C1:D5", 1, 2, "B1:D5")]
+    [InlineData("C1:D5", 1, 3, "B1:D5")]
+    [InlineData("C1:D5", 5, 4, "C1:E5")]
+    [InlineData("C1:D5", 5, 2, "D1:E5")]
     [InlineData("C1:D5", 3, 0, "D1:D5 A1:A5")]
     public void RulesAndFormats_FollowTheColumnAsInExcel(string range, int from, int to, string expected)
     {
@@ -94,12 +97,10 @@ public class MoveColumnTests
         var format = new GreaterThanRule { Value = 5 };
         sheet.Validation.Add(RangeRef.Parse(range), rule);
         sheet.ConditionalFormats.Add(RangeRef.Parse(range), format);
-        sheet.Cells.SetCustomType(RangeRef.Parse(range), "custom");
         var stack = new UndoRedoStack(sheet);
 
         stack.Execute(new MoveColumnCommand(sheet, from, to));
         Assert.Equal((expected, expected), (Ranges(sheet.Validation.Ranges), Ranges(sheet.ConditionalFormats.Ranges)));
-        Assert.Equal("custom", sheet.Cells.GetCustomType(0, RangeRef.Parse(expected.Split(' ')[^1]).Start.Column));
 
         stack.Undo();
         Assert.Equal((range, range), (Ranges(sheet.Validation.Ranges), Ranges(sheet.ConditionalFormats.Ranges)));
@@ -192,6 +193,68 @@ public class MoveColumnTests
 
         stack.Undo();
         Assert.Equal(1, Assert.IsType<InListCriterion>(sheet.Filters[0].Criterion).Column);
+    }
+
+    [Theory]
+    [InlineData(6, 1, 7, 9)]
+    [InlineData(2, 7, 5, 7)]
+    [InlineData(0, 9, 5, 7)]
+    public void Drawings_ReturnToTheirColumnsAfterUndo(int from, int to, int expectedFrom, int expectedTo)
+    {
+        var sheet = CreateSheet();
+        var image = new SheetImage { From = new CellAnchor { Column = 6 }, To = new CellAnchor { Column = 8 }, Data = [1] };
+        var chart = new SheetChart { From = new CellAnchor { Column = 6 } };
+        sheet.AddImage(image);
+        sheet.AddChart(chart);
+        var stack = new UndoRedoStack(sheet);
+
+        stack.Execute(new MoveColumnCommand(sheet, from, to));
+        Assert.Equal((expectedFrom, expectedTo), (image.From.Column, image.To.Column));
+
+        stack.Undo();
+        Assert.Equal((6, 8, 6), (image.From.Column, image.To.Column, chart.From.Column));
+    }
+
+    [Fact]
+    public void CustomCellTypes_FollowTheColumn()
+    {
+        var sheet = CreateSheet();
+        sheet.Cells.SetCustomType(RangeRef.Parse("B1:B5"), "custom");
+        var stack = new UndoRedoStack(sheet);
+
+        stack.Execute(new MoveColumnCommand(sheet, 1, 3));
+        Assert.Equal((null, "custom"), (sheet.Cells.GetCustomType(0, 1), sheet.Cells.GetCustomType(0, 3)));
+
+        stack.Undo();
+        Assert.Equal(("custom", null), (sheet.Cells.GetCustomType(0, 1), sheet.Cells.GetCustomType(0, 3)));
+    }
+
+    [Fact]
+    public void MovingAColumnToItsOwnPosition_AddsNoUndoStep()
+    {
+        var sheet = CreateSheet();
+        var stack = new UndoRedoStack(sheet);
+
+        Assert.False(stack.Execute(new MoveColumnCommand(sheet, 2, 2)));
+        Assert.False(stack.CanUndo);
+    }
+
+    [Fact]
+    public void SaveAndLoadAfterAMove_KeepsEverything()
+    {
+        var sheet = CreateSheet();
+        sheet.AddTable("Sales", RangeRef.Parse("A1:C5"));
+        sheet.Validation.Add(RangeRef.Parse("B2:B5"), new DataValidationRule { Type = DataValidationType.WholeNumber, Formula1 = "1" });
+        sheet.Cells["J10"].Formula = "=SUM(B2:B5)";
+        sheet.MoveColumn(1, 0);
+
+        using var stream = new System.IO.MemoryStream();
+        sheet.Workbook.SaveToStream(stream);
+        stream.Position = 0;
+        var loaded = Workbook.LoadFromStream(stream).Sheets[0];
+
+        Assert.Equal(("BACDEFG", "=SUM(A2:A5)", 50d), (Headers(loaded), loaded.Cells["J10"].Formula, loaded.Cells["J10"].Value));
+        Assert.Equal(("A2:A5", "BAC"), (Ranges(loaded.Validation.Ranges), string.Concat(loaded.Tables[0].Columns.Select(column => column.Name))));
     }
 
     [Fact]

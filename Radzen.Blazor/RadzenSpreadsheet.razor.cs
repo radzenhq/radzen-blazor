@@ -2454,21 +2454,21 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
         return rangePickerBar.ShowAsync(initialValue, Worksheet);
     }
 
+    private static double GetPointerX(VirtualGrid grid, PointerCapture capture, PointerEventArgs args) =>
+        grid.View.GetColumnPixelRange(capture.Column, capture.Column).Start
+            + args.ClientX - capture.Pointer.ClientX + capture.Pointer.OffsetX + grid.ScrollLeft - capture.ScrollLeft;
+
     private CellRef GetDeltaCell(PointerCapture capture, PointerEventArgs args)
     {
         if (grid is not null)
         {
-            var deltaX = args.ClientX - capture.Pointer.ClientX + capture.Pointer.OffsetX;
-
-            deltaX += grid.ScrollLeft - capture.ScrollLeft;
-
             var deltaY = args.ClientY - capture.Pointer.ClientY + capture.Pointer.OffsetY;
 
             deltaY += grid.ScrollTop - capture.ScrollTop;
 
-            var columnPixelRange = grid.View.GetColumnPixelRange(capture.Column, capture.Column);
+            var pointerX = GetPointerX(grid, capture, args);
 
-            var columnIndex = grid.View.GetColumnRange(columnPixelRange.Start + deltaX, columnPixelRange.Start + deltaX, true);
+            var columnIndex = grid.View.GetColumnRange(pointerX, pointerX, true);
 
             var rowPixelRange = grid.View.GetRowPixelRange(capture.Row, capture.Row);
 
@@ -2727,8 +2727,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
 
         var frozen = Worksheet.Columns.Frozen;
         var frozenEnd = frozen > 0 ? grid.View.GetColumnPixelRange(0, frozen - 1).End : grid.View.ColumnHeaderOffset;
-        var position = grid.View.GetColumnPixelRange(capture.Column).Start - (capture.Column < frozen ? 0 : capture.ScrollLeft)
-            + capture.Pointer.OffsetX + pointer.ClientX - capture.Pointer.ClientX;
+        var position = GetPointerX(grid, capture, pointer) - grid.ScrollLeft + (capture.Column < frozen ? capture.ScrollLeft : 0);
 
         if (position >= frozenEnd)
         {
@@ -2781,10 +2780,13 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     }
 
     private bool CanMoveColumns =>
-        Worksheet is not null &&
-        IsFeatureAllowed(SpreadsheetFeature.Editing) &&
-        !Worksheet.Protection.IsActionBlocked(SheetAction.InsertColumns) &&
-        !Worksheet.Protection.IsActionBlocked(SheetAction.DeleteColumns);
+        Worksheet?.AllowsMovingColumns == true && IsFeatureAllowed(SpreadsheetFeature.Editing);
+
+    /// <summary>
+    /// Invoked by JS interop when the browser cancels a column header gesture.
+    /// </summary>
+    [JSInvokable]
+    public void OnColumnPointerCancelAsync() => EndColumnDrag();
 
     private void EndColumnDrag()
     {

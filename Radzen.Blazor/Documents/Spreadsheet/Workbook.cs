@@ -596,23 +596,9 @@ public class Workbook
 
     private static string ShiftReferences(string formula, FormulaSyntaxTree tree, Worksheet? owner, Worksheet target, IReferenceShift shift)
     {
-        var changed = false;
-
-        var rewritten = FormulaRewriter.Rewrite(formula, tree,
-            token =>
-            {
-                var adjusted = IsReferenceTo(target, owner, token.Address) ? shift.AdjustCell(token) : token.Address;
-                changed |= adjusted != token.Address;
-                return adjusted;
-            },
-            (start, end, kind) =>
-            {
-                var adjusted = IsReferenceTo(target, owner, start.Address) ? shift.AdjustRange(start, end, kind) : (start.Address, end.Address);
-                changed |= adjusted != (start.Address, end.Address);
-                return adjusted;
-            });
-
-        return changed ? rewritten : formula;
+        return FormulaRewriter.Rewrite(formula, tree,
+            token => IsReferenceTo(target, owner, token.Address) ? shift.AdjustCell(token) : token.Address,
+            (start, end, kind) => IsReferenceTo(target, owner, start.Address) ? shift.AdjustRange(start, end, kind) : (start.Address, end.Address));
     }
 
     private static bool IsReferenceTo(Worksheet target, Worksheet? owner, CellRef address)

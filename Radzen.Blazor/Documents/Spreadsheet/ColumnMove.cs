@@ -59,6 +59,16 @@ internal readonly record struct ColumnMove(int From, int To) : IReferenceShift
         return [WithColumns(range, rest), WithColumns(range, new AxisSpan(To, To))];
     }
 
+    public List<RangeRef> MapRuleRange(RangeRef range)
+    {
+        var ranges = MapRange(range);
+        var columns = AxisSpan.Columns(ranges[0]);
+
+        return !AxisSpan.Columns(range).Contains(From) && To == columns.End + 1
+            ? [WithColumns(range, new AxisSpan(columns.Start, To))]
+            : ranges;
+    }
+
     public CellRef AdjustCell(FormulaToken token) => At(token.Address, Map(token.Address.Column));
 
     public (CellRef Start, CellRef End)? AdjustRange(FormulaToken start, FormulaToken end, RangeKind kind)

@@ -6,7 +6,7 @@ namespace Radzen.Documents.Spreadsheet;
 
 internal readonly record struct RangeMove(RangeRef Source, int Rows, int Columns) : IReferenceShift
 {
-    public RangeRef Destination => Source.Offset(Rows, Columns);
+    private RangeRef Destination => Source.Offset(Rows, Columns);
 
     public CellRef AdjustCell(FormulaToken token)
     {
