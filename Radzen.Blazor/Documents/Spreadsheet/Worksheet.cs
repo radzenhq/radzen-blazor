@@ -315,7 +315,7 @@ public partial class Worksheet
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
 
-        if (Workbook.FindTable(name, this) is not null)
+        if (Workbook.FindTableByName(name, this) is not null)
         {
             throw new ArgumentException($"A table named '{name}' already exists in the workbook.", nameof(name));
         }
@@ -332,7 +332,7 @@ public partial class Worksheet
 
         var table = new Table(this, name, range, hasHeaders, totalsRowShown);
         tables.Add(table);
-        OnTablesChanged();
+        OnTablesChanged(table);
         return table;
     }
 
@@ -342,9 +342,16 @@ public partial class Worksheet
     public bool RemoveTable(Table table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        var removed = tables.Remove(table);
-        OnTablesChanged();
-        return removed;
+
+        if (!tables.Contains(table))
+        {
+            return false;
+        }
+
+        Workbook.ReplaceTableReferences(table);
+        tables.Remove(table);
+        OnTablesChanged(table);
+        return true;
     }
 
     private void ShiftStructures(int index, int count, bool isRow)
@@ -543,7 +550,7 @@ public partial class Worksheet
         }
 
         tables.Add(table);
-        OnTablesChanged();
+        OnTablesChanged(table);
     }
 
     private void ShiftTables(Func<Table, TableShift> shift)
@@ -554,12 +561,18 @@ public partial class Worksheet
         {
             var result = shift(tables[i]);
 
+            if (result == TableShift.None)
+            {
+                continue;
+            }
+
+            Workbook.OnTableChanged(tables[i]);
+            changed = true;
+
             if (result == TableShift.Removed)
             {
                 tables.RemoveAt(i);
             }
-
-            changed |= result != TableShift.None;
         }
 
         if (changed)
@@ -611,6 +624,12 @@ public partial class Worksheet
     /// changes and dependent cell views must refresh.
     /// </summary>
     public event Action? ChromeChanged;
+
+    internal void OnTablesChanged(Table table)
+    {
+        Workbook.OnTableChanged(table);
+        OnTablesChanged();
+    }
 
     internal void OnTablesChanged()
     {
@@ -922,6 +941,8 @@ public partial class Worksheet
     {
         var count = endIndex - startIndex + 1;
 
+        Workbook.RemoveTableColumnReferences(this, startIndex, endIndex);
+
         RemoveFormulaCells(cell => cell.Address.Column >= startIndex && cell.Address.Column <= endIndex);
 
         Cells.ShiftColumnsLeft(startIndex, count);
@@ -1040,6 +1061,7 @@ public partial class Worksheet
         foreach (var table in tables)
         {
             table.MoveColumn(move);
+            Workbook.OnTableChanged(table);
         }
 
         if (AutoFilter.Range is { } autoFilterRange)

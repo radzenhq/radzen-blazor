@@ -11,18 +11,22 @@ internal class FormulaRewriter : FormulaSyntaxNodeVisitorBase
 
     private readonly Func<FormulaToken, CellRef> adjust;
     private readonly Func<FormulaToken, FormulaToken, RangeKind, (CellRef Start, CellRef End)?> adjustRange;
+    private readonly Func<FormulaSyntaxNode, string?>? replaceTable;
     private readonly StringBuilder builder = new();
 
-    private FormulaRewriter(Func<FormulaToken, CellRef> adjust, Func<FormulaToken, FormulaToken, RangeKind, (CellRef Start, CellRef End)?>? adjustRange)
+    private FormulaRewriter(Func<FormulaToken, CellRef> adjust, Func<FormulaToken, FormulaToken, RangeKind, (CellRef Start, CellRef End)?>? adjustRange,
+        Func<FormulaSyntaxNode, string?>? replaceTable)
     {
         this.adjust = adjust;
+        this.replaceTable = replaceTable;
         this.adjustRange = adjustRange ?? ((start, end, _) => (adjust(start), adjust(end)));
     }
 
     public static string Rewrite(string original, FormulaSyntaxTree tree, Func<FormulaToken, CellRef> adjust,
-        Func<FormulaToken, FormulaToken, RangeKind, (CellRef Start, CellRef End)?>? adjustRange = null)
+        Func<FormulaToken, FormulaToken, RangeKind, (CellRef Start, CellRef End)?>? adjustRange = null,
+        Func<FormulaSyntaxNode, string?>? replaceTable = null)
     {
-        var rewriter = new FormulaRewriter(adjust, adjustRange);
+        var rewriter = new FormulaRewriter(adjust, adjustRange, replaceTable);
         rewriter.builder.Append('=');
         tree.Root.Accept(rewriter);
         return rewriter.builder.ToString();
@@ -59,12 +63,12 @@ internal class FormulaRewriter : FormulaSyntaxNodeVisitorBase
 
     public override void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
     {
-        builder.Append(structuredReferenceSyntaxNode.Token.Value);
+        builder.Append(replaceTable?.Invoke(structuredReferenceSyntaxNode) ?? structuredReferenceSyntaxNode.Token.Value);
     }
 
     public override void VisitName(NameSyntaxNode nameSyntaxNode)
     {
-        builder.Append(nameSyntaxNode.Name);
+        builder.Append(replaceTable?.Invoke(nameSyntaxNode) ?? nameSyntaxNode.Name);
     }
 
     public override void VisitUnaryExpression(UnaryExpressionSyntaxNode unaryExpressionSyntaxNode)

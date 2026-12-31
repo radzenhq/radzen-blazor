@@ -19,6 +19,8 @@ internal enum TableArea
 
 internal sealed record StructuredReference(string TableName, TableArea Area, string? FirstColumn, string? LastColumn)
 {
+    public const string RefError = "#REF!";
+
     public static bool TryParse(string tableName, string body, out StructuredReference? reference)
     {
         reference = null;
@@ -75,6 +77,49 @@ internal sealed record StructuredReference(string TableName, TableArea Area, str
     }
 
     public static StructuredReference ForTable(string tableName) => new(tableName, TableArea.Data, null, null);
+
+    public override string ToString()
+    {
+        List<string> items = Area switch
+        {
+            TableArea.Data => [],
+            TableArea.All => ["[#All]"],
+            TableArea.Headers => ["[#Headers]"],
+            TableArea.Totals => ["[#Totals]"],
+            TableArea.ThisRow => ["[#This Row]"],
+            TableArea.Headers | TableArea.Data => ["[#Headers]", "[#Data]"],
+            _ => ["[#Data]", "[#Totals]"]
+        };
+
+        if (FirstColumn is not null)
+        {
+            items.Add(FirstColumn == LastColumn ? $"[{Escape(FirstColumn)}]" : $"[{Escape(FirstColumn)}]:[{Escape(LastColumn!)}]");
+        }
+
+        return items.Count switch
+        {
+            0 => TableName,
+            1 when FirstColumn == LastColumn => TableName + items[0],
+            _ => $"{TableName}[{string.Join(',', items)}]"
+        };
+    }
+
+    private static string Escape(string name)
+    {
+        var builder = new StringBuilder(name.Length);
+
+        foreach (var c in name)
+        {
+            if (c is '[' or ']' or '#' or '\'' or '@')
+            {
+                builder.Append('\'');
+            }
+
+            builder.Append(c);
+        }
+
+        return builder.ToString();
+    }
 
     public FormulaSyntaxNode Resolve(Cell formulaCell)
     {
@@ -152,6 +197,27 @@ internal sealed record StructuredReference(string TableName, TableArea Area, str
         var end = CellNode(new CellRef(lastRow, table.Range.Start.Column + lastColumn) { Worksheet = sheetName });
 
         return new RangeSyntaxNode(new FormulaToken(FormulaTokenType.Colon, ":"), start, end);
+    }
+
+    public string ToRange(Cell formulaCell)
+    {
+        var (start, end) = Resolve(formulaCell) switch
+        {
+            RangeSyntaxNode range => (range.Start.Token.Address, range.End.Token.Address),
+            CellSyntaxNode cell => (cell.Token.Address, cell.Token.Address),
+            _ => (CellRef.Invalid, CellRef.Invalid)
+        };
+
+        if (start == CellRef.Invalid)
+        {
+            return RefError;
+        }
+
+        string Format(CellRef address) => (address with { Worksheet = null, IsColumnAbsolute = true, IsRowAbsolute = Area != TableArea.ThisRow }).ToString();
+
+        var text = $"{SheetNameFormat.Quote(start.Worksheet!)}!{Format(start)}";
+
+        return start == end ? text : $"{text}:{Format(end)}";
     }
 
     private static CellSyntaxNode CellNode(CellRef address) =>

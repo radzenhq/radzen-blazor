@@ -343,16 +343,6 @@ public class StructuredReferenceTests
     }
 
     [Fact]
-    public void RemovingTableGivesRefError()
-    {
-        sheet.Cells["H1"].Formula = "=SUM(Tb[A])";
-
-        sheet.RemoveTable(table);
-
-        Assert.Equal(CellError.Ref, sheet.Cells["H1"].Value);
-    }
-
-    [Fact]
     public void RenamingTableRebindsReference()
     {
         sheet.Cells["H1"].Formula = "=SUM(Renamed[A])";

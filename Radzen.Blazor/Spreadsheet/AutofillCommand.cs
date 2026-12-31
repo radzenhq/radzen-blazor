@@ -246,6 +246,7 @@ class AutofillCommand : RangeSnapshotCommandBase
         {
             dstCell.Data = data;
             dstCell.QuotePrefix = false;
+            dstCell.Worksheet.Workbook.OnCellCopied(dstCell);
         }
         else
         {

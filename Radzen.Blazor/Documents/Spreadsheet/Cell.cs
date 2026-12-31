@@ -86,6 +86,7 @@ public class Cell
     {
         ArgumentNullException.ThrowIfNull(other);
         Data = other.Data;
+        Worksheet.Workbook.OnCellCopied(this);
         Formula = formulaOverride ?? other.Formula;
         QuotePrefix = other.QuotePrefix;
 

@@ -210,7 +210,14 @@
             return;
         }
 
-        table.Name = trimmed;
+        if (Spreadsheet is null)
+        {
+            table.Name = trimmed;
+            return;
+        }
+
+        await Spreadsheet.ExecuteAsync(new RenameTableCommand(table, trimmed));
+        SyncFromTable();
     }
 
     private void CommitStyle(string? value)

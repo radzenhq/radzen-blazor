@@ -19,9 +19,13 @@ internal class CellDependencyGraph
 
     public IReadOnlyCollection<Cell> HiddenRowCells => hiddenRowCells;
 
-    private readonly HashSet<Cell> tableDependentCells = [];
+    private readonly Dictionary<Cell, HashSet<string>> tableNames = [];
+    private readonly Dictionary<string, HashSet<Cell>> tableDependents = new(StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyCollection<Cell> TableDependentCells => tableDependentCells;
+    public IReadOnlyCollection<Cell> TableDependentCells => tableNames.Keys;
+
+    public IEnumerable<Cell> GetTableDependents(IEnumerable<string> names) =>
+        names.SelectMany(name => tableDependents.TryGetValue(name, out var cells) ? cells : Enumerable.Empty<Cell>());
 
     public bool HasDependents(Cell cell)
     {
@@ -178,7 +182,20 @@ internal class CellDependencyGraph
     {
         volatileCells.Remove(cell);
         hiddenRowCells.Remove(cell);
-        tableDependentCells.Remove(cell);
+
+        if (tableNames.Remove(cell, out var oldNames))
+        {
+            foreach (var name in oldNames)
+            {
+                var cells = tableDependents[name];
+                cells.Remove(cell);
+
+                if (cells.Count == 0)
+                {
+                    tableDependents.Remove(name);
+                }
+            }
+        }
 
         if (rangeDependencies.Remove(cell, out var oldRanges))
         {
@@ -231,9 +248,19 @@ internal class CellDependencyGraph
             hiddenRowCells.Add(cell);
         }
 
-        if (visitor.UsesTables)
+        if (visitor.TableNames.Count > 0)
         {
-            tableDependentCells.Add(cell);
+            tableNames[cell] = visitor.TableNames;
+
+            foreach (var name in visitor.TableNames)
+            {
+                if (!tableDependents.TryGetValue(name, out var cells))
+                {
+                    tableDependents[name] = cells = [];
+                }
+
+                cells.Add(cell);
+            }
         }
 
         var newDependencies = visitor.Dependencies;
@@ -389,11 +416,11 @@ class DependencyVisitor(Cell formulaCell) : IFormulaSyntaxNodeVisitor
 
     public bool IgnoresHiddenRows { get; private set; }
 
-    public bool UsesTables { get; private set; }
+    public HashSet<string> TableNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public void VisitStructuredReference(StructuredReferenceSyntaxNode structuredReferenceSyntaxNode)
     {
-        UsesTables = true;
+        TableNames.Add(structuredReferenceSyntaxNode.Reference.TableName);
         structuredReferenceSyntaxNode.Reference.Resolve(formulaCell).Accept(this);
     }
 
@@ -405,7 +432,7 @@ class DependencyVisitor(Cell formulaCell) : IFormulaSyntaxNodeVisitor
 
         if (tree is null)
         {
-            UsesTables = true;
+            TableNames.Add(nameSyntaxNode.Name);
             StructuredReference.ForTable(nameSyntaxNode.Name).Resolve(formulaCell).Accept(this);
             return;
         }

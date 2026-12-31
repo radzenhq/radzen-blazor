@@ -51,6 +51,8 @@ public class Table
     private string? tableStyle = "TableStyleMedium2";
     private RangeRef range;
     private readonly List<TableColumn> columns;
+    private string? referenceName;
+    private Dictionary<string, int> columnIndexes = [];
 
     internal Table(Worksheet sheet, string name, RangeRef range, bool hasHeaders, bool totalsRowShown = false)
     {
@@ -93,12 +95,15 @@ public class Table
                 throw new ArgumentException("Table name cannot be empty.", nameof(value));
             }
 
-            if (Worksheet.Workbook.FindTable(value, Worksheet) is { } existing && existing != this)
+            if (Worksheet.Workbook.FindTableByName(value, Worksheet) is { } existing && existing != this)
             {
                 throw new ArgumentException($"A table named '{value}' already exists in the workbook.", nameof(value));
             }
 
+            Worksheet.Workbook.OnTableChanged(this);
             name = value;
+            Worksheet.Workbook.OnTableChanged(this);
+            Worksheet.Workbook.UpdateTableReferences();
             Worksheet.OnTablesChanged();
         }
     }
@@ -109,9 +114,73 @@ public class Table
         get => displayName ?? name;
         set
         {
+            Worksheet.Workbook.OnTableChanged(this);
             displayName = value;
+            Worksheet.Workbook.OnTableChanged(this);
+            Worksheet.Workbook.UpdateTableReferences();
             Worksheet.OnTablesChanged();
         }
+    }
+
+    internal string? ReferenceName => referenceName;
+
+    internal TableNames GetReferenceNames()
+    {
+        var isUsable = FormulaParser.Parse($"={DisplayName}[#All]") is { Errors.Count: 0, Root: StructuredReferenceSyntaxNode { Reference.TableName: var parsed } } && parsed == DisplayName
+            && (referenceName is null || referenceName == DisplayName || Worksheet.Workbook.FindTableByReferenceName(DisplayName, Worksheet) is not { } other || other == this);
+        var headers = columns.Select(column => column.Name).ToList();
+        var reserved = new HashSet<string>(headers, StringComparer.OrdinalIgnoreCase);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 0; i < headers.Count; i++)
+        {
+            var header = headers[i];
+
+            if (!used.Add(header))
+            {
+                var suffix = 2;
+
+                while (reserved.Contains(header + suffix) || !used.Add(header + suffix))
+                {
+                    suffix++;
+                }
+
+                headers[i] = header + suffix;
+            }
+        }
+
+        return new TableNames(isUsable ? DisplayName : referenceName, headers);
+    }
+
+    internal bool HasRenamedReferences(TableNames names) =>
+        (referenceName is not null && referenceName != names.Table) ||
+        columns.Where((column, i) => column.ReferenceName is { } current && current != names.Columns[i]).Any();
+
+    internal void SetReferenceNames(TableNames names)
+    {
+        referenceName = names.Table;
+
+        for (var i = 0; i < columns.Count; i++)
+        {
+            columns[i].ReferenceName = names.Columns[i];
+        }
+
+        columnIndexes = names.Columns.Select((name, index) => (name, index)).ToDictionary(entry => entry.name, entry => entry.index, StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal Dictionary<string, string> GetColumnRenames(TableNames names)
+    {
+        var renames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        for (var i = 0; i < columns.Count; i++)
+        {
+            if (columns[i].ReferenceName is { } current)
+            {
+                renames.TryAdd(current, names.Columns[i]);
+            }
+        }
+
+        return renames;
     }
 
     /// <summary>
@@ -145,7 +214,7 @@ public class Table
                     ShrinkToExcludeHeaderRow();
                 }
                 showHeaderRow = value;
-                Worksheet.OnTablesChanged();
+                Worksheet.OnTablesChanged(this);
             });
         }
     }
@@ -242,7 +311,7 @@ public class Table
                 showTotals = false;
             }
 
-            Worksheet.OnTablesChanged();
+            Worksheet.OnTablesChanged(this);
         }
     }
 
@@ -330,6 +399,11 @@ public class Table
 
     internal int IndexOfColumn(string name)
     {
+        if (columnIndexes.TryGetValue(name, out var index))
+        {
+            return index;
+        }
+
         for (var i = 0; i < columns.Count; i++)
         {
             if (string.Equals(columns[i].Name, name, StringComparison.OrdinalIgnoreCase))
@@ -411,7 +485,7 @@ public class Table
 
         range = newRange;
         Filter = new AutoFilter(Worksheet, range);
-        Worksheet.OnTablesChanged();
+        Worksheet.OnTablesChanged(this);
     }
 
     /// <summary>
@@ -570,7 +644,7 @@ public class Table
         columns.AddRange(state.Columns);
         Reindex();
         Filter.Range = range;
-        Worksheet.OnTablesChanged();
+        Worksheet.OnTablesChanged(this);
     }
 
     private void Reindex()
@@ -627,12 +701,23 @@ public class Table
             _ => 109,
         };
 
+        Worksheet.Workbook.UpdateTableReferences();
+
+        if (referenceName is not null)
+        {
+            var reference = new StructuredReference(referenceName, TableArea.Data, col.ReferenceName, col.ReferenceName);
+            cell.Formula = $"=SUBTOTAL({subtotalCode.ToString(CultureInfo.InvariantCulture)},{reference})";
+            return;
+        }
+
         var dataStart = new CellRef(showHeaderRow ? range.Start.Row + 1 : range.Start.Row, sheetCol);
         var dataEnd = new CellRef(totalsRow - 1, sheetCol);
         cell.Formula = $"=SUBTOTAL({subtotalCode.ToString(CultureInfo.InvariantCulture)},{dataStart}:{dataEnd})";
     }
 
 }
+
+internal sealed record TableNames(string? Table, IReadOnlyList<string> Columns);
 
 internal readonly record struct TableState(RangeRef Range, bool ShowHeaderRow, bool ShowTotals, TableColumn[] Columns);
 
@@ -664,7 +749,10 @@ public class TableColumn
         customName = source.customName;
         totalsCalculation = source.totalsCalculation;
         formula = source.formula;
+        ReferenceName = source.ReferenceName;
     }
+
+    internal string? ReferenceName { get; set; }
 
     internal TableColumn WithIndex(int newIndex) => newIndex == index ? this : new TableColumn(table, newIndex, this);
 
@@ -703,7 +791,7 @@ public class TableColumn
         set
         {
             customName = value;
-            table.Worksheet.OnTablesChanged();
+            table.Worksheet.OnTablesChanged(table);
         }
     }
 

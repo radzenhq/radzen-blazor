@@ -54,13 +54,18 @@ public class Workbook
     internal HashSet<string> HiddenDefinedNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     internal Table? FindTable(string name, Worksheet preferred) =>
+        FindTableByReferenceName(name, preferred) ?? FindTableByName(name, preferred);
+
+    internal Table? FindTableByReferenceName(string name, Worksheet preferred) => FindTable(name, preferred, table => table.ReferenceName);
+
+    internal Table? FindTableByName(string name, Worksheet preferred) =>
         FindTable(name, preferred, table => table.DisplayName) ?? FindTable(name, preferred, table => table.Name);
 
     internal bool IsNameInUse(string name, Worksheet worksheet, Table? except) =>
-        (FindTable(name, worksheet) is { } table && table != except) ||
+        (FindTableByName(name, worksheet) is { } table && table != except) ||
         DefinedNameScopes.Any(scope => scope.Names.ContainsKey(name));
 
-    private Table? FindTable(string name, Worksheet preferred, Func<Table, string> nameOf)
+    private Table? FindTable(string name, Worksheet preferred, Func<Table, string?> nameOf)
     {
         foreach (var table in preferred.Tables)
         {
@@ -146,7 +151,7 @@ public class Workbook
         sheets.Add(sheet);
         sheet.Workbook = this;
         RefreshReferencesTo(sheet.Name, GetFormulaCells(sheet));
-        tablesChanged |= sheet.Tables.Count > 0;
+        OnTablesChanged(sheet);
         RecalculateIfIdle();
     }
 
@@ -202,7 +207,7 @@ public class Workbook
         }
 
         RefreshReferencesTo(sheet.Name, []);
-        tablesChanged |= sheet.Tables.Count > 0;
+        OnTablesChanged(sheet);
         RecalculateIfIdle();
     }
 
@@ -226,12 +231,21 @@ public class Workbook
 
     private readonly HashSet<string> pendingSheetNames = new(StringComparer.OrdinalIgnoreCase);
 
-    private bool tablesChanged;
+    private readonly HashSet<string> changedTableNames = new(StringComparer.OrdinalIgnoreCase);
+
+    private readonly HashSet<Table> renamedTables = [];
+
+    private bool isRewritingTableReferences;
 
     internal bool IsUpdating
     {
         get
         {
+            if (isRewritingTableReferences)
+            {
+                return true;
+            }
+
             foreach (var sheet in sheets)
             {
                 if (sheet.IsUpdating)
@@ -393,7 +407,13 @@ public class Workbook
             .SelectMany(sheet => sheet.Validation.Rules.Select(rule => (sheet, rule)))
             .DistinctBy(entry => entry.rule);
 
-    internal static string? AdjustReference(string? text, Worksheet? owner, Worksheet target, IReferenceShift shift)
+    internal static string? AdjustReference(string? text, Worksheet? owner, Worksheet target, IReferenceShift shift) =>
+        RewriteReference(text, (formula, tree) => References(tree, owner, target) ? ShiftReferences(formula, tree, owner, target, shift) : null);
+
+    private static string? RenameSheetInReference(string? text, string oldName, string newName) =>
+        RewriteReference(text, (formula, tree) => RenameSheetInFormula(formula, tree, oldName, newName));
+
+    private static string? RewriteReference(string? text, Func<string, FormulaSyntaxTree, string?> rewrite)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -413,38 +433,12 @@ public class Workbook
             return text;
         }
 
-        if (tree.Errors.Count > 0 || !References(tree, owner, target))
-        {
-            return text;
-        }
-
-        var rewritten = ShiftReferences(formula, tree, owner, target, shift);
-
-        if (string.Equals(rewritten, formula, StringComparison.Ordinal))
+        if (tree.Errors.Count > 0 || rewrite(formula, tree) is not { } rewritten || string.Equals(rewritten, formula, StringComparison.Ordinal))
         {
             return text;
         }
 
         return hasEquals ? rewritten : rewritten[1..];
-    }
-
-    private static string? RenameSheetInReference(string? text, string oldName, string newName)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            return text;
-        }
-
-        var hasEquals = text.StartsWith('=', StringComparison.Ordinal);
-        var formula = hasEquals ? text : "=" + text;
-        var renamed = RenameSheetInFormula(formula, FormulaParser.Parse(formula), oldName, newName);
-
-        if (renamed is null)
-        {
-            return text;
-        }
-
-        return hasEquals ? renamed : renamed[1..];
     }
 
     private static string? RenameSheetInFormula(string formula, FormulaSyntaxTree tree, string oldName, string newName)
@@ -460,13 +454,166 @@ public class Workbook
             token => IsOldSheet(token.Address) ? token.Address with { Worksheet = newName } : token.Address);
     }
 
-    internal void OnTablesChanged()
+    internal void UpdateTableReferences(Cell? enteredCell = null)
     {
-        tablesChanged = true;
-        RecalculateIfIdle();
+        if (renamedTables.Count == 0)
+        {
+            return;
+        }
+
+        var names = renamedTables.Where(table => table.Worksheet.Tables.Contains(table)).ToDictionary(table => table, table => table.GetReferenceNames());
+        var renames = names.Where(entry => entry.Key.HasRenamedReferences(entry.Value)).ToDictionary(entry => entry.Key, entry => entry.Key.GetColumnRenames(entry.Value));
+
+        renamedTables.Clear();
+
+        if (renames.Count > 0)
+        {
+            RewriteTableReferences((reference, table, _) =>
+            {
+                if (!renames.TryGetValue(table, out var columns))
+                {
+                    return null;
+                }
+
+                var first = reference.FirstColumn;
+                var last = reference.LastColumn;
+
+                if (first is not null && (!columns.TryGetValue(first, out first) || !columns.TryGetValue(last!, out last)))
+                {
+                    return null;
+                }
+
+                var renamed = reference with { TableName = names[table].Table ?? reference.TableName, FirstColumn = first, LastColumn = last };
+
+                return renamed == reference ? null : renamed.ToString();
+            }, enteredCell);
+        }
+
+        foreach (var (table, tableNames) in names)
+        {
+            table.SetReferenceNames(tableNames);
+        }
     }
 
-    private static bool IsTableHeader(Cell cell)
+    internal void ReplaceTableReferences(Table removed)
+    {
+        UpdateTableReferences();
+        RewriteTableReferences((reference, table, cell) => table == removed ? reference.ToRange(cell) : null);
+    }
+
+    internal void RemoveTableColumnReferences(Worksheet sheet, int startColumn, int endColumn)
+    {
+        if (!sheet.Tables.Any(table => table.Range.Start.Column <= endColumn && table.Range.End.Column >= startColumn))
+        {
+            return;
+        }
+
+        UpdateTableReferences();
+        RewriteTableReferences((reference, table, _) =>
+        {
+            bool IsRemoved(string? column) => column is not null && table.IndexOfColumn(column) is >= 0 and var index
+                && table.Range.Start.Column + index >= startColumn && table.Range.Start.Column + index <= endColumn;
+
+            return table.Worksheet == sheet && (IsRemoved(reference.FirstColumn) || IsRemoved(reference.LastColumn)) ? StructuredReference.RefError : null;
+        });
+    }
+
+    private void RewriteTableReferences(Func<StructuredReference, Table, Cell, string?> replace, Cell? except = null)
+    {
+        isRewritingTableReferences = true;
+
+        try
+        {
+            foreach (var cell in GetFormulasThatUseTables())
+            {
+                if (cell != except)
+                {
+                    cell.Formula = Rewrite(cell.Formula!, cell.FormulaSyntaxTree!, cell) ?? cell.Formula;
+                }
+            }
+
+            foreach (var (names, owner) in DefinedNameScopes)
+            {
+                var cell = new Cell(owner ?? sheets[0], CellRef.Invalid);
+
+                foreach (var (name, refersTo) in names.ToList())
+                {
+                    var rewritten = RewriteReference(refersTo, (formula, tree) => Rewrite(formula, tree, cell))!;
+
+                    if (rewritten != refersTo)
+                    {
+                        names[name] = rewritten;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            isRewritingTableReferences = false;
+        }
+
+        string? Rewrite(string formula, FormulaSyntaxTree tree, Cell cell)
+        {
+            if (tree.Errors.Count > 0 || !UsesTables(tree))
+            {
+                return null;
+            }
+
+            var replacements = new Dictionary<FormulaSyntaxNode, string>();
+
+            foreach (var node in tree.Find(IsTableReference))
+            {
+                var reference = node is StructuredReferenceSyntaxNode structured ? structured.Reference
+                    : ResolveDefinedName(((NameSyntaxNode)node).Name, cell.Worksheet) is null ? StructuredReference.ForTable(((NameSyntaxNode)node).Name) : null;
+
+                if (reference is not null && FindTable(reference.TableName, cell.Worksheet) is { } table && replace(reference, table, cell) is { } text)
+                {
+                    replacements[node] = text;
+                }
+            }
+
+            return replacements.Count == 0 ? null : FormulaRewriter.Rewrite(formula, tree, token => token.Address, replaceTable: replacements.GetValueOrDefault);
+        }
+    }
+
+    private static bool UsesTables(FormulaSyntaxTree? tree) => tree?.Find(IsTableReference).Count > 0;
+
+    private static bool IsTableReference(FormulaSyntaxNode node) => node is StructuredReferenceSyntaxNode or NameSyntaxNode;
+
+    internal List<Cell> GetFormulasThatUseTables() =>
+        [.. Graph.TableDependentCells.Concat(pendingFormulaCells).Distinct().Where(cell => cell.Formula is not null)];
+
+    internal void OnTablesChanged() => RecalculateIfIdle();
+
+    private void OnTablesChanged(Worksheet sheet)
+    {
+        foreach (var table in sheet.Tables)
+        {
+            OnTableChanged(table);
+        }
+    }
+
+    internal void OnTableChanged(Table table)
+    {
+        renamedTables.Add(table);
+        changedTableNames.Add(table.Name);
+        changedTableNames.Add(table.DisplayName);
+
+        if (table.ReferenceName is not null)
+        {
+            changedTableNames.Add(table.ReferenceName);
+        }
+    }
+
+    internal void OnCellCopied(Cell cell)
+    {
+        if (FindTableWithHeader(cell) is { } table)
+        {
+            OnTableChanged(table);
+        }
+    }
+
+    private static Table? FindTableWithHeader(Cell cell)
     {
         var tables = cell.Worksheet.Tables;
 
@@ -477,17 +624,18 @@ public class Workbook
             if (table.ShowHeaderRow && cell.Address.Row == table.Range.Start.Row
                 && cell.Address.Column >= table.Range.Start.Column && cell.Address.Column <= table.Range.End.Column)
             {
-                return true;
+                return table;
             }
         }
 
-        return false;
+        return null;
     }
 
     internal void OnCellValueChanged(Cell cell)
     {
-        if (IsTableHeader(cell))
+        if (FindTableWithHeader(cell) is { } table)
         {
+            OnTableChanged(table);
             OnTablesChanged();
         }
 
@@ -509,6 +657,11 @@ public class Workbook
     {
         if (IsUpdating)
         {
+            if (!isRewritingTableReferences && renamedTables.Count > 0 && UsesTables(cell.FormulaSyntaxTree))
+            {
+                UpdateTableReferences(cell);
+            }
+
             pendingFormulaCells.Add(cell);
             return;
         }
@@ -529,13 +682,11 @@ public class Workbook
 
     private void Recalculate()
     {
+        UpdateTableReferences();
         QueueFormulasReferencingPendingSheetNames();
 
-        if (tablesChanged)
-        {
-            pendingFormulaCells.UnionWith(Graph.TableDependentCells);
-            tablesChanged = false;
-        }
+        pendingFormulaCells.UnionWith(Graph.GetTableDependents(changedTableNames));
+        changedTableNames.Clear();
 
         foreach (var cell in pendingFormulaCells)
         {

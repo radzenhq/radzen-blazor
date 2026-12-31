@@ -49,12 +49,15 @@ public class RemoveTableCommand(Worksheet sheet, Table table) : ICommand
 
     private readonly Worksheet sheet = sheet;
     private readonly Table table = table;
+    private ReferenceSnapshot? references;
     private bool removed;
 
     /// <inheritdoc/>
     public bool Execute()
     {
+        references = new ReferenceSnapshot(sheet, sheet.Workbook.GetFormulasThatUseTables());
         removed = sheet.RemoveTable(table);
+        references.KeepAndCaptureChanges();
         return removed;
     }
 
@@ -63,16 +66,27 @@ public class RemoveTableCommand(Worksheet sheet, Table table) : ICommand
     {
         if (removed)
         {
-            var restored = sheet.AddTable(table.Name, table.Range, table.ShowHeaderRow);
-            restored.DisplayName = table.DisplayName;
-            restored.ShowTotals = table.ShowTotals;
-            restored.ShowFilterButton = table.ShowFilterButton;
-            restored.ShowBandedRows = table.ShowBandedRows;
-            restored.ShowBandedColumns = table.ShowBandedColumns;
-            restored.HighlightFirstColumn = table.HighlightFirstColumn;
-            restored.HighlightLastColumn = table.HighlightLastColumn;
-            restored.TableStyle = table.TableStyle;
+            sheet.Batch(() =>
+            {
+                sheet.RestoreTable(table);
+                references?.Restore();
+            });
             removed = false;
         }
     }
+}
+
+internal sealed class RenameTableCommand(Table table, string name) : ICommand
+{
+    private readonly string previous = table.Name;
+
+    public SpreadsheetFeature? Feature => SpreadsheetFeature.Tables;
+
+    public bool Execute()
+    {
+        table.Name = name;
+        return true;
+    }
+
+    public void Unexecute() => table.Name = previous;
 }

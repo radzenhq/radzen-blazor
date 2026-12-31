@@ -9,7 +9,7 @@ namespace Radzen.Blazor.Spreadsheet;
 internal sealed class ReferenceSnapshot
 {
     private readonly Workbook workbook;
-    private readonly Dictionary<Cell, string> formulas = [];
+    private readonly Dictionary<Cell, (CellRef Address, string Formula)> formulas = [];
     private readonly List<(IDictionary<string, string> Names, string Name, string RefersTo)> definedNames;
     private readonly List<(DataValidationRule Rule, string? Formula1, string? Formula2)> validationFormulas;
     private readonly List<(ChartSeries Series, string? Categories, string? Values, string? Name)> seriesReferences;
@@ -22,7 +22,7 @@ internal sealed class ReferenceSnapshot
         {
             if (!string.IsNullOrEmpty(cell.Formula))
             {
-                formulas[cell] = cell.Formula;
+                formulas[cell] = (cell.Address, cell.Formula);
             }
         }
 
@@ -40,7 +40,7 @@ internal sealed class ReferenceSnapshot
         {
             if (!string.IsNullOrEmpty(cell.Formula))
             {
-                formulas[cell] = cell.Formula;
+                formulas[cell] = (cell.Address, cell.Formula);
             }
         }
 
@@ -51,7 +51,9 @@ internal sealed class ReferenceSnapshot
 
     public ReferenceSnapshot KeepAndCaptureChanges()
     {
-        foreach (var (cell, formula) in formulas)
+        workbook.UpdateTableReferences();
+
+        foreach (var (cell, (_, formula)) in formulas)
         {
             if (cell.Formula == formula)
             {
@@ -59,15 +61,12 @@ internal sealed class ReferenceSnapshot
             }
         }
 
-        RemoveUnchangedRules();
+        validationFormulas.RemoveAll(entry => entry.Rule.Formula1 == entry.Formula1 && entry.Rule.Formula2 == entry.Formula2);
         definedNames.RemoveAll(entry => entry.Names[entry.Name] == entry.RefersTo);
         seriesReferences.RemoveAll(entry => entry.Series.Categories == entry.Categories && entry.Series.Values == entry.Values && entry.Series.Name == entry.Name);
 
         return new ReferenceSnapshot(this);
     }
-
-    public void RemoveUnchangedRules() =>
-        validationFormulas.RemoveAll(entry => entry.Rule.Formula1 == entry.Formula1 && entry.Rule.Formula2 == entry.Formula2);
 
     public void Restore()
     {
@@ -76,9 +75,9 @@ internal sealed class ReferenceSnapshot
             workbook.RestoreDefinedNames(definedNames);
         }
 
-        foreach (var (cell, formula) in formulas)
+        foreach (var (cell, (address, formula)) in formulas)
         {
-            cell.Formula = formula;
+            cell.Worksheet.Cells[address].Formula = formula;
         }
 
         foreach (var (rule, formula1, formula2) in validationFormulas)

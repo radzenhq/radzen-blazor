@@ -2095,20 +2095,20 @@ static class XlsxReader
             var tableColumns = root.Element(tNs + "tableColumns");
             if (tableColumns is not null)
             {
-                var i = 0;
-                foreach (var colElem in tableColumns.Elements(tNs + "tableColumn"))
+                var columnElements = tableColumns.Elements(tNs + "tableColumn").Take(table.Columns.Count).ToList();
+
+                for (var column = 0; column < columnElements.Count; column++)
                 {
-                    if (i >= table.Columns.Count)
+                    var colName = columnElements[column].Attribute("name")?.Value;
+                    if (colName is not null && colName != table.Columns[column].Name)
                     {
-                        break;
+                        table.Columns[column].Name = colName;
                     }
+                }
 
-                    var colName = colElem.Attribute("name")?.Value;
-                    if (colName is not null && colName != table.Columns[i].Name)
-                    {
-                        table.Columns[i].Name = colName;
-                    }
-
+                var i = 0;
+                foreach (var colElem in columnElements)
+                {
                     var totalsFunction = colElem.Attribute("totalsRowFunction")?.Value;
                     if (totalsFunction is not null)
                     {

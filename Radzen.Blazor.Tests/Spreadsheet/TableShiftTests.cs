@@ -200,7 +200,7 @@ public class TableShiftTests
         Assert.Equal("Amount", table.Columns[3].Name);
         Assert.Equal(TotalsCalculation.Sum, table.Columns[3].TotalsCalculation);
         Assert.Equal("T_H3", ws.Cells[4, 4].Value);
-        Assert.Equal("=SUBTOTAL(109,E6:E7)", ws.Cells[7, 4].Formula);
+        Assert.Equal("=SUBTOTAL(109,T[Amount])", ws.Cells[7, 4].Formula);
     }
 
     [Fact]

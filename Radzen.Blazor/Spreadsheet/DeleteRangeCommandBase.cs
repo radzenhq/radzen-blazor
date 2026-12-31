@@ -59,7 +59,7 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
 
         CaptureAffectedCells();
         DeleteRange();
-        references!.RemoveUnchangedRules();
+        references!.KeepAndCaptureChanges();
         return true;
     }
 
@@ -70,13 +70,14 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
         {
             ReinsertRange();
             RestoreSnapshot();
-            references?.Restore();
 
             foreach (var (table, state) in tableStates)
             {
                 sheet.RestoreTable(table);
                 table.RestoreState(state);
             }
+
+            references?.Restore();
         });
 
         if (tableStates.Count > 0)
