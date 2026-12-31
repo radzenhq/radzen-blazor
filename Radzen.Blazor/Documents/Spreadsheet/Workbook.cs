@@ -808,7 +808,37 @@ public class Workbook
     /// <param name="stream"></param>
     public void SaveToStream(Stream stream)
     {
+        new XlsxWriter(WithExcelTables(addDataRows: true)).Write(stream);
+    }
+
+    // Excel refuses to open a workbook with a table that has no data rows or a header cell that is not the text of its column name, which ECMA-376 allows.
+    private Workbook WithExcelTables(bool addDataRows)
+    {
+        UpdateTableReferences();
+
+        if (sheets.SelectMany(sheet => sheet.Tables).All(table => table.HasExcelHeaders && (table.HasExcelRows || !addDataRows)))
+        {
+            return this;
+        }
+
+        using var stream = new MemoryStream();
         new XlsxWriter(this).Write(stream);
+        stream.Position = 0;
+
+        var copy = LoadFromStream(stream);
+        copy.culture = culture;
+
+        foreach (var table in copy.sheets.SelectMany(sheet => sheet.Tables))
+        {
+            table.WriteExcelHeaders();
+
+            if (addDataRows && !table.HasExcelRows)
+            {
+                table.AddDataRow();
+            }
+        }
+
+        return copy;
     }
 
     /// <summary>
@@ -859,7 +889,7 @@ public class Workbook
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(rows);
 
-        return new XlsxWriter(this).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
+        return new XlsxWriter(WithExcelTables(addDataRows: false)).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
     }
 
     /// <summary>
@@ -890,7 +920,7 @@ public class Workbook
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(rows);
 
-        return new XlsxWriter(this).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
+        return new XlsxWriter(WithExcelTables(addDataRows: false)).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
     }
 
     /// <summary>

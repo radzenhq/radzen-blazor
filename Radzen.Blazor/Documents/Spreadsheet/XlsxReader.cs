@@ -621,13 +621,15 @@ static class XlsxReader
         return sheet;
     }
 
-    private sealed class SheetRow(string? index, string? height, bool isCustomHeight)
+    private sealed class SheetRow(string? index, string? height, bool isCustomHeight, bool isHidden)
     {
         public string? Index { get; } = index;
 
         public string? Height { get; } = height;
 
         public bool IsCustomHeight { get; } = isCustomHeight;
+
+        public bool IsHidden { get; } = isHidden;
 
         public List<SheetCell> Cells { get; } = [];
     }
@@ -722,7 +724,7 @@ static class XlsxReader
     {
         // ECMA-376 Part 1, 18.3.1.73: a row without r follows the previous row.
         var index = reader.GetAttribute("r") ?? (previousRow + 1).ToString(CultureInfo.InvariantCulture);
-        var row = new SheetRow(index, reader.GetAttribute("ht"), reader.GetAttribute("customHeight") is "1" or "true");
+        var row = new SheetRow(index, reader.GetAttribute("ht"), reader.GetAttribute("customHeight") is "1" or "true", reader.GetAttribute("hidden") is "1" or "true");
         var hasRowNumber = int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rowNumber);
         var nextColumn = 0;
         string? previousReference = null;
@@ -983,6 +985,11 @@ static class XlsxReader
             var actualRowIndex = rowNum - 1; // Convert from 1-based to 0-based
             if (actualRowIndex >= 0 && actualRowIndex < sheet.Rows.Count)
             {
+                if (row.IsHidden)
+                {
+                    sheet.Rows.Hide(actualRowIndex);
+                }
+
                 if (rowHeight is not null && double.TryParse(rowHeight, NumberStyles.Float, CultureInfo.InvariantCulture, out var heightPoints))
                 {
                     // Excel row height is in points, convert to pixels

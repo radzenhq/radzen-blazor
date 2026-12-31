@@ -189,4 +189,53 @@ public class TableXlsxRoundTripTests
         Assert.Contains(loaded.Tables, t => t.Name == "Sales");
         Assert.Contains(loaded.Tables, t => t.Name == "Inventory");
     }
+
+    public static TheoryData<object?, object?, string, string> Headers => new()
+    {
+        { 2024d, 2024d, "2024", "20242" },
+        { null, "Qty", "Column1", "Qty" },
+        { "Qty", "qty", "Qty", "qty2" },
+        { true, "Qty", "True", "Qty" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Headers))]
+    public void Save_WritesHeadersAsUniqueText_WithoutChangingTheWorkbook(object? first, object? second, string expectedFirst, string expectedSecond)
+    {
+        var wb = new Workbook();
+        var ws = wb.AddSheet("Sheet1", 5, 2);
+        ws.Cells["A1"].Value = first;
+        ws.Cells["B1"].Value = second;
+        ws.Cells["A2"].Value = 7;
+        ws.AddTable("Deals", RangeRef.Parse("A1:B3"), totalsRowShown: true).Columns[0].TotalsCalculation = TotalsCalculation.Sum;
+
+        var loaded = Roundtrip(wb).Sheets[0];
+
+        Assert.Equal((expectedFirst, expectedSecond), (loaded.Cells["A1"].Value, loaded.Cells["B1"].Value));
+        Assert.Equal([expectedFirst, expectedSecond], loaded.Tables[0].Columns.Select(column => column.Name));
+        Assert.Equal(($"=SUBTOTAL(109,Deals[{expectedFirst}])", 7d), (loaded.Cells["A3"].Formula, loaded.Cells["A3"].Value));
+        Assert.Equal((first, second), (ws.Cells["A1"].Value, ws.Cells["B1"].Value));
+    }
+
+    [Theory]
+    [InlineData(false, "A1:B2")]
+    [InlineData(true, "A1:B3")]
+    public void Save_AddsAnEmptyRow_ToATableWithoutDataRows(bool totals, string expected)
+    {
+        var wb = new Workbook();
+        var ws = wb.AddSheet("Sheet1", 5, 2);
+        ws.Cells["A1"].Value = "Amount";
+        ws.Cells["B1"].Value = "Qty";
+        var range = RangeRef.Parse(totals ? "A1:B2" : "A1:B1");
+        ws.AddTable("Deals", range, totalsRowShown: totals);
+        ws.Cells[range.End.Row + 1, 0].Value = "below";
+        ws.Rows.Hide(4);
+
+        var loaded = Roundtrip(wb).Sheets[0];
+
+        Assert.Equal(RangeRef.Parse(expected), loaded.Tables[0].Range);
+        Assert.Equal("below", loaded.Cells[range.End.Row + 2, 0].Value);
+        Assert.True(loaded.Rows.IsHidden(5));
+        Assert.Equal((range, 5), (ws.Tables[0].Range, ws.RowCount));
+    }
 }

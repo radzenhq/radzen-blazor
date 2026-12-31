@@ -437,6 +437,40 @@ public class Table
         }
     }
 
+    internal bool HasExcelRows => !showHeaderRow || DataBodyRange != RangeRef.Invalid;
+
+    internal bool HasExcelHeaders => !showHeaderRow || columns.All(column => HeaderCell(column) is { Formula: null, Value: string text } && text == column.ReferenceName);
+
+    private Cell HeaderCell(TableColumn column) => Worksheet.Cells[range.Start.Row, range.Start.Column + column.Index];
+
+    internal void WriteExcelHeaders()
+    {
+        if (HasExcelHeaders)
+        {
+            return;
+        }
+
+        foreach (var cell in columns.Select(HeaderCell).Where(cell => cell.Value is not null))
+        {
+            cell.SetText(cell.GetDisplayText()!, quotePrefix: false);
+        }
+
+        foreach (var column in columns)
+        {
+            HeaderCell(column).SetText(column.ReferenceName!, quotePrefix: false);
+        }
+    }
+
+    internal void AddDataRow()
+    {
+        Worksheet.InsertRow(range.Start.Row + 1);
+
+        if (!showTotals)
+        {
+            Resize(new RangeRef(range.Start, new CellRef(range.End.Row + 1, range.End.Column)));
+        }
+    }
+
     /// <summary>The range of the totals row, or null if <see cref="ShowTotals"/> is false.</summary>
     public RangeRef? TotalsRowRange =>
         showTotals
