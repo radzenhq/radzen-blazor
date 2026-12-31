@@ -17,6 +17,10 @@
                 <RadzenLabel Text="AllowSorting" />
             </RadzenStack>
             <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
+                <RadzenSwitch @bind-Value=@allowColumnReorder />
+                <RadzenLabel Text="AllowColumnReorder" />
+            </RadzenStack>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center">
                 <RadzenSwitch @bind-Value=@allowCellFormatting />
                 <RadzenLabel Text="AllowCellFormatting" />
             </RadzenStack>
@@ -61,6 +65,7 @@
                    AllowEditing=@allowEditing
                    AllowFiltering=@allowFiltering
                    AllowSorting=@allowSorting
+                   AllowColumnReorder=@allowColumnReorder
                    AllowCellFormatting=@allowCellFormatting
                    AllowClipboard=@allowClipboard
                    AllowUndoRedo=@allowUndoRedo
@@ -76,6 +81,7 @@
     bool allowEditing = true;
     bool allowFiltering = true;
     bool allowSorting = true;
+    bool allowColumnReorder = true;
     bool allowCellFormatting = true;
     bool allowClipboard = true;
     bool allowUndoRedo = true;

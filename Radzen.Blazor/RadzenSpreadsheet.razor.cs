@@ -240,6 +240,9 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     /// <summary>Allows row and column resize gestures.</summary>
     [Parameter] public bool AllowResizing { get; set; } = true;
 
+    /// <summary>Allows moving columns by dragging their headers or from the column menu. Independent of <see cref="AllowEditing"/>.</summary>
+    [Parameter] public bool AllowColumnReorder { get; set; } = true;
+
     /// <summary>Allows font, color, alignment, and border formatting commands.</summary>
     [Parameter] public bool AllowCellFormatting { get; set; } = true;
 
@@ -342,6 +345,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
             SpreadsheetFeature.ConditionalFormatting => AllowConditionalFormatting,
             SpreadsheetFeature.Clipboard => AllowClipboard,
             SpreadsheetFeature.UndoRedo => AllowUndoRedo,
+            SpreadsheetFeature.ColumnReorder => AllowColumnReorder,
             _ => true,
         };
     }
@@ -2083,15 +2087,15 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
         {
             menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_InsertColumnBefore)), Value = "insert-column-before", Icon = "west" });
             menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_InsertColumnAfter)), Value = "insert-column-after", Icon = "east" });
-            if (range.Columns == 1)
-            {
-                menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_MoveLeft)), Value = "move-column-left", Icon = "chevron_left", Disabled = GetMoveTarget(column, -1) is null });
-                menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_MoveRight)), Value = "move-column-right", Icon = "chevron_right", Disabled = GetMoveTarget(column, 1) is null });
-            }
-            if (!isEveryColumnSelected)
-            {
-                menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_DeleteColumn)), Value = "delete-column", Icon = "delete" });
-            }
+        }
+        if (IsFeatureAllowed(SpreadsheetFeature.ColumnReorder) && range.Columns == 1)
+        {
+            menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_MoveLeft)), Value = "move-column-left", Icon = "chevron_left", Disabled = GetMoveTarget(column, -1) is null });
+            menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_MoveRight)), Value = "move-column-right", Icon = "chevron_right", Disabled = GetMoveTarget(column, 1) is null });
+        }
+        if (IsFeatureAllowed(SpreadsheetFeature.Editing) && !isEveryColumnSelected)
+        {
+            menuItems.Add(new() { Text = Localize(nameof(RadzenStrings.Spreadsheet_DeleteColumn)), Value = "delete-column", Icon = "delete" });
         }
         if (IsFeatureAllowed(SpreadsheetFeature.Resizing))
         {
@@ -2780,7 +2784,7 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
     }
 
     private bool CanMoveColumns =>
-        Worksheet?.AllowsMovingColumns == true && IsFeatureAllowed(SpreadsheetFeature.Editing);
+        Worksheet?.AllowsMovingColumns == true && IsFeatureAllowed(SpreadsheetFeature.ColumnReorder);
 
     /// <summary>
     /// Invoked by JS interop when the browser cancels a column header gesture.

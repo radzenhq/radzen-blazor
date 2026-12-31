@@ -131,9 +131,9 @@ public class ColumnDragTests : IDisposable
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, false)]
-    public async Task WithoutEditing_ColumnsAreNotDraggable(bool readOnly, bool allowEditing)
+    public async Task ReadOnlyOrWithoutColumnReorder_ColumnsAreNotDraggable(bool readOnly, bool allowColumnReorder)
     {
-        var spreadsheet = Render(p => p.Add(x => x.ReadOnly, readOnly).Add(x => x.AllowEditing, allowEditing));
+        var spreadsheet = Render(p => p.Add(x => x.ReadOnly, readOnly).Add(x => x.AllowColumnReorder, allowColumnReorder));
         await Select(spreadsheet, 1);
         Assert.Empty(spreadsheet.FindAll(".rz-spreadsheet-header-draggable"));
 
@@ -174,10 +174,38 @@ public class ColumnDragTests : IDisposable
     }
 
     [Fact]
-    public async Task Application_CanCancelTheMove()
+    public async Task WithoutEditing_ColumnsCanStillBeMoved()
+    {
+        var spreadsheet = Render(p => p.Add(x => x.AllowEditing, false));
+        await Select(spreadsheet, 1);
+
+        await Press(spreadsheet, 1, 260);
+        await Release(spreadsheet);
+
+        Assert.Equal("ACDBEF", Headers);
+    }
+
+    [Theory]
+    [InlineData(false, true, "move-column-left,move-column-right")]
+    [InlineData(true, false, "insert-column-before,insert-column-after,delete-column")]
+    [InlineData(true, true, "insert-column-before,insert-column-after,move-column-left,move-column-right,delete-column")]
+    public async Task Menu_ShowsTheAllowedColumnItems(bool allowEditing, bool allowColumnReorder, string expected)
+    {
+        var spreadsheet = Render(p => p.Add(x => x.AllowEditing, allowEditing).Add(x => x.AllowColumnReorder, allowColumnReorder)
+            .Add(x => x.AllowClipboard, false).Add(x => x.AllowResizing, false));
+
+        var menu = await OpenMenu(spreadsheet, 1);
+
+        Assert.Equal(expected, string.Join(',', menu.Items!.Select(item => item.Value)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Application_CanCancelTheMove(bool allowEditing)
     {
         MoveColumnCommand? command = null;
-        var spreadsheet = Render(p => p.Add(x => x.CommandExecuting, EventCallback.Factory.Create<SpreadsheetCommandEventArgs>(this, args =>
+        var spreadsheet = Render(p => p.Add(x => x.AllowEditing, allowEditing).Add(x => x.CommandExecuting, EventCallback.Factory.Create<SpreadsheetCommandEventArgs>(this, args =>
         {
             command = args.Command as MoveColumnCommand;
             args.PreventDefault();

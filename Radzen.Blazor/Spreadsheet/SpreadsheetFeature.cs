@@ -50,4 +50,7 @@ public enum SpreadsheetFeature
 
     /// <summary>Undo and redo through the command history.</summary>
     UndoRedo,
+
+    /// <summary>Moving columns by dragging their headers or from the column menu.</summary>
+    ColumnReorder,
 }

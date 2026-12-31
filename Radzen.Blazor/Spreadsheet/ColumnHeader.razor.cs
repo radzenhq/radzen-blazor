@@ -35,7 +35,7 @@ public partial class ColumnHeader : HeaderBase
     private ISpreadsheet? Spreadsheet { get; set; }
 
     private protected override bool CheckIsDraggable(Selection selection) =>
-        selection.IsOnlySelected(new ColumnRef(Column)) && Worksheet!.AllowsMovingColumns && Spreadsheet?.IsFeatureAllowed(SpreadsheetFeature.Editing) == true;
+        selection.IsOnlySelected(new ColumnRef(Column)) && Worksheet!.AllowsMovingColumns && Spreadsheet?.IsFeatureAllowed(SpreadsheetFeature.ColumnReorder) == true;
 
     private string Class => ClassList.Create("rz-spreadsheet-column-header")
                                      .Add("rz-spreadsheet-frozen-row", FrozenState.HasFlag(FrozenState.Row))

@@ -43,7 +43,7 @@ public class MoveColumnCommand : ICommand, IProtectedCommand
     public int ToIndex { get; }
 
     /// <inheritdoc/>
-    public SpreadsheetFeature? Feature => SpreadsheetFeature.Editing;
+    public SpreadsheetFeature? Feature => SpreadsheetFeature.ColumnReorder;
 
     /// <inheritdoc/>
     public SheetAction RequiredAction => SheetAction.DeleteColumns;
