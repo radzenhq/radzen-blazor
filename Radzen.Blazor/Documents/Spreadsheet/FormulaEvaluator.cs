@@ -896,12 +896,6 @@ class FormulaEvaluator(Worksheet sheet, Cell currentCell, Recalculation? recalcu
             }
         }
 
-        if (start.Row > end.Row || (start.Row == end.Row && start.Column > end.Column))
-        {
-            value = CellData.FromError(CellError.Value);
-            return;
-        }
-
         if (start.Row >= Worksheet.MaxRows || end.Row >= Worksheet.MaxRows || start.Column >= Worksheet.MaxColumns || end.Column >= Worksheet.MaxColumns)
         {
             value = CellData.FromError(CellError.Name);

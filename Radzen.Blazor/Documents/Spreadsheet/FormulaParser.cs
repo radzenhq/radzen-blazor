@@ -547,31 +547,17 @@ internal class FormulaParser
             {
                 Advance(1);
                 var endToken = Expect(FormulaTokenType.CellIdentifier);
-                // If either side has a sheet, ensure both sides have the same sheet; if only one has sheet, propagate to the other
-                var startAddr = start.Token.Address;
-                var endAddr = endToken.Address;
-                if (startAddr.Worksheet is not null && endAddr.Worksheet is null)
-                {
-                    endToken.Address = new CellRef(endAddr.Row, endAddr.Column)
-                    {
-                        IsColumnAbsolute = endAddr.IsColumnAbsolute,
-                        IsRowAbsolute = endAddr.IsRowAbsolute,
-                        Worksheet = startAddr.Worksheet
-                    };
-                }
-                else if (endAddr.Worksheet is not null && startAddr.Worksheet is null)
-                {
-                    start = new CellSyntaxNode(new FormulaToken(start.Token.Type, start.Token.Value)
-                    {
-                        Address = new CellRef(startAddr.Row, startAddr.Column)
-                        {
-                            IsColumnAbsolute = startAddr.IsColumnAbsolute,
-                            IsRowAbsolute = startAddr.IsRowAbsolute,
-                            Worksheet = endAddr.Worksheet
-                        }
-                    });
-                }
-                return new RangeSyntaxNode(token, start, new CellSyntaxNode(endToken));
+                var first = token.Address;
+                var second = endToken.Address;
+                var (top, bottom) = first.Row <= second.Row ? (first, second) : (second, first);
+                var (left, right) = first.Column <= second.Column ? (first, second) : (second, first);
+
+                static CellRef Corner(CellRef row, CellRef column, string? worksheet) =>
+                    new(row.Row, column.Column) { IsRowAbsolute = row.IsRowAbsolute, IsColumnAbsolute = column.IsColumnAbsolute, Worksheet = worksheet };
+
+                return new RangeSyntaxNode(token,
+                    new CellSyntaxNode(WithAddress(token, Corner(top, left, first.Worksheet ?? second.Worksheet))),
+                    new CellSyntaxNode(WithAddress(endToken, Corner(bottom, right, second.Worksheet ?? first.Worksheet))));
             }
 
             return start;

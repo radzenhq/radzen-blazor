@@ -393,7 +393,7 @@ public class FormulaParserTests
     }
 
     [Fact]
-    public void FormulaParser_ShouldHandleInvalidRange()
+    public void FormulaParser_ShouldPutRangeCornersInOrder()
     {
         var formula = "=A2:A1";
         var syntaxTree = FormulaParser.Parse(formula);
@@ -401,8 +401,8 @@ public class FormulaParserTests
         var node = syntaxTree.Root;
         Assert.IsType<RangeSyntaxNode>(node);
         var rangeNode = (RangeSyntaxNode)node;
-        Assert.Equal("A2", rangeNode.Start.Token.Address.ToString());
-        Assert.Equal("A1", rangeNode.End.Token.Address.ToString());
+        Assert.Equal("A1", rangeNode.Start.Token.Address.ToString());
+        Assert.Equal("A2", rangeNode.End.Token.Address.ToString());
     }
 
     [Fact]
