@@ -66,7 +66,7 @@ class SpreadsheetClipboard
 
             if (operation == ClipboardOperation.Move)
             {
-                ClearRange(sheet, source);
+                ClearRange(sheet, source, ReferenceEquals(sheet, targetSheet) ? GetPasteRange(targetSheet, destination, null) : RangeRef.Invalid);
                 Clear();
             }
         }
@@ -162,13 +162,13 @@ class SpreadsheetClipboard
         }
     }
 
-    private static void ClearRange(Worksheet sourceSheet, RangeRef source)
+    private static void ClearRange(Worksheet sourceSheet, RangeRef source, RangeRef except)
     {
         for (var sr = source.Start.Row; sr <= source.End.Row; sr++)
         {
             for (var sc = source.Start.Column; sc <= source.End.Column; sc++)
             {
-                if (sourceSheet.Cells.TryGet(sr, sc, out var srcCell))
+                if (!except.Contains(sr, sc) && sourceSheet.Cells.TryGet(sr, sc, out var srcCell))
                 {
                     srcCell.Clear();
                 }

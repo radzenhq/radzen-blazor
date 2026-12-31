@@ -1023,10 +1023,12 @@ public partial class Worksheet
     {
         var cells = new List<Cell>();
 
-        for (var sr = source.Start.Row; sr <= source.End.Row; sr++)
+        for (var row = 0; row < source.Rows; row++)
         {
-            for (var sc = source.Start.Column; sc <= source.End.Column; sc++)
+            for (var column = 0; column < source.Columns; column++)
             {
+                var sr = rowDelta > 0 ? source.End.Row - row : source.Start.Row + row;
+                var sc = colDelta > 0 ? source.End.Column - column : source.Start.Column + column;
                 var dr = sr + rowDelta;
                 var dc = sc + colDelta;
 
