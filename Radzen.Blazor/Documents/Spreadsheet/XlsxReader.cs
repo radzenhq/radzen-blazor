@@ -53,8 +53,6 @@ static class XlsxReader
             {
                 sheet.ReapplyFilters();
             }
-
-            workbook.RecalculateHiddenRowFormulas();
         }
 
         ParseWorkbookProtection(archive, workbook);
@@ -948,10 +946,11 @@ static class XlsxReader
                 var hasWidth = double.TryParse(col.Attribute("width")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var colWidth);
                 var pixelWidth = ColumnWidthConversion.CharsToPixels(colWidth, mdw);
                 var isCustomWidth = col.Attribute("customWidth")?.Value is "1" or "true";
+                var isHidden = col.Attribute("hidden")?.Value is "1" or "true";
 
                 for (var i = minCol - 1; i <= maxCol - 1 && i < sheet.Columns.Count; i++)
                 {
-                    if (hasWidth && (isCustomWidth || pixelWidth != sheet.Columns.Size))
+                    if (hasWidth && colWidth > 0 && (isCustomWidth || pixelWidth != sheet.Columns.Size))
                     {
                         sheet.Columns[i] = pixelWidth;
                     }
@@ -959,6 +958,11 @@ static class XlsxReader
                     if (bestFit)
                     {
                         sheet.Columns.SetAutoFit(i);
+                    }
+
+                    if (isHidden)
+                    {
+                        sheet.Columns.Hide(i);
                     }
                 }
             }

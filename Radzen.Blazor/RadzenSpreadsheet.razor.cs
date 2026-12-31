@@ -2225,12 +2225,14 @@ public partial class RadzenSpreadsheet : RadzenComponent, IAsyncDisposable, ISpr
                     if (IsFeatureAllowed(SpreadsheetFeature.Resizing))
                     {
                         HideRange(Worksheet.Rows, range.Start.Row, range.End.Row);
+                        Worksheet.Workbook.RecalculateHiddenRowFormulas();
                     }
                     break;
                 case "unhide-row":
                     if (IsFeatureAllowed(SpreadsheetFeature.Resizing))
                     {
                         ShowRange(Worksheet.Rows, range.Start.Row, range.End.Row);
+                        Worksheet.Workbook.RecalculateHiddenRowFormulas();
                     }
                     break;
             }

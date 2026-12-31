@@ -184,4 +184,22 @@ public class ColumnWidthXlsxRoundTripTests
         var loaded = Workbook.LoadFromStream(ms).Sheets[0];
         Assert.True(Math.Abs(loaded.Columns[1] - 480) < 2, $"width {loaded.Columns[1]}");
     }
+
+    [Fact]
+    public void HiddenColumns_StayHidden_AndKeepTheirWidth()
+    {
+        var workbook = new Workbook();
+        var sheet = workbook.AddSheet("Sheet1", 5, 5);
+        sheet.Columns[1] = 180;
+        sheet.Columns.Hide(1);
+        sheet.Columns.Hide(3);
+        using var stream = new MemoryStream();
+        workbook.SaveToStream(stream);
+        stream.Position = 0;
+
+        var columns = Workbook.LoadFromStream(stream).Sheets[0].Columns;
+
+        Assert.Equal([1, 3], Enumerable.Range(0, 5).Where(columns.IsHidden));
+        Assert.Equal((180d, columns.Size), (columns[1], columns[3]));
+    }
 }

@@ -1281,6 +1281,9 @@ public class SpreadsheetTests
         using var ctx = CreateContextMenuContext(out var menus);
         var wb = NewWorkbook();
         var sheet = wb.Sheets[0];
+        sheet.Cells["A1"].Value = 1;
+        sheet.Cells["A2"].Value = 2;
+        sheet.Cells["C1"].Formula = "=SUBTOTAL(109,A1:A2)";
         var c = ctx.RenderComponent<RadzenSpreadsheet>(p => p.Add(x => x.Workbook, wb));
         await c.InvokeAsync(() => sheet.Selection.Select(RangeRef.Parse("A2:J4")));
 
@@ -1288,6 +1291,12 @@ public class SpreadsheetTests
         await ClickContextMenuItem(c, menus, "hide-row");
 
         Assert.Equal(new[] { false, true, true, true, false }, Enumerable.Range(0, 5).Select(sheet.Rows.IsHidden));
+        Assert.Equal(1d, sheet.Cells["C1"].Value);
+
+        await OpenRowContextMenu(c, 2);
+        await ClickContextMenuItem(c, menus, "unhide-row");
+
+        Assert.Equal(3d, sheet.Cells["C1"].Value);
     }
 
     [Fact]

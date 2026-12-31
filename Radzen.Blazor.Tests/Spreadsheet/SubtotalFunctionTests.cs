@@ -142,4 +142,23 @@ public class SubtotalFunctionTests
         Assert.Equal(270d, sheet.Cells["B1"].Value);
         Assert.Equal(CellError.Div0, sheet.Cells["B2"].Value);
     }
+
+    [Fact]
+    public void ShouldUpdateWhenAFilterIsAddedOrRemoved()
+    {
+        sheet.Cells["A2"].Value = 1;
+        sheet.Cells["A3"].Value = 2;
+        sheet.Cells["B1"].Formula = "=SUBTOTAL(109,A2:A3)";
+        var filter = new SheetFilter(new EqualToCriterion { Column = 0, Value = 1d }, RangeRef.Parse("A1:A3"));
+
+        sheet.AddFilter(filter);
+        Assert.Equal(1d, sheet.Cells["B1"].Value);
+
+        sheet.RemoveFilter(filter);
+        Assert.Equal(3d, sheet.Cells["B1"].Value);
+
+        sheet.AddFilter(filter);
+        sheet.ClearFilters();
+        Assert.Equal(3d, sheet.Cells["B1"].Value);
+    }
 }

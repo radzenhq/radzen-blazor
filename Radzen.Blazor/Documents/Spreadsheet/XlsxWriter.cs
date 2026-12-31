@@ -1421,11 +1421,13 @@ class XlsxWriter(Workbook sourceWorkbook)
         var autoFitWidths = ComputeAutoFitWidths(sheet);
 
         var colElements = Enumerable.Range(0, sheet.ColumnCount)
-            .Where(col => sheet.Columns.HasOwnSize(col) || sheet.Columns.IsAutoFit(col))
+            .Where(col => sheet.Columns.HasOwnSize(col) || sheet.Columns.IsAutoFit(col) || sheet.Columns.IsHidden(col))
             .Select(col => new XElement(XName.Get("col", "http://schemas.openxmlformats.org/spreadsheetml/2006/main"),
                 new XAttribute("min", col + 1),
                 new XAttribute("max", col + 1),
-                new XAttribute("width", ColumnWidthConversion.PixelsToChars(autoFitWidths.TryGetValue(col, out var autoFitWidth) ? autoFitWidth : sheet.Columns[col])),
+                new XAttribute("width", autoFitWidths.TryGetValue(col, out var autoFitWidth) ? ColumnWidthConversion.PixelsToChars(autoFitWidth)
+                    : sheet.Columns.HasOwnSize(col) ? ColumnWidthConversion.PixelsToChars(sheet.Columns[col]) : 0),
+                sheet.Columns.IsHidden(col) ? new XAttribute("hidden", "1") : null,
                 sheet.Columns.IsAutoFit(col) ? new XAttribute("bestFit", "1") : null,
                 new XAttribute("customWidth", "1")))
             .ToList();

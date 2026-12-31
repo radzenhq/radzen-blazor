@@ -1023,6 +1023,7 @@ public partial class Worksheet
     {
         filters.Clear();
         Rows.ShowAll();
+        Workbook.RecalculateHiddenRowFormulas();
     }
 
     private void ApplyFilters()
@@ -1037,6 +1038,7 @@ public partial class Worksheet
         }
 
         Rows.EndUpdate();
+        Workbook.RecalculateHiddenRowFormulas();
     }
 
     // Re-evaluate active filters by value after a sort (Excel parity) or a load. No-op when no filters
