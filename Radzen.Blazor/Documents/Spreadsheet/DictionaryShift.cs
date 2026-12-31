@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Radzen.Documents.Spreadsheet;
 
@@ -35,6 +36,41 @@ internal static class DictionaryShift
         {
             dict[newKey] = value;
             onRemap?.Invoke(oldKey, newKey, value);
+        }
+    }
+
+    public static void MoveColumn<TRule>(Dictionary<RangeRef, List<TRule>> rules, ColumnMove move, Func<TRule, int, TRule>? copyTo = null)
+    {
+        var entries = Copy(rules);
+
+        rules.Clear();
+
+        foreach (var (range, list) in entries)
+        {
+            foreach (var moved in move.MapRange(range))
+            {
+                var offset = move.Inverse.Map(moved.Start.Column) - range.Start.Column;
+
+                if (!rules.TryGetValue(moved, out var existing))
+                {
+                    rules[moved] = existing = [];
+                }
+
+                existing.AddRange(copyTo is null || offset == 0 ? list : list.Select(rule => copyTo(rule, offset)));
+            }
+        }
+    }
+
+    public static Dictionary<RangeRef, List<TRule>> Copy<TRule>(Dictionary<RangeRef, List<TRule>> rules) =>
+        rules.ToDictionary(entry => entry.Key, entry => entry.Value.ToList());
+
+    public static void Restore<TRule>(Dictionary<RangeRef, List<TRule>> rules, Dictionary<RangeRef, List<TRule>> saved)
+    {
+        rules.Clear();
+
+        foreach (var (range, list) in saved)
+        {
+            rules[range] = [.. list];
         }
     }
 

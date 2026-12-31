@@ -253,6 +253,18 @@ public class Axis(double size, int count)
         DictionaryShift.Remap(automaticSizes, Remap);
     }
 
+    internal void Move(ColumnMove move)
+    {
+        int? Remap(int k) => move.Map(k);
+
+        DictionaryShift.Remap(data, Remap);
+        DictionaryShift.Remap(hidden, Remap);
+        DictionaryShift.Remap(autoFit, Remap);
+        DictionaryShift.Remap(automaticSizes, Remap);
+
+        TriggerChange();
+    }
+
     internal IEnumerable<int> GetCustomSizedIndices() => data.Keys;
 
     internal bool HasOwnSize(int index) => data.ContainsKey(index);

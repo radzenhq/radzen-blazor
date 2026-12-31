@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Radzen.Documents.Spreadsheet;
 
@@ -167,6 +168,25 @@ public class CellStore(Worksheet sheet)
         DictionaryShift.Remap<(int row, int column), Cell>(data, k =>
             k.column < fromColumn ? k : (k.row, k.column + count),
             UpdateCellAddress);
+
+    internal void MoveColumn(ColumnMove move)
+    {
+        DictionaryShift.Remap<(int row, int column), Cell>(data, k => (k.row, move.Map(k.column)), UpdateCellAddress);
+
+        RestoreCustomTypes([.. customTypes.SelectMany(entry => move.MapRange(entry.Key).Select(range => KeyValuePair.Create(range, entry.Value)))]);
+    }
+
+    internal KeyValuePair<RangeRef, string>[] GetCustomTypes() => [.. customTypes];
+
+    internal void RestoreCustomTypes(KeyValuePair<RangeRef, string>[] types)
+    {
+        customTypes.Clear();
+
+        foreach (var (range, type) in types)
+        {
+            customTypes[range] = type;
+        }
+    }
 
     private readonly Dictionary<RangeRef, string> customTypes = [];
 

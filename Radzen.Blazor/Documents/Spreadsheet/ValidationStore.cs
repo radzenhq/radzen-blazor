@@ -64,6 +64,16 @@ public class ValidationStore
 
     internal IEnumerable<DataValidationRule> Rules => validators.Values.SelectMany(list => list).OfType<DataValidationRule>();
 
+    internal void MoveColumn(ColumnMove move) =>
+        DictionaryShift.MoveColumn(validators, move, (validator, offset) => validator is DataValidationRule rule ? rule.CopyTo(offset) : validator);
+
+    internal Action Capture()
+    {
+        var saved = DictionaryShift.Copy(validators);
+
+        return () => DictionaryShift.Restore(validators, saved);
+    }
+
     internal void Shift(Func<RangeRef, RangeRef?> map)
     {
         var changed = false;

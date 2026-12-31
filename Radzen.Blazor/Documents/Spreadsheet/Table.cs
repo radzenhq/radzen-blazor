@@ -543,6 +543,22 @@ public class Table
         return TableShift.Moved;
     }
 
+    internal void MoveColumn(ColumnMove move)
+    {
+        if (range.Contains(new ColumnRef(move.From)))
+        {
+            var column = columns[move.From - range.Start.Column];
+            columns.Remove(column);
+            columns.Insert(move.To - range.Start.Column, column);
+            Reindex();
+        }
+        else
+        {
+            range = move.MapRange(range)[0];
+            Filter.Range = range;
+        }
+    }
+
     internal TableState CaptureState() => new(range, showHeaderRow, showTotals, [.. columns]);
 
     internal void RestoreState(TableState state)

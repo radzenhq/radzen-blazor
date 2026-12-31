@@ -308,6 +308,21 @@ public class DataValidationRule : ICellValidator
         return CompareValue(text.Length);
     }
 
+    internal DataValidationRule CopyTo(int columnOffset)
+    {
+        if (Type != DataValidationType.Custom || string.IsNullOrEmpty(Formula1))
+        {
+            return this;
+        }
+
+        var hasEquals = Formula1.StartsWith('=', StringComparison.Ordinal);
+        var formula = Worksheet.AdjustFormulaForCopy(hasEquals ? Formula1 : "=" + Formula1, 0, columnOffset);
+        var copy = (DataValidationRule)MemberwiseClone();
+        copy.Formula1 = hasEquals ? formula : formula[1..];
+
+        return copy;
+    }
+
     private bool ValidateCustom(Cell cell, CellRef rangeStart)
     {
         if (string.IsNullOrEmpty(Formula1))

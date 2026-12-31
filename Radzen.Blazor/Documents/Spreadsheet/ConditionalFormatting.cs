@@ -83,6 +83,15 @@ public class ConditionalFormatStore
     /// </summary>
     public IEnumerable<RangeRef> Ranges => formats.Keys;
 
+    internal void MoveColumn(ColumnMove move) => DictionaryShift.MoveColumn(formats, move);
+
+    internal Action Capture()
+    {
+        var saved = DictionaryShift.Copy(formats);
+
+        return () => DictionaryShift.Restore(formats, saved);
+    }
+
     internal bool Shift(Func<RangeRef, RangeRef?> map)
     {
         var changed = false;

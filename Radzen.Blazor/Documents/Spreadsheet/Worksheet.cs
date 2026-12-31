@@ -443,7 +443,12 @@ public partial class Worksheet
             return;
         }
 
-        var shifter = isRow ? null : new FilterColumnShifter(index, count);
+        int? MapColumn(int column) =>
+            count > 0 ? (column >= index ? column + count : column) :
+            column == index ? null :
+            column > index ? column + count : column;
+
+        var shifter = isRow ? null : new FilterColumnShifter(MapColumn);
 
         for (var i = filters.Count - 1; i >= 0; i--)
         {
@@ -472,24 +477,15 @@ public partial class Worksheet
         }
     }
 
-    private sealed class FilterColumnShifter(int index, int count) : FilterCriterionVisitorBase
+    private sealed class FilterColumnShifter(Func<int, int?> map) : FilterCriterionVisitorBase
     {
         public bool Removed { get; set; }
 
         private int Map(int column)
         {
-            if (count > 0)
-            {
-                return column >= index ? column + count : column;
-            }
-
-            if (column == index)
-            {
-                Removed = true;
-                return column;
-            }
-
-            return column > index ? column + count : column;
+            var mapped = map(column);
+            Removed |= mapped is null;
+            return mapped ?? column;
         }
 
         protected override void DefaultVisit(FilterCriterion criterion)
@@ -970,6 +966,124 @@ public partial class Worksheet
         {
             Selection.NotifyContentChanged();
         }
+    }
+
+    /// <summary>
+    /// Moves a column to another position. The columns between the two positions shift by one and formulas follow their cells.
+    /// </summary>
+    /// <param name="fromIndex">The zero-based index of the column to move.</param>
+    /// <param name="toIndex">The zero-based index of the column after the move.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the move would split a table, an auto filter or merged cells.</exception>
+    public void MoveColumn(int fromIndex, int toIndex)
+    {
+        ValidateColumnIndex(fromIndex, nameof(fromIndex));
+        ValidateColumnIndex(toIndex, nameof(toIndex));
+
+        if (!CanMoveColumn(fromIndex, toIndex))
+        {
+            throw new InvalidOperationException("The column cannot be moved because this would split a table, an auto filter or merged cells.");
+        }
+
+        if (fromIndex != toIndex)
+        {
+            Batch(() => MoveColumnCore(new ColumnMove(fromIndex, toIndex)));
+        }
+    }
+
+    internal void ValidateColumnIndex(int index, string name)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index, name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, ColumnCount, name);
+    }
+
+    internal bool CanMoveColumn(int fromIndex, int toIndex)
+    {
+        var move = new ColumnMove(fromIndex, toIndex);
+
+        return fromIndex == toIndex ||
+            !MergedCells.Ranges.Any(range => range.Columns > 1 && (range.Contains(new ColumnRef(fromIndex)) || move.Splits(range))) &&
+            !tables.Any(table => move.Splits(table.Range)) &&
+            (AutoFilter.Range is not { } autoFilterRange || !move.Splits(autoFilterRange));
+    }
+
+    internal void MoveColumnCore(ColumnMove move)
+    {
+        Cells.MoveColumn(move);
+        Columns.Move(move);
+        MergedCells.MoveColumn(move);
+
+        foreach (var table in tables)
+        {
+            table.MoveColumn(move);
+        }
+
+        if (AutoFilter.Range is { } autoFilterRange)
+        {
+            AutoFilter.Range = move.MapRange(autoFilterRange)[0];
+        }
+
+        var shifter = new FilterColumnShifter(column => move.Map(column));
+
+        foreach (var filter in filters)
+        {
+            filter.Range = move.MapRange(filter.Range)[0];
+            filter.Criterion.Accept(shifter);
+        }
+
+        ConditionalFormats.MoveColumn(move);
+        Validation.MoveColumn(move);
+
+        foreach (var drawing in images.Concat<IAnchoredDrawing>(charts))
+        {
+            var columns = new RangeRef(new CellRef(0, drawing.From.Column), new CellRef(0, Math.Max(drawing.From.Column, drawing.To?.Column ?? 0)));
+            var offset = move.MapRange(columns)[0].Start.Column - drawing.From.Column;
+
+            drawing.From.Column += offset;
+            drawing.To?.Column += offset;
+        }
+
+        if (images.Count > 0)
+        {
+            ImagesChanged?.Invoke();
+        }
+
+        AdjustRulesAndCharts(move);
+
+        Workbook.AdjustFormulas(this, move);
+
+        OnTablesChanged();
+
+        Selection.NotifyContentChanged();
+    }
+
+    internal Action CaptureColumnRanges()
+    {
+        var tableStates = tables.Select(table => (table, state: table.CaptureState())).ToList();
+        var autoFilterRange = AutoFilter.Range;
+        var filterRanges = filters.Select(filter => (filter, filter.Range)).ToList();
+        var restoreFormats = ConditionalFormats.Capture();
+        var restoreValidation = Validation.Capture();
+        var customTypes = Cells.GetCustomTypes();
+
+        return () =>
+        {
+            foreach (var (table, state) in tableStates)
+            {
+                table.RestoreState(state);
+            }
+
+            AutoFilter.Range = autoFilterRange;
+
+            foreach (var (filter, range) in filterRanges)
+            {
+                filter.Range = range;
+            }
+
+            restoreFormats();
+            restoreValidation();
+            Cells.RestoreCustomTypes(customTypes);
+            OnChromeChanged();
+        };
     }
 
     private void RemoveFormulaCells(Predicate<Cell> isRemoved)
