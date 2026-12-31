@@ -1879,6 +1879,9 @@
   <data name="Spreadsheet_A11yColumnDeleted" xml:space="preserve">
     <value>Colonne supprimée</value>
   </data>
+  <data name="Spreadsheet_A11yColumnMoved" xml:space="preserve">
+    <value>Colonne déplacée</value>
+  </data>
   <data name="Spreadsheet_A11yColumnInserted" xml:space="preserve">
     <value>Colonne insérée</value>
   </data>

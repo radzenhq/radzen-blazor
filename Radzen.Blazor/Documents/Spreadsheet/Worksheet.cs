@@ -135,6 +135,23 @@ public partial class Worksheet
 
     internal event Action? AutofillPreviewChanged;
 
+    internal int? ColumnDropIndex
+    {
+        get => columnDropIndex;
+        set
+        {
+            if (columnDropIndex != value)
+            {
+                columnDropIndex = value;
+                ColumnDropIndexChanged?.Invoke();
+            }
+        }
+    }
+
+    private int? columnDropIndex;
+
+    internal event Action? ColumnDropIndexChanged;
+
     private SheetImage? selectedImage;
 
     /// <summary>

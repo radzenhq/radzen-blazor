@@ -205,6 +205,8 @@ public class Selection(Worksheet sheet)
 
     internal bool IsSelected(ColumnRef address) => Range.End.Row == sheet.RowCount - 1 && Range.Start.Row == 0 && IsActive(address);
 
+    internal bool IsOnlySelected(ColumnRef address) => Range.Columns == 1 && IsSelected(address);
+
     /// <summary>
     /// Selects a cell address.
     /// </summary>

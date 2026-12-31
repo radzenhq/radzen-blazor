@@ -315,28 +315,14 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
     /// </summary>
     public async Task ScrollToAsync(int row, int column)
     {
-        var columnRange = View.GetColumnPixelRange(column);
         var rowRange = View.GetRowPixelRange(row);
-
-        var frozenColumnRange = View.GetColumnPixelRange(Columns.Frozen);
         var frozenRowRange = View.GetRowPixelRange(Rows.Frozen);
 
-        var visibleLeft = ScrollLeft + frozenColumnRange.End - View.ColumnHeaderOffset;
-        var visibleRight = ScrollLeft + region.Width;
         var visibleTop = ScrollTop + frozenRowRange.End - View.RowHeaderOffset;
         var visibleBottom = ScrollTop + region.Height;
 
-        var scrollX = ScrollLeft;
         var scrollY = ScrollTop;
 
-        if (visibleLeft > columnRange.Start)
-        {
-            scrollX = ScrollLeft - (visibleLeft - columnRange.Start);
-        }
-        else if (visibleRight < columnRange.End)
-        {
-            scrollX = ScrollLeft + columnRange.End - visibleRight;
-        }
         if (visibleTop > rowRange.Start)
         {
             scrollY = ScrollTop - (visibleTop - rowRange.Start);
@@ -346,6 +332,29 @@ public partial class VirtualGrid : ComponentBase, IAsyncDisposable, IVirtualGrid
             scrollY = ScrollTop + rowRange.End - visibleBottom;
         }
 
+        await ScrollAsync(GetScrollLeft(column), scrollY);
+    }
+
+    internal Task ScrollToColumnAsync(int column) => ScrollAsync(GetScrollLeft(column), ScrollTop);
+
+    private double GetScrollLeft(int column)
+    {
+        var columnRange = View.GetColumnPixelRange(column);
+        var frozenColumnRange = View.GetColumnPixelRange(Columns.Frozen);
+
+        var visibleLeft = ScrollLeft + frozenColumnRange.End - View.ColumnHeaderOffset;
+        var visibleRight = ScrollLeft + region.Width;
+
+        if (visibleLeft > columnRange.Start)
+        {
+            return ScrollLeft - (visibleLeft - columnRange.Start);
+        }
+
+        return visibleRight < columnRange.End ? ScrollLeft + columnRange.End - visibleRight : ScrollLeft;
+    }
+
+    private async Task ScrollAsync(double scrollX, double scrollY)
+    {
         if (ScrollLeft != scrollX || ScrollTop != scrollY)
         {
             pendingScroll = null;

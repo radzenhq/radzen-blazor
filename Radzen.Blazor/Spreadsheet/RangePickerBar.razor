@@ -18,6 +18,8 @@
 
     [Parameter] public string CancelTitle { get; set; } = "Cancel";
 
+    internal bool IsPicking => visible;
+
     private bool visible;
     private string displayedValue = string.Empty;
     private Worksheet? subscribedWorksheet;

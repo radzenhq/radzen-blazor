@@ -31,11 +31,18 @@ public partial class ColumnHeader : HeaderBase
     [SuppressMessage("Design", "CA1062", Justification = "Base class guarantees non-null.")]
     protected override bool CheckIsSelected(Selection selection) => selection.IsSelected(new ColumnRef(Column));
 
+    [CascadingParameter]
+    private ISpreadsheet? Spreadsheet { get; set; }
+
+    private protected override bool CheckIsDraggable(Selection selection) =>
+        selection.IsOnlySelected(new ColumnRef(Column)) && Spreadsheet?.IsFeatureAllowed(SpreadsheetFeature.Editing) == true;
+
     private string Class => ClassList.Create("rz-spreadsheet-column-header")
                                      .Add("rz-spreadsheet-frozen-row", FrozenState.HasFlag(FrozenState.Row))
                                      .Add("rz-spreadsheet-frozen-column", FrozenState.HasFlag(FrozenState.Column))
                                      .Add("rz-spreadsheet-header-active", Active)
                                      .Add("rz-spreadsheet-header-selected", Selected)
+                                     .Add("rz-spreadsheet-header-draggable", Draggable)
                                      .ToString();
 
     private string ResizeHandleStyle => $"inset-inline-start: {Rect.Right.ToPx()}; inset-block-start: {Rect.Top.ToPx()}; height: {Rect.Height.ToPx()};";

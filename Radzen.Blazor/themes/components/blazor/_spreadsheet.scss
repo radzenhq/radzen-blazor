@@ -240,8 +240,30 @@ $spreadsheet-splitter-background-color: var(--rz-base-200) !default;
     cursor: s-resize;
 }
 
+.rz-spreadsheet-header-draggable {
+    cursor: grab;
+}
+
 .rz-spreadsheet-row-header {
     cursor: e-resize;
+}
+
+.rz-spreadsheet-column-drop-indicator {
+    position: absolute;
+    width: 3px;
+    margin-inline-start: -2px;
+    background: var(--rz-primary);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.rz-spreadsheet-column-drop-indicator.rz-spreadsheet-frozen-row,
+.rz-spreadsheet-column-drop-indicator.rz-spreadsheet-frozen-column {
+    z-index: 3;
+}
+
+.rz-spreadsheet-column-drop-indicator.rz-spreadsheet-frozen-row.rz-spreadsheet-frozen-column {
+    z-index: 4;
 }
 
 .rz-spreadsheet-header-active {

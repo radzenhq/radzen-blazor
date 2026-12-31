@@ -1,0 +1,14 @@
+@using Radzen.Documents.Spreadsheet
+@using Radzen.Blazor.Rendering
+@if (Worksheet.ColumnDropIndex is int index)
+{
+    var isEnd = index == Worksheet.ColumnCount;
+    var column = isEnd ? index - 1 : index;
+
+    @foreach (var range in Context.GetRanges(new RangeRef(new CellRef(0, column), new CellRef(Worksheet.RowCount - 1, column))))
+    {
+        var rect = Context.GetRectangle(range.Range.Start.Row, column, range.Range.End.Row, column);
+        <div class=@Class(range.FrozenRow, range.FrozenColumn)
+             style=@($"inset-inline-start: {(isEnd ? rect.Right : rect.Left).ToPx()}; inset-block-start: {rect.Top.ToPx()}; height: {rect.Height.ToPx()};")></div>
+    }
+}

@@ -714,6 +714,7 @@ namespace Radzen.Blazor {
         public static string Spreadsheet_A11yColumnInserted { get { return ResourceManager.GetString("Spreadsheet_A11yColumnInserted", resourceCulture); } }
         public static string Spreadsheet_A11yRowDeleted { get { return ResourceManager.GetString("Spreadsheet_A11yRowDeleted", resourceCulture); } }
         public static string Spreadsheet_A11yColumnDeleted { get { return ResourceManager.GetString("Spreadsheet_A11yColumnDeleted", resourceCulture); } }
+        public static string Spreadsheet_A11yColumnMoved { get { return ResourceManager.GetString("Spreadsheet_A11yColumnMoved", resourceCulture); } }
         public static string Pager_ReloadTitle { get { return ResourceManager.GetString("Pager_ReloadTitle", resourceCulture); } }
         public static string Pager_ReloadAriaLabel { get { return ResourceManager.GetString("Pager_ReloadAriaLabel", resourceCulture); } }
         public static string AppearanceToggle_AriaLabel { get { return ResourceManager.GetString("AppearanceToggle_AriaLabel", resourceCulture); } }
