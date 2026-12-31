@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Radzen.Documents.Spreadsheet;
 #nullable enable
@@ -71,13 +72,13 @@ public class Axis(double size, int count)
     /// </summary>
     public event Action? Changed;
 
-    private readonly Dictionary<int, double> data = [];
+    private Dictionary<int, double> data = [];
 
-    private readonly HashSet<int> hidden = [];
+    private HashSet<int> hidden = [];
 
-    private readonly HashSet<int> autoFit = [];
+    private HashSet<int> autoFit = [];
 
-    private readonly Dictionary<int, double> automaticSizes = [];
+    private Dictionary<int, double> automaticSizes = [];
 
     private bool isUpdating;
 
@@ -263,6 +264,21 @@ public class Axis(double size, int count)
         DictionaryShift.Remap(automaticSizes, Remap);
 
         TriggerChange();
+    }
+
+    internal Action Capture()
+    {
+        var saved = (data: data.ToArray(), hidden: hidden.ToArray(), autoFit: autoFit.ToArray(), automaticSizes: automaticSizes.ToArray());
+
+        return () =>
+        {
+            data = new(saved.data);
+            hidden = [.. saved.hidden];
+            autoFit = [.. saved.autoFit];
+            automaticSizes = new(saved.automaticSizes);
+
+            TriggerChange();
+        };
     }
 
     internal IEnumerable<int> GetCustomSizedIndices() => data.Keys;

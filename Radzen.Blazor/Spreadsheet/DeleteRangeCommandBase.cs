@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using Radzen.Documents.Spreadsheet;
@@ -44,19 +43,13 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
     /// </summary>
     protected int Count => endIndex - startIndex + 1;
 
-    private readonly List<(Table Table, TableState State)> tableStates = [];
+    private Action? restoreRanges;
     private ReferenceSnapshot? references;
 
     /// <inheritdoc/>
     protected override bool DoExecute()
     {
-        tableStates.Clear();
-
-        foreach (var table in sheet.Tables)
-        {
-            tableStates.Add((table, table.CaptureState()));
-        }
-
+        restoreRanges = sheet.CaptureRanges();
         CaptureAffectedCells();
         DeleteRange();
         references!.KeepAndCaptureChanges();
@@ -70,20 +63,9 @@ public abstract class DeleteRangeCommandBase : RangeSnapshotCommandBase
         {
             ReinsertRange();
             RestoreSnapshot();
-
-            foreach (var (table, state) in tableStates)
-            {
-                sheet.RestoreTable(table);
-                table.RestoreState(state);
-            }
-
+            restoreRanges?.Invoke();
             references?.Restore();
         });
-
-        if (tableStates.Count > 0)
-        {
-            sheet.OnChromeChanged();
-        }
     }
 
     /// <summary>

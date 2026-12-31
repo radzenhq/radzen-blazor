@@ -77,6 +77,35 @@ public class DeleteRowColumnTests
         Assert.Equal("=#REF!+A2", sheet.Cells[0, 1].Formula);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Undo_RestoresEverythingOnTheDeletedRowsOrColumns(bool rows)
+    {
+        var sheet = new Workbook().AddSheet("Sheet1", 10, 10);
+        var range = RangeRef.Parse("C3:D4");
+        var image = new SheetImage { From = new CellAnchor { Row = 2, Column = 2 }, To = new CellAnchor { Row = 6, Column = 6 }, Data = [1] };
+        var filter = new SheetFilter(new EqualToCriterion { Column = 2, Value = 5d }, range);
+        var axis = rows ? sheet.Rows : sheet.Columns;
+        sheet.MergedCells.Add(range);
+        sheet.AddImage(image);
+        sheet.AddFilter(filter);
+        sheet.AutoFilter.Range = range;
+        sheet.Validation.Add(range, new DataValidationRule { Type = DataValidationType.Custom, Formula1 = "=TRUE" });
+        sheet.ConditionalFormats.Add(range, new GreaterThanRule { Value = -1, Format = new Format { Bold = true } });
+        sheet.Cells["C3"].Value = 1;
+        axis[2] = 77;
+        axis.Hide(3);
+        ICommand command = rows ? new DeleteRowsCommand(sheet, 2, 3) : new DeleteColumnsCommand(sheet, 2, 3);
+
+        command.Execute();
+        command.Unexecute();
+
+        Assert.Equal([range], sheet.MergedCells.Ranges);
+        Assert.Equal((2, 2, 6, 6), (image.From.Row, image.From.Column, image.To!.Row, image.To.Column));
+        Assert.Equal((range, range), (Assert.Single(sheet.Filters).Range, sheet.AutoFilter.Range));
+        Assert.Single(sheet.Validation.GetValidatorsForCell(CellRef.Parse("D4")));
+        Assert.NotNull(sheet.ConditionalFormats.Calculate(sheet.Cells["C3"]));
+        Assert.Equal((77d, true), (axis[2], axis.IsHidden(3)));
+    }
 }
-
-

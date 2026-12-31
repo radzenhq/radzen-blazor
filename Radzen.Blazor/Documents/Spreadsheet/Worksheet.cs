@@ -1103,27 +1103,38 @@ public partial class Worksheet
         Selection.NotifyContentChanged();
     }
 
-    internal Action CaptureColumnRanges()
+    internal Action CaptureRanges()
     {
+        var restoreRows = Rows.Capture();
+        var restoreColumns = Columns.Capture();
+        var mergedRanges = MergedCells.Ranges.ToList();
         var tableStates = tables.Select(table => (table, state: table.CaptureState())).ToList();
         var autoFilterRange = AutoFilter.Range;
         var filterRanges = filters.Select(filter => (filter, filter.Range)).ToList();
         var restoreFormats = ConditionalFormats.Capture();
         var restoreValidation = Validation.Capture();
         var customTypes = Cells.GetCustomTypes();
-        var anchors = Drawings.Select(drawing => (drawing, from: drawing.From.Column, to: drawing.To?.Column)).ToList();
+        var anchors = Drawings.Select(drawing => (drawing, from: drawing.From.Clone(), to: drawing.To?.Clone())).ToList();
 
         return () =>
         {
+            restoreRows();
+            restoreColumns();
+            MergedCells.Restore(mergedRanges);
+
             foreach (var (table, state) in tableStates)
             {
+                RestoreTable(table);
                 table.RestoreState(state);
             }
 
             AutoFilter.Range = autoFilterRange;
 
+            filters.Clear();
+
             foreach (var (filter, range) in filterRanges)
             {
+                filters.Add(filter);
                 filter.Range = range;
             }
 
@@ -1133,8 +1144,8 @@ public partial class Worksheet
 
             foreach (var (drawing, from, to) in anchors)
             {
-                drawing.From.Column = from;
-                drawing.To?.Column = to ?? drawing.To.Column;
+                drawing.From = from.Clone();
+                drawing.To = to?.Clone();
             }
 
             ImagesChanged?.Invoke();

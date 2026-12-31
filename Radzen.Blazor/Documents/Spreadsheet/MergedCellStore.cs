@@ -115,6 +115,17 @@ public class MergedCellStore
     internal void ShiftColumnsRight(int fromColumn, int count) =>
         ShiftAxisOnInsert(fromColumn, count, isRow: false);
 
+    internal void Restore(IEnumerable<RangeRef> ranges)
+    {
+        data.Clear();
+        index.Clear();
+
+        foreach (var range in ranges)
+        {
+            Add(range);
+        }
+    }
+
     internal void MoveColumn(ColumnMove move)
     {
         index.Clear();

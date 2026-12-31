@@ -56,7 +56,7 @@ public class MoveColumnCommand : ICommand, IProtectedCommand
             return false;
         }
 
-        restoreRanges = sheet.CaptureColumnRanges();
+        restoreRanges = sheet.CaptureRanges();
         references = new ReferenceSnapshot(sheet, sheet.Workbook.Sheets.SelectMany(worksheet => worksheet.Cells.GetPopulatedCells()));
 
         sheet.MoveColumn(FromIndex, ToIndex);
