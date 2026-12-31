@@ -1,0 +1,21 @@
+@page "/marquee"
+
+<RadzenText TextStyle="TextStyle.H2" TagName="TagName.H1" class="rz-pt-8">
+    Blazor Marquee
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
+    Display scrolling text in either horizontal direction.
+</RadzenText>
+
+<RadzenText Anchor="marquee#directions" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Directions and styling
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Set <code>Text</code> and choose <code>Direction</code>. The default is <code>MarqueeDirection.Left</code>, entering from the right.
+    Set <code>Duration</code> to the cycle duration in milliseconds (default 15000). Invalid values use the default.
+    Use <code>Style</code> to customize the container. A <code>--rz-marquee-duration</code> declaration in <code>Style</code> overrides <code>Duration</code>.
+    Hover over or focus the marquee to pause it. When reduced motion is preferred, the text is displayed without animation.
+</RadzenText>
+<RadzenExample ComponentName="Marquee" Example="MarqueeDirections">
+    <MarqueeDirections />
+</RadzenExample>
