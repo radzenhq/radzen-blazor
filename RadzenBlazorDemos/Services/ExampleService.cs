@@ -5044,6 +5044,15 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    Toc = [ new () { Text = "Directions and styling", Anchor = "#directions" } ],
+                    Name = "Marquee",
+                    Path = "marquee",
+                    Description = "Display text scrolling left or right with the Blazor Marquee component.",
+                    Icon = "\ue8d2",
+                    Tags = new [] { "marquee", "scroll", "text", "animation" }
+                },
+                new Example
+                {
                     New = true,
                     Toc = [ new () { Text = "Block content while data is loading", Anchor = "#loading" }, new () { Text = "Keyboard and focus", Anchor = "#keyboard" }, new () { Text = "Custom content and close on click", Anchor = "#template" }, new () { Text = "Full screen", Anchor = "#full-screen" } ],
                     Name = "Overlay",

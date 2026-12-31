@@ -1,0 +1,7 @@
+@inherits RadzenComponent
+@if (Visible)
+{
+<div @ref="@Element" style="@GetStyle()" @attributes="Attributes" class="@GetCssClass()" id="@GetId()">
+    <div class="rz-marquee-content"><span dir="auto">@Text</span></div>
+</div>
+}
