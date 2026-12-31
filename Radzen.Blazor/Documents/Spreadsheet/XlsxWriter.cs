@@ -259,7 +259,7 @@ class XlsxWriter(Workbook sourceWorkbook)
             var col = table.Columns[i];
             var columnElement = new XElement(ns + "tableColumn",
                 new XAttribute("id", (i + 1).ToString(CultureInfo.InvariantCulture)),
-                new XAttribute("name", col.Name));
+                new XAttribute("name", col.ReferenceName ?? col.Name));
 
             if (table.ShowTotals && col.TotalsCalculation != TotalsCalculation.None)
             {
@@ -1254,7 +1254,9 @@ class XlsxWriter(Workbook sourceWorkbook)
     private static RangeRef WrittenRange(Table table, int frame, int last) =>
         last > frame && !table.ShowTotals && table.Range.End.Row == frame
             ? new RangeRef(table.Range.Start, new CellRef(last, table.Range.End.Column))
-            : table.Range;
+            : table.CanExtendWhenSaved
+                ? new RangeRef(table.Range.Start, new CellRef(table.Range.End.Row + 1, table.Range.End.Column))
+                : table.Range;
 
     private static List<(string Id, string Url)> AddHyperlinks(Worksheet sheet, XDocument sheetDoc)
     {
@@ -1495,13 +1497,13 @@ class XlsxWriter(Workbook sourceWorkbook)
             || node is CellSyntaxNode reference && !string.IsNullOrEmpty(reference.Token.Address.Worksheet)).Count > 0;
 
     // ECMA-376 part 1, 18.3.1.40 (shared formulas)
-    private static Dictionary<CellRef, (int Si, string? Ref)> BuildSharedFormulaGroups(Worksheet sheet)
+    private static Dictionary<CellRef, (int Si, string? Ref)> BuildSharedFormulaGroups(Worksheet sheet, Dictionary<CellRef, Cell> headers)
     {
         var formulas = new Dictionary<CellRef, string>();
 
         foreach (var cell in sheet.Cells.GetPopulatedCells())
         {
-            if (!string.IsNullOrEmpty(cell.Formula) && !ExcelRejectsAsShared(cell))
+            if (!string.IsNullOrEmpty(cell.Formula) && !headers.ContainsKey(cell.Address) && !ExcelRejectsAsShared(cell))
             {
                 formulas[cell.Address] = cell.Formula;
             }
@@ -1597,12 +1599,14 @@ class XlsxWriter(Workbook sourceWorkbook)
             element.WriteTo(writer);
         }
 
-        var sharedFormulas = BuildSharedFormulaGroups(saved.Sheet);
+        // Excel refuses to open a workbook with a table header cell that is not the text of its column name, which ECMA-376 allows.
+        var headers = saved.Sheet.Tables.SelectMany(table => table.GetChangedHeaders()).ToDictionary(cell => cell.Address);
+        var sharedFormulas = BuildSharedFormulaGroups(saved.Sheet, headers);
         var cells = ArrayPool<Cell>.Shared.Rent(saved.Sheet.Cells.PopulatedCount);
 
         try
         {
-            saved.Frame = WriteRows(writer, saved.Sheet, cells, styleTracker, sharedStrings, sharedFormulas);
+            saved.Frame = WriteRows(writer, saved.Sheet, cells, headers, styleTracker, sharedStrings, sharedFormulas);
             saved.Last = saved.Frame;
         }
         finally
@@ -1713,13 +1717,15 @@ class XlsxWriter(Workbook sourceWorkbook)
         saved.Last = row;
     }
 
-    private int WriteRows(XmlWriter writer, Worksheet sheet, Cell[] cells, StyleTracker styleTracker, SharedStringTable sharedStrings, Dictionary<CellRef, (int Si, string? Ref)> sharedFormulas)
+    private int WriteRows(XmlWriter writer, Worksheet sheet, Cell[] cells, Dictionary<CellRef, Cell> headers, StyleTracker styleTracker, SharedStringTable sharedStrings, Dictionary<CellRef, (int Si, string? Ref)> sharedFormulas)
     {
         var count = 0;
         var last = -1;
 
-        foreach (var cell in sheet.Cells.GetPopulatedCells())
+        foreach (var populated in sheet.Cells.GetPopulatedCells())
         {
+            var cell = headers.GetValueOrDefault(populated.Address, populated);
+
             if (IsWritten(cell))
             {
                 cells[count++] = cell;

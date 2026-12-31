@@ -255,6 +255,20 @@ public class WorkbookStreamedRowsTests
     }
 
     [Fact]
+    public async Task Writes_a_numeric_table_header_as_text()
+    {
+        var workbook = new Workbook();
+        var frame = workbook.AddSheet("Sheet1", 5, 3);
+        frame.Cells[0, 0].Value = 2024d;
+        frame.AddTable("Years", RangeRef.Parse("A1:A1"));
+
+        var sheet = Read(await Save(workbook, Rows(Order(0), Order(1))));
+
+        Assert.Equal("2024", sheet.Cells[0, 0].Value);
+        Assert.Equal((RangeRef.Parse("A1:A3"), "2024"), (sheet.Tables[0].Range, sheet.Tables[0].Columns[0].Name));
+    }
+
+    [Fact]
     public async Task Appends_directly_below_the_last_built_row()
     {
         var sheet = Read(await Save(Framed(built: 2), Rows(Order(7))));

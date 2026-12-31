@@ -716,10 +716,13 @@ public class Workbook
 
     internal void RecalculateHiddenRowFormulas()
     {
-        if (!IsUpdating)
+        if (IsUpdating)
         {
-            EvaluateFormulas(Graph.GetTopologicallySortedDependencies(Graph.HiddenRowCells));
+            changedDuringUpdate.UnionWith(Graph.HiddenRowCells);
+            return;
         }
+
+        EvaluateFormulas(Graph.GetTopologicallySortedDependencies(Graph.HiddenRowCells));
     }
 
     private void EvaluateFormulas(IEnumerable<Cell> cells)
@@ -813,37 +816,48 @@ public class Workbook
     /// <param name="stream"></param>
     public void SaveToStream(Stream stream)
     {
-        new XlsxWriter(WithExcelTables(addDataRows: true)).Write(stream);
+        WithDataRows().CreateWriter().Write(stream);
     }
 
-    // Excel refuses to open a workbook with a table that has no data rows or a header cell that is not the text of its column name, which ECMA-376 allows.
-    private Workbook WithExcelTables(bool addDataRows)
+    // Excel refuses to open a workbook with a table that has no data rows, which ECMA-376 allows.
+    private Workbook WithDataRows()
     {
-        UpdateTableReferences();
-
-        if (sheets.SelectMany(sheet => sheet.Tables).All(table => table.HasExcelHeaders && (table.HasExcelRows || !addDataRows)))
+        if (!sheets.Any(sheet => sheet.Tables.Any(table => table.NeedsDataRowWhenSaved)))
         {
             return this;
         }
 
         using var stream = new MemoryStream();
-        new XlsxWriter(this).Write(stream);
+        CreateWriter().Write(stream);
         stream.Position = 0;
 
         var copy = LoadFromStream(stream);
         copy.culture = culture;
 
-        foreach (var table in copy.sheets.SelectMany(sheet => sheet.Tables))
+        foreach (var (sheet, original) in copy.sheets.Zip(sheets))
         {
-            table.WriteExcelHeaders();
+            sheet.Batch(() => sheet.FunctionRegistry = original.FunctionRegistry);
+        }
 
-            if (addDataRows && !table.HasExcelRows)
-            {
-                table.AddDataRow();
-            }
+        foreach (var table in copy.sheets.SelectMany(sheet => sheet.Tables).Where(table => table.NeedsDataRowWhenSaved))
+        {
+            table.AddDataRow();
         }
 
         return copy;
+    }
+
+    private XlsxWriter CreateWriter()
+    {
+        renamedTables.UnionWith(sheets.SelectMany(sheet => sheet.Tables));
+        UpdateTableReferences();
+
+        if (pendingFormulaCells.Count > 0)
+        {
+            RecalculateIfIdle();
+        }
+
+        return new XlsxWriter(this);
     }
 
     /// <summary>
@@ -894,7 +908,7 @@ public class Workbook
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(rows);
 
-        return new XlsxWriter(WithExcelTables(addDataRows: false)).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
+        return CreateWriter().WriteAsync(stream, rows, useInlineStrings, cancellationToken);
     }
 
     /// <summary>
@@ -925,7 +939,7 @@ public class Workbook
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(rows);
 
-        return new XlsxWriter(WithExcelTables(addDataRows: false)).WriteAsync(stream, rows, useInlineStrings, cancellationToken);
+        return CreateWriter().WriteAsync(stream, rows, useInlineStrings, cancellationToken);
     }
 
     /// <summary>

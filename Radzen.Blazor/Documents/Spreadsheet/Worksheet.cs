@@ -263,7 +263,7 @@ public partial class Worksheet
     /// <summary>
     /// Gets the registry of formula functions available in the sheet.
     /// </summary>
-    public FunctionStore FunctionRegistry { get; } = new();
+    public FunctionStore FunctionRegistry { get; internal set; } = new();
 
     /// <summary>
     /// Gets the defined names scoped to this sheet. The key is the name and the value is the reference or

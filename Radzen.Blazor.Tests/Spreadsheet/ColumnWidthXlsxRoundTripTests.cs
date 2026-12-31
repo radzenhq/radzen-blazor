@@ -191,6 +191,7 @@ public class ColumnWidthXlsxRoundTripTests
         var workbook = new Workbook();
         var sheet = workbook.AddSheet("Sheet1", 5, 5);
         sheet.Columns[1] = 180;
+        sheet.Columns[2] = 0;
         sheet.Columns.Hide(1);
         sheet.Columns.Hide(3);
         using var stream = new MemoryStream();
@@ -200,6 +201,6 @@ public class ColumnWidthXlsxRoundTripTests
         var columns = Workbook.LoadFromStream(stream).Sheets[0].Columns;
 
         Assert.Equal([1, 3], Enumerable.Range(0, 5).Where(columns.IsHidden));
-        Assert.Equal((180d, columns.Size), (columns[1], columns[3]));
+        Assert.Equal((180d, 0d, columns.Size), (columns[1], columns[2], columns[3]));
     }
 }

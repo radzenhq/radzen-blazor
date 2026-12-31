@@ -950,7 +950,7 @@ static class XlsxReader
 
                 for (var i = minCol - 1; i <= maxCol - 1 && i < sheet.Columns.Count; i++)
                 {
-                    if (hasWidth && colWidth > 0 && (isCustomWidth || pixelWidth != sheet.Columns.Size))
+                    if (hasWidth && (colWidth > 0 || !isHidden) && (isCustomWidth || pixelWidth != sheet.Columns.Size))
                     {
                         sheet.Columns[i] = pixelWidth;
                     }

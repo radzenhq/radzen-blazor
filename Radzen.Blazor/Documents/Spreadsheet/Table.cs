@@ -437,27 +437,42 @@ public class Table
         }
     }
 
-    internal bool HasExcelRows => !showHeaderRow || DataBodyRange != RangeRef.Invalid;
+    private bool HasOnlyHeader => showHeaderRow && DataBodyRange == RangeRef.Invalid;
 
-    internal bool HasExcelHeaders => !showHeaderRow || columns.All(column => HeaderCell(column) is { Formula: null, Value: string text } && text == column.ReferenceName);
+    internal bool CanExtendWhenSaved => HasOnlyHeader && !showTotals && IsRowBelowFree;
 
-    private Cell HeaderCell(TableColumn column) => Worksheet.Cells[range.Start.Row, range.Start.Column + column.Index];
+    internal bool NeedsDataRowWhenSaved => HasOnlyHeader && (showTotals || !IsRowBelowFree);
 
-    internal void WriteExcelHeaders()
+    private bool IsRowBelowFree
     {
-        if (HasExcelHeaders)
+        get
         {
-            return;
-        }
+            var row = range.End.Row + 1;
+            var below = new RangeRef(new CellRef(row, range.Start.Column), new CellRef(row, range.End.Column));
 
-        foreach (var cell in columns.Select(HeaderCell).Where(cell => cell.Value is not null))
+            return row < Worksheet.RowCount
+                && !Worksheet.Tables.Any(table => table.Range.Overlaps(below))
+                && Worksheet.MergedCells.GetOverlappingRanges(below).Count == 0
+                && below.GetCells().All(address => !Worksheet.Cells.TryGet(address.Row, address.Column, out var cell) || cell is { Value: null, Formula: null });
+        }
+    }
+
+    internal IEnumerable<Cell> GetChangedHeaders()
+    {
+        if (!showHeaderRow)
         {
-            cell.SetText(cell.GetDisplayText()!, quotePrefix: false);
+            yield break;
         }
 
         foreach (var column in columns)
         {
-            HeaderCell(column).SetText(column.ReferenceName!, quotePrefix: false);
+            var cell = Worksheet.Cells[range.Start.Row, range.Start.Column + column.Index];
+            var name = column.ReferenceName ?? column.Name;
+
+            if (cell.Formula is not null || cell.Value as string != name)
+            {
+                yield return new Cell(Worksheet, cell.Address) { Data = CellData.FromString(name), Format = cell.FormatOrNull?.Clone() };
+            }
         }
     }
 
@@ -814,10 +829,10 @@ public class TableColumn
                 var headerCell = table.Worksheet.Cells[
                     table.Range.Start.Row,
                     table.Range.Start.Column + index];
-                var v = headerCell.Value as string;
+                var v = headerCell.Value as string ?? headerCell.GetDisplayText();
                 if (!string.IsNullOrEmpty(v))
                 {
-                    return v!;
+                    return v;
                 }
             }
             return $"Column{index + 1}";
