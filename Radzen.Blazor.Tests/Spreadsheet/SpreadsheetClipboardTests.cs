@@ -36,12 +36,12 @@ public class SpreadsheetClipboardTests
     public void Cut_DoesNotAdjustFormula()
     {
         var sheet = new Worksheet(10, 10);
-        sheet.Cells[0, 0].Formula = "=A1"; // A1
+        sheet.Cells[0, 0].Formula = "=C5";
         sheet.Selection.Select(CellRef.Parse("A1"));
         var clipboard = new SpreadsheetClipboard();
         clipboard.Cut(sheet);
         clipboard.Paste(sheet, RangeRef.Parse("B2"));
-        Assert.Equal("=A1", sheet.Cells[1, 1].Formula); // not adjusted
+        Assert.Equal("=C5", sheet.Cells[1, 1].Formula);
         Assert.Null(sheet.Cells[0, 0].Formula);          // source cleared
         Assert.Null(sheet.Cells[0, 0].Value);
     }

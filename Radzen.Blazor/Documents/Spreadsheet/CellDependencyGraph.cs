@@ -62,6 +62,31 @@ internal class CellDependencyGraph
     public IEnumerable<Cell> GetRangeDependents(HashSet<Worksheet> sheets) =>
         ranges.Values.Where(range => sheets.Contains(range.Area.Worksheet)).SelectMany(range => range.Dependents);
 
+    public IEnumerable<Cell> GetDependents(Worksheet sheet, RangeRef range)
+    {
+        foreach (var address in range.GetCells())
+        {
+            if (sheet.Cells.TryGet(address.Row, address.Column, out var cell) && dependents.TryGetValue(cell, out var cells))
+            {
+                foreach (var dependent in cells)
+                {
+                    yield return dependent;
+                }
+            }
+        }
+
+        foreach (var dependency in ranges.Values)
+        {
+            if (dependency.Area.Worksheet == sheet && dependency.Area.Overlaps(range))
+            {
+                foreach (var dependent in dependency.Dependents)
+                {
+                    yield return dependent;
+                }
+            }
+        }
+    }
+
     public List<Cell> GetTopologicallySortedDependencies(IEnumerable<Cell> cells)
     {
         var visited = new HashSet<object>();
@@ -261,6 +286,9 @@ internal readonly record struct RangeArea(Worksheet Worksheet, int StartRow, int
 {
     public bool Contains(CellRef address) =>
         address.Row >= StartRow && address.Row <= EndRow && address.Column >= StartColumn && address.Column <= EndColumn;
+
+    public bool Overlaps(RangeRef range) =>
+        range.Start.Row <= EndRow && range.End.Row >= StartRow && range.Start.Column <= EndColumn && range.End.Column >= StartColumn;
 }
 
 internal sealed class RangeDependency(RangeArea area)

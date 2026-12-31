@@ -351,12 +351,6 @@ public partial class Worksheet
 
         var shift = new AxisShift(index, count, isRow);
 
-        foreach (var (owner, rule) in Workbook.GetValidationRules(this))
-        {
-            rule.Formula1 = Workbook.AdjustReference(rule.Formula1, owner, this, shift);
-            rule.Formula2 = Workbook.AdjustReference(rule.Formula2, owner, this, shift);
-        }
-
         void ShiftAnchor(CellAnchor? anchor)
         {
             if (anchor is null)
@@ -389,6 +383,26 @@ public partial class Worksheet
         {
             ShiftAnchor(chart.From);
             ShiftAnchor(chart.To);
+        }
+
+        AdjustRulesAndCharts(shift);
+    }
+
+    internal void MoveReferences(RangeRef source, CellRef destination)
+    {
+        var move = new RangeMove(source, destination.Row - source.Start.Row, destination.Column - source.Start.Column);
+
+        AdjustRulesAndCharts(move);
+
+        Workbook.AdjustFormulas(this, move, Workbook.GetFormulasThatUse(this, source, move.Destination));
+    }
+
+    private void AdjustRulesAndCharts(IReferenceShift shift)
+    {
+        foreach (var (owner, rule) in Workbook.GetValidationRules(this))
+        {
+            rule.Formula1 = Workbook.AdjustReference(rule.Formula1, owner, this, shift);
+            rule.Formula2 = Workbook.AdjustReference(rule.Formula2, owner, this, shift);
         }
 
         foreach (var sheet in Workbook.Sheets)

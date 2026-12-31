@@ -15,6 +15,8 @@ class PasteCommand : RangeSnapshotCommandBase
     private readonly string? text;
     private readonly Dictionary<CellRef, Cell?> result = [];
     private bool pasted;
+    private ReferenceSnapshot? references;
+    private ReferenceSnapshot? movedReferences;
 
     public override SheetAction RequiredAction => SheetAction.EditCell;
 
@@ -39,6 +41,7 @@ class PasteCommand : RangeSnapshotCommandBase
             }
 
             Restore(result);
+            movedReferences?.Restore();
             return true;
         }
 
@@ -59,6 +62,7 @@ class PasteCommand : RangeSnapshotCommandBase
         if (clipboard.TryGetMoveSource(sheet, out var moveSource))
         {
             CaptureRange(moveSource.GetCells());
+            references = new ReferenceSnapshot(sheet, sheet.Workbook.GetFormulasThatUse(sheet, moveSource, destinationRange));
         }
 
         if (text is not null)
@@ -71,11 +75,16 @@ class PasteCommand : RangeSnapshotCommandBase
         }
 
         CaptureResult();
+        movedReferences = references?.KeepAndCaptureChanges();
         pasted = true;
         return true;
     }
 
-    public override void Unexecute() => RestoreSnapshot();
+    public override void Unexecute() => sheet.Batch(() =>
+    {
+        RestoreSnapshot();
+        references?.Restore();
+    });
 
     private void CaptureResult()
     {

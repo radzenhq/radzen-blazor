@@ -310,7 +310,7 @@ public class Workbook
     private IEnumerable<(IDictionary<string, string> Names, Worksheet? Owner)> DefinedNameScopes =>
         sheets.Select(sheet => ((IDictionary<string, string>)sheet.DefinedNames, (Worksheet?)sheet)).Prepend((DefinedNames, null));
 
-    private void AdjustDefinedNames(Worksheet target, AxisShift shift)
+    private void AdjustDefinedNames(Worksheet target, IReferenceShift shift)
     {
         var changed = false;
 
@@ -393,7 +393,7 @@ public class Workbook
             .SelectMany(sheet => sheet.Validation.Rules.Select(rule => (sheet, rule)))
             .DistinctBy(entry => entry.rule);
 
-    internal static string? AdjustReference(string? text, Worksheet? owner, Worksheet target, AxisShift shift)
+    internal static string? AdjustReference(string? text, Worksheet? owner, Worksheet target, IReferenceShift shift)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -571,11 +571,14 @@ public class Workbook
         new Recalculation(cells).Run();
     }
 
-    internal void AdjustFormulas(Worksheet target, AxisShift shift)
+    internal List<Cell> GetFormulasThatUse(Worksheet sheet, RangeRef source, RangeRef destination) =>
+        [.. Graph.GetDependents(sheet, source).Concat(Graph.GetDependents(sheet, destination)).Concat(pendingFormulaCells).Distinct()];
+
+    internal void AdjustFormulas(Worksheet target, IReferenceShift shift, IEnumerable<Cell>? formulaCells = null)
     {
         AdjustDefinedNames(target, shift);
 
-        foreach (var cell in GetFormulaCells())
+        foreach (var cell in formulaCells ?? GetFormulaCells())
         {
             if (string.IsNullOrEmpty(cell.Formula) || cell.FormulaSyntaxTree!.Errors.Count > 0 || !References(cell, target))
             {
@@ -591,11 +594,25 @@ public class Workbook
         }
     }
 
-    private static string ShiftReferences(string formula, FormulaSyntaxTree tree, Worksheet? owner, Worksheet target, AxisShift shift)
+    private static string ShiftReferences(string formula, FormulaSyntaxTree tree, Worksheet? owner, Worksheet target, IReferenceShift shift)
     {
-        return FormulaRewriter.Rewrite(formula, tree,
-            token => IsReferenceTo(target, owner, token.Address) ? shift.AdjustCell(token) : token.Address,
-            (start, end, kind) => IsReferenceTo(target, owner, start.Address) ? shift.AdjustRange(start, end, kind) : (start.Address, end.Address));
+        var changed = false;
+
+        var rewritten = FormulaRewriter.Rewrite(formula, tree,
+            token =>
+            {
+                var adjusted = IsReferenceTo(target, owner, token.Address) ? shift.AdjustCell(token) : token.Address;
+                changed |= adjusted != token.Address;
+                return adjusted;
+            },
+            (start, end, kind) =>
+            {
+                var adjusted = IsReferenceTo(target, owner, start.Address) ? shift.AdjustRange(start, end, kind) : (start.Address, end.Address);
+                changed |= adjusted != (start.Address, end.Address);
+                return adjusted;
+            });
+
+        return changed ? rewritten : formula;
     }
 
     private static bool IsReferenceTo(Worksheet target, Worksheet? owner, CellRef address)

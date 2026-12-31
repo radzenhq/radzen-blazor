@@ -4,7 +4,14 @@ namespace Radzen.Documents.Spreadsheet;
 
 #nullable enable
 
-internal readonly record struct AxisShift(int Index, int Count, bool IsRow)
+internal interface IReferenceShift
+{
+    CellRef AdjustCell(FormulaToken token);
+
+    (CellRef Start, CellRef End)? AdjustRange(FormulaToken start, FormulaToken end, RangeKind kind);
+}
+
+internal readonly record struct AxisShift(int Index, int Count, bool IsRow) : IReferenceShift
 {
     private RangeKind Axis => IsRow ? RangeKind.Rows : RangeKind.Columns;
 
