@@ -14,6 +14,7 @@ $selectbar-sizes: xs, sm, md, lg;
 .rz-selectbar {
   box-sizing: border-box;
   display: inline-flex;
+  isolation: isolate;
   border-radius: var(--rz-selectbar-border-radius);
 
   &:focus {
@@ -27,7 +28,7 @@ $selectbar-sizes: xs, sm, md, lg;
     .rz-button.rz-state-focused:not(.rz-state-disabled) {
       outline: var(--rz-selectbar-button-focus-outline);
       outline-offset: var(--rz-selectbar-button-focus-outline-offset);
-      z-index: 1;
+      z-index: 2;
     }
   }
 
@@ -53,6 +54,7 @@ $selectbar-sizes: xs, sm, md, lg;
       background-color: var(--rz-selectbar-selected-background-color);
       color: var(--rz-selectbar-selected-color);
       outline: var(--rz-selectbar-selected-border);
+      z-index: 1;
     }
   }
 
