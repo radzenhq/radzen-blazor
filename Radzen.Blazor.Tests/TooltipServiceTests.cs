@@ -63,6 +63,24 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public async Task ShowArrow_False_HidesTheArrow()
+        {
+            using var ctx = CreateContext();
+            var tooltip = ctx.RenderComponent<RadzenTooltip>();
+            var service = ctx.Services.GetRequiredService<TooltipService>();
+
+            await tooltip.InvokeAsync(() => service.Open(default, "with arrow", new TooltipOptions()));
+
+            Assert.DoesNotContain("rz-tooltip-no-arrow", tooltip.Markup);
+
+            await tooltip.InvokeAsync(() => service.Open(default, "without arrow", new TooltipOptions { ShowArrow = false, CssClass = "custom" }));
+
+            var classes = tooltip.Find(".rz-tooltip").ClassList;
+            Assert.Contains("rz-tooltip-no-arrow", classes);
+            Assert.Contains("custom", classes);
+        }
+
+        [Fact]
         public async Task OpenOnTheTop_DoesNotModifyCallerPosition()
         {
             using var ctx = CreateContext();

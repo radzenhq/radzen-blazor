@@ -229,6 +229,18 @@ namespace Radzen.Blazor.Tests
         }
 
         [Fact]
+        public void RadzenPanelMenu_ShowTooltips_ShowsTooltipsWithoutArrows()
+        {
+            using var ctx = new TestContext();
+            var component = RenderWithTooltips(ctx, new List<string>());
+            var tooltip = ctx.RenderComponent<RadzenTooltip>();
+
+            component.Find(".rz-navigation-item-wrapper").MouseEnter();
+
+            Assert.Contains("rz-tooltip-no-arrow", tooltip.Find(".rz-tooltip").ClassList);
+        }
+
+        [Fact]
         public void RadzenPanelMenu_ByDefault_DoesNotListenForThePointer()
         {
             using var ctx = new TestContext();

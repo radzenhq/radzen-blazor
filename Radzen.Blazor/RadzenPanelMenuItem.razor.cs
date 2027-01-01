@@ -276,7 +276,7 @@ namespace Radzen.Blazor
 
         void OpenTooltip()
         {
-            TooltipService?.Open(Element, Text!, new TooltipOptions { Position = TooltipPosition.Right });
+            TooltipService?.Open(Element, Text!, new TooltipOptions { Position = TooltipPosition.Right, ShowArrow = false });
             tooltipOpen = true;
         }
 

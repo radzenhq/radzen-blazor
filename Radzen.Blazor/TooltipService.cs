@@ -241,6 +241,7 @@ namespace Radzen
                 Duration = options.Duration,
                 Delay = options.Delay,
                 CloseTooltipOnDocumentClick = options.CloseTooltipOnDocumentClick,
+                ShowArrow = options.ShowArrow,
                 Style = options.Style,
                 CssClass = options.CssClass,
                 Text = options.Text,
@@ -327,6 +328,11 @@ namespace Radzen
         /// </summary>
         /// <value><c>true</c> if closeable; otherwise, <c>false</c>.</value>
         public bool CloseTooltipOnDocumentClick { get; set; } = true;
+        /// <summary>
+        /// Gets or sets a value indicating whether the tooltip shows an arrow that points to its element.
+        /// </summary>
+        /// <value><c>true</c> if the arrow is shown; otherwise, <c>false</c>. Default is <c>true</c>.</value>
+        public bool ShowArrow { get; set; } = true;
         /// <summary>
         /// Gets or sets the style.
         /// </summary>

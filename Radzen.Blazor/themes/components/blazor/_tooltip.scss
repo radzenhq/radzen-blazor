@@ -96,6 +96,10 @@ $tooltip-font-size: var(--rz-body-font-size) !default;
   border-right: inherit;
 }
 
+.rz-tooltip.rz-tooltip-no-arrow .rz-tooltip-content:after {
+  display: none;
+}
+
 .rz-tooltip .rz-mouse-tooltip-content {
   margin-bottom: 0;
 }
