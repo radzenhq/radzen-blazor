@@ -67,6 +67,14 @@ namespace Radzen.Blazor
         public bool ShowArrow { get; set; } = true;
 
         /// <summary>
+        /// Gets or sets a value indicating whether pointing at an item shows its <see cref="RadzenPanelMenuItem.Text" /> in a tooltip beside the menu.
+        /// Use it when the menu shows only the icons of its items. Requires <see cref="RadzenTooltip" /> or <see cref="RadzenComponents" /> in the application layout.
+        /// </summary>
+        /// <value><c>true</c> if the items show tooltips; otherwise, <c>false</c>. Default is <c>false</c>.</value>
+        [Parameter]
+        public bool ShowTooltips { get; set; }
+
+        /// <summary>
         /// Gets or sets how child items of expandable items are rendered. Set to <see cref="PanelMenuRenderMode.Client" /> by default which renders the whole menu up front.
         /// Use <see cref="PanelMenuRenderMode.Server" /> to render collapsed branches only when they are expanded, which keeps the DOM small for large menus.
         /// </summary>

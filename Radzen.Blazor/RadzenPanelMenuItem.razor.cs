@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Radzen.Blazor.Rendering;
 using System;
 using System.Collections.Generic;
@@ -260,6 +261,34 @@ namespace Radzen.Blazor
         [Inject]
         NavigationManager? NavigationManager { get; set; }
 
+        [Inject]
+        IServiceProvider? ServiceProvider { get; set; }
+
+        TooltipService? TooltipService => ServiceProvider?.GetService<TooltipService>();
+
+        bool tooltipOpen;
+
+        bool HasTooltip => Parent?.ShowTooltips == true && !string.IsNullOrEmpty(Text);
+
+        EventCallback<MouseEventArgs> TooltipEnter => HasTooltip ? new EventCallback<MouseEventArgs>(null, this.AsNonRenderingEventHandler(OpenTooltip)) : default;
+
+        EventCallback<MouseEventArgs> TooltipLeave => HasTooltip ? new EventCallback<MouseEventArgs>(null, this.AsNonRenderingEventHandler(CloseTooltip)) : default;
+
+        void OpenTooltip()
+        {
+            TooltipService?.Open(Element, Text!, new TooltipOptions { Position = TooltipPosition.Right, ShowArrow = false });
+            tooltipOpen = true;
+        }
+
+        void CloseTooltip()
+        {
+            if (tooltipOpen)
+            {
+                tooltipOpen = false;
+                TooltipService?.Close();
+            }
+        }
+
         /// <inheritdoc />
         protected override void OnInitialized()
         {
@@ -404,6 +433,11 @@ namespace Radzen.Blazor
 
             await base.SetParametersAsync(parameters);
 
+            if (!HasTooltip)
+            {
+                CloseTooltip();
+            }
+
             if (expandedChanged)
             {
                 expanded = Expanded;
@@ -427,6 +461,9 @@ namespace Radzen.Blazor
         public async Task OnClick(MouseEventArgs args)
         {
             ArgumentNullException.ThrowIfNull(args);
+
+            CloseTooltip();
+
             if (Parent != null)
             {
                 var eventArgs = new MenuItemEventArgs
@@ -488,6 +525,8 @@ namespace Radzen.Blazor
         public override void Dispose()
         {
             base.Dispose();
+
+            CloseTooltip();
 
             if (NavigationManager != null)
             {

@@ -8,7 +8,7 @@
         aria-controls="@(RenderSubmenu ? $"{GetId()}-submenu" : null)"
         aria-expanded="@(ChildContent != null ? expanded.ToString().ToLowerInvariant() : null)"
         @onclick=@(this.AsNonRenderingEventHandler<MouseEventArgs>(OnClick)) @onclick:stopPropagation @onkeydown="OnKeyDown">
-        <div class=@WrapperClass>
+        <div class=@WrapperClass @onmouseenter="@TooltipEnter" @onmouseleave="@TooltipLeave">
             @if (Path != null)
             {
                 <NavLink tabindex="-1" target="@Target" class=@LinkClass style="@(Parent?.DisplayStyle == MenuItemDisplayStyle.Icon?"margin-inline-end:0px;":"")" href="@Path" Match="@Match" @onclick="@Toggle">
