@@ -182,7 +182,7 @@ $panel-menu-item-hover-color: inherit !default;
 $panel-menu-item-hover-background-color: color.mix($rz-white, $rz-base-900, 6%) !default;
 $panel-menu-item-active-color: inherit !default;
 $panel-menu-item-active-background-color: color.mix($rz-white, $rz-base-900, 20%) !default;
-$panel-menu-item-active-indicator: $rz-primary !default;
+$panel-menu-item-active-indicator: var(--rz-primary) !default;
 $panel-menu-item-2nd-level-color: inherit !default;
 $panel-menu-item-2nd-level-background-color: color.mix($rz-white, $rz-base-900, 8%) !default;
 $panel-menu-item-2nd-level-hover-color: inherit !default;
@@ -228,7 +228,7 @@ $tabs-tab-selected-top-border-color: var(--rz-primary) !default;
 $tabs-tab-hover-color: var(--rz-primary) !default;
 
 // Grid
-$grid-border-radius: 0 !default;
+$grid-border-radius: 0rem !default;
 $grid-data-border-shadow: 0 1px 0 0 var(--rz-base-200), 0 -1px 0 0 var(--rz-base-200);
 $grid-cell-focus-background-color: var(--rz-primary-lighter) !default;
 $grid-cell-focus-color: var(--rz-on-primary-lighter) !default;
