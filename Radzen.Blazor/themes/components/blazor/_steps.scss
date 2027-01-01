@@ -107,6 +107,7 @@ $steps-button-color: var(--rz-text-secondary-color) !default;
   height: var(--rz-steps-number-height);
   background-color: var(--rz-steps-number-background-color);
   border-radius: var(--rz-steps-number-border-radius);
+  flex-shrink: 0;
 }
 
 .rz-steps-buttons {
