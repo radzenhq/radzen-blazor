@@ -4515,6 +4515,22 @@ window.Radzen = {
       document.removeEventListener('touchend', ref.scrollbarTouchEndHandler);
       delete ref.scrollbarTouchEndHandler;
     }
+    if (ref.selectionDownHandler) {
+      ref.removeEventListener('mousedown', ref.selectionDownHandler);
+      delete ref.selectionDownHandler;
+    }
+    if (ref.selectionMoveHandler) {
+      document.removeEventListener('mousemove', ref.selectionMoveHandler);
+      delete ref.selectionMoveHandler;
+    }
+    if (ref.selectionUpHandler) {
+      document.removeEventListener('mouseup', ref.selectionUpHandler);
+      delete ref.selectionUpHandler;
+    }
+    if (ref.selectionKeyHandler) {
+      document.removeEventListener('keydown', ref.selectionKeyHandler, true);
+      delete ref.selectionKeyHandler;
+    }
     if (ref.touchStartHandler) {
       ref.removeEventListener('touchstart', ref.touchStartHandler);
       delete ref.touchStartHandler;
@@ -5688,7 +5704,7 @@ window.Radzen = {
     }
 
     ref.mouseMoveHandler = function (e) {
-      if (inside) {
+      if (inside && !(selection && selection.active)) {
         var rect = ref.getBoundingClientRect();
         pendingMove = { x: e.clientX - rect.left, y: e.clientY - rect.top };
         if (!moveRafId) {
@@ -5699,14 +5715,17 @@ window.Radzen = {
     ref.mouseEnterHandler = function () {
         inside = true;
     };
-    function leave() {
-      inside = false;
+    function clearHover() {
       pendingMove = null;
       if (moveRafId) {
         cancelAnimationFrame(moveRafId);
         moveRafId = null;
       }
       try { suppressDisposed(instance.invokeMethodAsync('MouseMove', -1, -1)); } catch { }
+    }
+    function leave() {
+      inside = false;
+      clearHover();
     }
 
     ref.mouseLeaveHandler = function (e) {
@@ -5730,6 +5749,7 @@ window.Radzen = {
       }
     };
 
+    var selection = null;
     var zoomPanBusy = false;
     var pendingPan = null;
     var pendingWheelX = 0;
@@ -5771,6 +5791,10 @@ window.Radzen = {
     }
 
     ref.wheelHandler = function (e) {
+      if (selection && selection.active) {
+        e.preventDefault();
+        return;
+      }
       if (!inside || ref.dataset.allowZoom !== 'true') return;
       var delta = e.deltaY > 0 ? 1 : -1;
       var range = parseFloat(ref.dataset.zoomEnd) - parseFloat(ref.dataset.zoomStart);
@@ -5927,6 +5951,83 @@ window.Radzen = {
       dragging = false;
     };
     document.addEventListener('touchend', ref.scrollbarTouchEndHandler);
+
+    // Selecting a range to zoom to by dragging across the plot area
+    var selectionThreshold = 5;
+    var suppressClick = false;
+
+    function getSelectionArea() {
+      var area = ref.querySelector(':scope > .rz-chart-selection');
+      return area ? { rect: area.getBoundingClientRect(), range: area.firstElementChild } : null;
+    }
+
+    function endSelection() {
+      var area = getSelectionArea();
+      if (area) area.range.style.display = '';
+      selection = null;
+    }
+
+    ref.selectionDownHandler = function (e) {
+      suppressClick = false;
+      if (e.button !== 0) return;
+      var area = getSelectionArea();
+      if (!area || e.clientX < area.rect.left || e.clientX > area.rect.right || e.clientY < area.rect.top || e.clientY > area.rect.bottom) return;
+      if (e.target.closest('.rz-chart-tooltip, .rz-legend')) return;
+      // Kept relative to the plot area so that scrolling the page while dragging does not move the start.
+      selection = { startX: e.clientX - area.rect.left, endX: e.clientX - area.rect.left, active: false };
+    };
+    ref.addEventListener('mousedown', ref.selectionDownHandler);
+
+    ref.selectionMoveHandler = function (e) {
+      if (!selection) return;
+      var area = getSelectionArea();
+      if (!area || e.buttons === 0) {
+        endSelection();
+        return;
+      }
+      selection.endX = Math.max(0, Math.min(area.rect.width, e.clientX - area.rect.left));
+      if (!selection.active) {
+        if (Math.abs(selection.endX - selection.startX) < selectionThreshold) return;
+        selection.active = true;
+        clearHover();
+      }
+      area.range.style.display = 'block';
+      area.range.style.left = Math.min(selection.startX, selection.endX) + 'px';
+      area.range.style.width = Math.abs(selection.endX - selection.startX) + 'px';
+    };
+    document.addEventListener('mousemove', ref.selectionMoveHandler);
+
+    ref.selectionUpHandler = function () {
+      if (!selection) return;
+      var current = selection;
+      var area = getSelectionArea();
+      endSelection();
+      if (!current.active) return;
+      suppressClick = true;
+      if (!area || Math.abs(current.endX - current.startX) < selectionThreshold) return;
+      var offset = area.rect.left - ref.getBoundingClientRect().left;
+      try { suppressDisposed(instance.invokeMethodAsync('OnSelectionZoom', offset + current.startX, offset + current.endX)); } catch { }
+    };
+    document.addEventListener('mouseup', ref.selectionUpHandler);
+
+    ref.selectionKeyHandler = function (e) {
+      if (e.key !== 'Escape' || !selection || !selection.active) return;
+      e.preventDefault();
+      e.stopPropagation();
+      endSelection();
+      suppressClick = true;
+    };
+    document.addEventListener('keydown', ref.selectionKeyHandler, true);
+
+    // Dragging must not select text or end with a click on the series under the mouse
+    ref.addEventListener('selectstart', function (e) {
+      if (selection) e.preventDefault();
+    });
+    ref.addEventListener('click', function (e) {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopPropagation();
+    }, true);
 
     // Touch pan and pinch-to-zoom support
     var pinchStartDistance = 0;

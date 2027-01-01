@@ -353,6 +353,17 @@ namespace Radzen.Blazor
         public bool AllowPan { get; set; }
 
         /// <summary>
+        /// Gets or sets whether the user can zoom to a range by dragging across the plot area with the mouse. The range is highlighted while
+        /// dragging and the chart zooms to it when the mouse button is released. Pressing Escape cancels the selection.
+        /// Can be used on its own or together with <see cref="AllowZoom" />. Call <see cref="ResetZoom" /> to show the full range again.
+        /// </summary>
+        /// <value><c>true</c> to enable zooming by selection; otherwise, <c>false</c>. Default is <c>false</c>.</value>
+        [Parameter]
+        public bool AllowSelectionZoom { get; set; }
+
+        internal bool IsZoomable => AllowZoom || AllowPan || AllowSelectionZoom;
+
+        /// <summary>
         /// Gets or sets whether the chart renders its own scrollbar below the plot when zoomed. Set to <c>false</c> to drive the visible range from
         /// outside the chart instead, e.g. with a standalone <see cref="RadzenRangeNavigator" /> bound to <see cref="ViewStart" /> and <see cref="ViewEnd" />
         /// that is shared by several charts. Hiding the scrollbar also releases the space reserved for it. Mouse wheel zoom is not affected.
@@ -370,14 +381,14 @@ namespace Radzen.Blazor
         public double Zoom { get; set; } = 100;
 
         /// <summary>
-        /// Gets or sets the callback invoked when the zoom level changes due to user interaction (mouse wheel or pan).
+        /// Gets or sets the callback invoked when the zoom level changes due to user interaction (mouse wheel, selection or pan).
         /// Used for two-way binding with <c>@bind-Zoom</c>.
         /// </summary>
         [Parameter]
         public EventCallback<double> ZoomChanged { get; set; }
 
         /// <summary>
-        /// Gets or sets the highest zoom level the mouse wheel can reach, as a percentage.
+        /// Gets or sets the highest zoom level the user can reach with the mouse wheel or by selecting a range, as a percentage.
         /// Raise it for series with many points so that zooming in can reach the individual points.
         /// </summary>
         /// <value>The maximum zoom level. Default is 10000 (the visible range is one hundredth of the full range).</value>
@@ -943,7 +954,7 @@ namespace Radzen.Blazor
             CategoryScale.Fit(CategoryAxis.TickDistance);
 
             // Apply zoom to category scale
-            if ((AllowZoom || AllowPan) && (ZoomStart > 0 || ZoomEnd < 1))
+            if (IsZoomable && (ZoomStart > 0 || ZoomEnd < 1))
             {
                 fullCategoryStart = CategoryScale.Input.Start;
                 fullCategoryEnd = CategoryScale.Input.End;
@@ -1102,7 +1113,7 @@ namespace Radzen.Blazor
                 MarginBottom = legendSize + 16 + categoryAxisSize;
             }
 
-            if ((AllowZoom || AllowPan) && ShowScrollbar)
+            if (IsZoomable && ShowScrollbar)
             {
                 MarginBottom += 20;
 
@@ -1633,7 +1644,7 @@ namespace Radzen.Blazor
         [JSInvokable]
         public async Task OnPan(double position)
         {
-            if (!AllowPan && !AllowZoom)
+            if (!IsZoomable)
             {
                 return;
             }
@@ -1652,6 +1663,43 @@ namespace Radzen.Blazor
             {
                 isInternalZoom = false;
             }
+        }
+
+        /// <summary>
+        /// Invoked via interop when the user selects a range by dragging across the plot area. Zooms to the selected range.
+        /// </summary>
+        /// <param name="startX">The mouse X position where the selection starts, relative to the chart element.</param>
+        /// <param name="endX">The mouse X position where the selection ends, relative to the chart element.</param>
+        [JSInvokable]
+        public async Task OnSelectionZoom(double startX, double endX)
+        {
+            var fullRange = fullCategoryEnd - fullCategoryStart;
+
+            if (!AllowSelectionZoom || !double.IsFinite(fullRange) || fullRange <= 0)
+            {
+                return;
+            }
+
+            // PixelToValue accounts for the axis padding and for axes that run from right to left.
+            var from = (PixelToValue(CategoryScale, startX - MarginLeft) - fullCategoryStart) / fullRange;
+            var to = (PixelToValue(CategoryScale, endX - MarginLeft) - fullCategoryStart) / fullRange;
+            var start = Math.Min(from, to);
+            var end = Math.Max(from, to);
+
+            if (start == end)
+            {
+                return;
+            }
+
+            var minRange = Math.Min(MinZoomRange, ZoomEnd - ZoomStart);
+
+            if (end - start < minRange)
+            {
+                start = Math.Max(ZoomStart, Math.Min(ZoomEnd - minRange, (start + end - minRange) / 2));
+                end = start + minRange;
+            }
+
+            await SetView(start, end);
         }
 
         // A column/bar/pie series reports a hit anywhere inside its filled region by returning the cursor
@@ -2295,7 +2343,7 @@ namespace Radzen.Blazor
                 css += " rz-chart-animate";
             }
 
-            if (AllowZoom || AllowPan)
+            if (IsZoomable)
             {
                 css += " rz-chart-zoomable";
             }
@@ -2373,7 +2421,9 @@ namespace Radzen.Blazor
             return y;
         }
 
-        internal async Task OnRangeNavigatorViewChanged(double start, double end)
+        internal Task OnRangeNavigatorViewChanged(double start, double end) => SetView(start, end);
+
+        private async Task SetView(double start, double end)
         {
             var newStart = Math.Clamp(Math.Min(start, end), 0, 1);
             var newEnd = Math.Clamp(Math.Max(start, end), 0, 1);

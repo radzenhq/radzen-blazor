@@ -15,6 +15,8 @@ $chart-tooltip-max-width: min(30rem, 90vw) !default;
 $chart-tooltip-item-border-radius: var(--rz-border-radius) !default;
 $chart-tooltip-item-hover-background-color: var(--rz-grid-stripe-background-color) !default;
 $chart-marker-stroke: var(--rz-base-background-color) !default;
+$chart-selection-background-color: color-mix(in srgb, var(--rz-secondary) 20%, transparent) !default;
+$chart-selection-border: var(--rz-border-width) solid var(--rz-secondary) !default;
 
 $chart-color-schemes: (
   pastel: (
@@ -804,6 +806,20 @@ $chart-color-schemes: (
     cursor: inherit;
   }
 
+}
+
+.rz-chart-selection {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rz-chart-selection-range {
+  display: none;
+  position: absolute;
+  box-sizing: border-box;
+  height: 100%;
+  background: var(--rz-chart-selection-background-color);
+  border-inline: var(--rz-chart-selection-border);
 }
 
 .rz-chart-scrollbar {

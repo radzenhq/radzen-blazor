@@ -3,13 +3,13 @@
 <RadzenStack class="rz-p-0 rz-p-md-6 rz-p-lg-12">
     <RadzenCard Variant="Variant.Outlined">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem">
-            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin: 0;">Use the mouse wheel or pinch to zoom in/out and drag the scrollbar to pan.</RadzenText>
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3" Style="margin: 0;">Use the mouse wheel or pinch to zoom in/out, drag across the chart to zoom to a range and drag the scrollbar to pan.</RadzenText>
             <RadzenButton Text="Reset Zoom" Click="@(() => chart.ResetZoom())" Variant="Variant.Outlined" Size="ButtonSize.Small" />
             <RadzenText TextStyle="TextStyle.Body2" Style="margin: 0;">Zoom: @zoom%</RadzenText>
         </RadzenStack>
     </RadzenCard>
 
-    <RadzenChart @ref="chart" AllowZoom="true" AllowPan="true" @bind-Zoom="@zoom" ViewChange="@OnViewChange">
+    <RadzenChart @ref="chart" AllowZoom="true" AllowPan="true" AllowSelectionZoom="true" @bind-Zoom="@zoom" ViewChange="@OnViewChange">
         <RadzenLineSeries Data="@temperatureData" CategoryProperty="Day" ValueProperty="Temperature" Title="Temperature (°C)" Smooth="true">
             <RadzenMarkers Visible="false" />
         </RadzenLineSeries>
