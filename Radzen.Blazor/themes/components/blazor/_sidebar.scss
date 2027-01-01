@@ -51,3 +51,7 @@ $sidebar-color: var(--rz-white) !default;
   width: 0 !important;
   opacity: 0;
 }
+
+.rz-sidebar.rz-sidebar-collapsed {
+  border-width: 0;
+}
