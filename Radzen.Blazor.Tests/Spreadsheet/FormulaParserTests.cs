@@ -663,4 +663,67 @@ public class FormulaParserTests
 
         Assert.Null(store.CreateFunctionHint("Item #", 3));
     }
+
+    // A recursive-descent parser grows the call stack one frame per nesting level. Without a
+    // guard, a deeply nested formula from an untrusted source (e.g. a crafted cell in an imported
+    // CSV or XLSX) overflows the stack and terminates the whole process, which a try/catch cannot
+    // prevent. The parser must instead report a "too deep" error. 20000 levels is far past any
+    // real formula and past the depth that overflowed a ~1 MB thread stack in practice.
+
+    [Theory]
+    [InlineData(20000)]
+    public void FormulaParser_ShouldNotOverflow_OnDeeplyNestedParentheses(int depth)
+    {
+        var formula = "=" + new string('(', depth) + "1" + new string(')', depth);
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Contains("Formula nesting is too deep.", syntaxTree.Errors);
+    }
+
+    [Theory]
+    [InlineData(20000)]
+    public void FormulaParser_ShouldNotOverflow_OnDeeplyNestedUnarySigns(int depth)
+    {
+        var formula = "=" + new string('-', depth) + "1";
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Contains("Formula nesting is too deep.", syntaxTree.Errors);
+    }
+
+    [Theory]
+    [InlineData(20000)]
+    public void FormulaParser_ShouldNotOverflow_OnDeeplyNestedFunctionCalls(int depth)
+    {
+        var formula = "=" + string.Concat(System.Linq.Enumerable.Repeat("SUM(", depth))
+            + "1" + new string(')', depth);
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Contains("Formula nesting is too deep.", syntaxTree.Errors);
+    }
+
+    [Fact]
+    public void FormulaParser_ShouldReportTooDeepOnlyOnce()
+    {
+        var formula = "=" + new string('(', 20000) + "1" + new string(')', 20000);
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Single(syntaxTree.Errors);
+        Assert.Equal("Formula nesting is too deep.", syntaxTree.Errors[0]);
+    }
+
+    [Fact]
+    public void FormulaParser_ShouldStillParseModeratelyNestedFormula()
+    {
+        // Ordinary nesting must keep parsing without the guard tripping.
+        var formula = "=" + new string('(', 50) + "1+2" + new string(')', 50);
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Empty(syntaxTree.Errors);
+        Assert.IsType<BinaryExpressionSyntaxNode>(syntaxTree.Root);
+    }
 }

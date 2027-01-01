@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Radzen.Documents.Spreadsheet;
 #nullable enable
@@ -361,6 +362,7 @@ internal class FormulaParser
     private int position;
     private readonly List<FormulaToken> tokens;
     private readonly List<string> errors = [];
+    private bool isTooDeep;
 
     private FormulaParser(string expression) : this(FormulaLexer.Scan(expression, false))
     {
@@ -476,6 +478,26 @@ internal class FormulaParser
 
     private FormulaSyntaxNode ParseUnary()
     {
+        // The parser is recursive descent: parentheses, unary signs and function arguments all
+        // recurse through ParseUnary, so deeply nested input such as "=((((...))))", "=----...1"
+        // or "=SUM(SUM(...))" grows the call stack one frame per nesting level. Guarding here
+        // bounds every recursion path against the remaining stack, so untrusted formulas (e.g. a
+        // crafted cell in an imported CSV or XLSX) report an error instead of overflowing the
+        // stack and terminating the process. Mirrors ExpressionParser's stack guard.
+        if (isTooDeep || !RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            if (!isTooDeep)
+            {
+                isTooDeep = true;
+                errors.Add("Formula nesting is too deep.");
+            }
+
+            // Stop descending and consume the remaining tokens so enclosing frames unwind
+            // without re-entering the recursion; the top-level Expect(None) then succeeds.
+            position = tokens.Count;
+            return new ErrorLiteralSyntaxNode(Peek());
+        }
+
         var token = Peek();
 
         if (token.Type == FormulaTokenType.Minus)
@@ -693,7 +715,14 @@ internal class FormulaParser
             return token;
         }
 
-        errors.Add($"Unexpected token: {token.Type}. Expected: {type}");
+        // Once nesting was capped the remaining tokens are left unconsumed, so every enclosing
+        // frame that expects a closing token would add a spurious error as it unwinds. Keep the
+        // single "too deep" error instead of flooding the list.
+        if (!isTooDeep)
+        {
+            errors.Add($"Unexpected token: {token.Type}. Expected: {type}");
+        }
+
         return new FormulaToken(type, string.Empty) { Start = token.Start, End = token.End };
     }
 
