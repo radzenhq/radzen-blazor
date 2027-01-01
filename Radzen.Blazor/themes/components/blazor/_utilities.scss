@@ -200,7 +200,7 @@ $rz-text-map: map.merge(
 // Semantic Text Color CSS classes
 @each $token, $value in $rz-text-map {
   .rz-#{$token} {
-    color: #{$value} !important;
+    color: var(--rz-#{$token}) !important;
   }
 }
 
