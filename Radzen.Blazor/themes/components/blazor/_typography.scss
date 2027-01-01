@@ -1,3 +1,4 @@
+@use 'sass:map';
 // Headings
 
 $headings: (
@@ -221,5 +222,34 @@ $rz-text-selection-color: inherit !default;
     ::selection {
       background-color: var(--rz-text-selection-background-color);
       color: var(--rz-text-selection-color);
+  }
+}
+
+:where(.rz-header, .rz-sidebar, .rz-footer):where(:not([style*='background'], [class*='rz-background-color-'])) {
+  @each $element, $property in $text {
+    --rz-text-#{$element}-color: currentColor;
+  }
+}
+
+:where(.rz-header, .rz-sidebar, .rz-footer) :where(
+  .rz-card:not(.rz-variant-outlined, .rz-variant-text),
+  .rz-panel,
+  .rz-accordion-content,
+  .rz-tabview-panels,
+  .rz-datalist,
+  .rz-listbox,
+  .rz-tile-layout-item,
+  .rz-chat,
+  .rz-aiprompt,
+  .rz-toc-horizontal,
+  .rz-toolbar.rz-variant-filled,
+  .rz-toolbar.rz-variant-flat,
+  .rz-alert,
+  .rz-menu .rz-navigation-menu,
+  [style*='background'],
+  [class*='rz-background-color-']
+) {
+  @each $element, $property in $text {
+    --rz-text-#{$element}-color: #{map.get($property, color)};
   }
 }
