@@ -13,6 +13,7 @@ $badge-letter-spacing: 0.02rem !default;
     box-sizing: border-box;
     color: var(--rz-text-contrast-color);
     display: inline-block;
+    width: fit-content;
     padding: var(--rz-badge-padding);
     font-size: var(--rz-badge-font-size);
     font-weight: var(--rz-badge-font-weight);
