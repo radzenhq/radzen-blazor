@@ -335,13 +335,13 @@ $badge-pill-border-radius: calc(4 * var(--rz-border-radius)) !default;
 
 // PanelMenu
 $panel-menu-item-border: var(--rz-border-base-800) !default;
-$panel-menu-item-color: var(rz-text-color) !default;
+$panel-menu-item-color: var(--rz-text-color) !default;
 $panel-menu-item-background-color: var(--rz-base-800) !default;
 $panel-menu-item-hover-color: inherit !default;
 $panel-menu-item-hover-background-color: var(--rz-base-700) !default;
 $panel-menu-item-active-color: inherit !default;
 $panel-menu-item-active-background-color: var(--rz-base-700) !default;
-$panel-menu-item-active-indicator: $rz-primary !default;
+$panel-menu-item-active-indicator: var(--rz-primary) !default;
 $panel-menu-item-2nd-level-color: inherit !default;
 $panel-menu-item-2nd-level-background-color: var(--rz-base-900) !default;
 $panel-menu-item-2nd-level-hover-color: inherit !default;
@@ -398,7 +398,7 @@ $tabs-tab-hover-color: var(--rz-text-color) !default;
 $tabs-tab-hover-background-color: var(--rz-base-600) !default;
 
 // Grid
-$grid-border-radius: 0 !default;
+$grid-border-radius: 0rem !default;
 $grid-cell-border: var(--rz-border-base-700);
 $grid-data-border-shadow: 0 1px 0 0 var(--rz-base-600), 0 -1px 0 0 var(--rz-base-600);
 $grid-cell-focus-background-color: var(--rz-primary-lighter) !default;
