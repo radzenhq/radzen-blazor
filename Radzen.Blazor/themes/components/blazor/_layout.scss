@@ -276,7 +276,7 @@ $rz-layout-body-selectors: ();
 
   &:has(> .rz-header) {
     grid-template-areas:
-      "rz-sidebar rz-head er rz-sidebar-2"
+      "rz-sidebar rz-header rz-sidebar-2"
       "rz-sidebar rz-body rz-sidebar-2";
   }
 
