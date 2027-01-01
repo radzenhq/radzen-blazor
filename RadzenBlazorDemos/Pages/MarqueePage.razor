@@ -4,18 +4,45 @@
     Blazor Marquee
 </RadzenText>
 <RadzenText TextStyle="TextStyle.Subtitle1" TagName="TagName.P" class="rz-pb-4">
-    Display scrolling text in either horizontal direction.
+    The Blazor Marquee scrolls text or any other content horizontally across its container - a news ticker, an announcement bar or a list of offers.
 </RadzenText>
 
-<RadzenText Anchor="marquee#directions" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+<RadzenText Anchor="marquee#marquee" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-8">
+    Marquee
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    <strong>RadzenMarquee</strong> scrolls its <code>Text</code> across the container. Set <code>Direction</code> to choose where the text moves - the default is <code>MarqueeDirection.Left</code>, which enters from the right.
+    <code>Duration</code> is the time of one cycle in milliseconds. When it is not set the theme value is used (15 seconds).
+</RadzenText>
+<RadzenExample ComponentName="Marquee" Example="MarqueeConfig">
+    <MarqueeConfig />
+</RadzenExample>
+
+<RadzenText Anchor="marquee#directions" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
     Directions and styling
 </RadzenText>
 <RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
-    Set <code>Text</code> and choose <code>Direction</code>. The default is <code>MarqueeDirection.Left</code>, entering from the right.
-    Set <code>Duration</code> to the cycle duration in milliseconds (default 15000). Invalid values use the default.
-    Use <code>Style</code> to customize the container. A <code>--rz-marquee-duration</code> declaration in <code>Style</code> overrides <code>Duration</code>.
-    Hover over or focus the marquee to pause it. When reduced motion is preferred, the text is displayed without animation.
+    Use <code>Style</code> or a CSS class to set the background, padding and text color of the marquee.
+    The duration is also available as the <code>--rz-marquee-duration</code> CSS variable, to change all marquees at once.
 </RadzenText>
 <RadzenExample ComponentName="Marquee" Example="MarqueeDirections">
     <MarqueeDirections />
 </RadzenExample>
+
+<RadzenText Anchor="marquee#content" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Custom content
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    Place any components inside the marquee to scroll them instead of <code>Text</code> - badges, icons, links or images.
+</RadzenText>
+<RadzenExample ComponentName="Marquee" Example="MarqueeContent">
+    <MarqueeContent />
+</RadzenExample>
+
+<RadzenText Anchor="marquee#accessibility" TextStyle="TextStyle.H5" TagName="TagName.H2" class="rz-pt-12">
+    Accessibility
+</RadzenText>
+<RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
+    The marquee renders <code>role="marquee"</code>, is focusable and pauses while it is hovered or focused, so the content can be read at rest with the mouse or the keyboard.
+    Set <code>tabindex="-1"</code> to take it out of the tab order. When the user prefers reduced motion, the content is displayed without animation.
+</RadzenText>

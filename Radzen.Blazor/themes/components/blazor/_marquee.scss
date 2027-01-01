@@ -1,38 +1,45 @@
+$marquee-duration: 15s !default;
+
 .rz-marquee {
-  direction: ltr;
+    direction: ltr;
 }
 
 .rz-marquee-viewport {
-  overflow: hidden;
+    overflow: hidden;
 }
 
 .rz-marquee-content {
-  box-sizing: content-box;
-  width: max-content;
-  padding-left: 100%;
-  white-space: nowrap;
-  animation: rz-marquee-scroll var(--rz-marquee-duration, 15s) linear infinite;
+    box-sizing: content-box;
+    width: max-content;
+    padding-inline-start: 100%;
+    white-space: nowrap;
+    animation: rz-marquee-scroll var(--rz-marquee-duration) linear infinite;
 }
 
 .rz-marquee-right .rz-marquee-content {
-  animation-direction: reverse;
+    animation-direction: reverse;
 }
 
 .rz-marquee:hover .rz-marquee-content,
 .rz-marquee:focus-within .rz-marquee-content {
-  animation-play-state: paused;
+    animation-play-state: paused;
 }
 
 @keyframes rz-marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-100%);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rz-marquee-content {
-    width: auto;
-    padding-left: 0;
-    white-space: normal;
-    animation: none;
-  }
+    .rz-marquee-content {
+        width: auto;
+        padding-inline-start: 0;
+        white-space: normal;
+        animation: none;
+    }
 }

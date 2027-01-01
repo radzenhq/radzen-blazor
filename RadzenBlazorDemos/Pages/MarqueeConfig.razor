@@ -1,0 +1,24 @@
+<div class="rz-p-0 rz-p-md-12">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap" Gap="1rem" class="rz-p-4 rz-mb-6 rz-border-radius-1" Style="border: var(--rz-grid-cell-border);">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Text:" Component="MarqueeText" />
+            <RadzenTextBox @bind-Value="@text" Name="MarqueeText" Style="width: 16rem" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Direction:" />
+            <RadzenSelectBar @bind-Value="@direction" TextProperty="Text" ValueProperty="Value" Data="@(Enum.GetValues<MarqueeDirection>().Select(t => new { Text = $"{t}", Value = t }))" Size="ButtonSize.Small" />
+        </RadzenStack>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+            <RadzenLabel Text="Duration (ms):" Component="MarqueeDuration" />
+            <RadzenNumeric @bind-Value="@duration" Name="MarqueeDuration" Min="1000" Max="60000" Step="1000" Style="width: 8rem" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenMarquee Text="@text" Direction="@direction" Duration="@duration" Style="background: var(--rz-base-100); padding: 0.5rem;" />
+</div>
+
+@code {
+    string text = "Radzen Blazor Components - 160+ free and open source UI components for Blazor.";
+    MarqueeDirection direction = MarqueeDirection.Left;
+    double duration = 15000;
+}

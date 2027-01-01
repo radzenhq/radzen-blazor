@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Bunit;
@@ -17,6 +16,18 @@ namespace Radzen.Blazor.Tests
 
             Assert.Equal("<strong>Hello & goodbye</strong>", component.Find(".rz-marquee-content span").TextContent);
             Assert.Empty(component.FindAll("strong"));
+        }
+
+        [Fact]
+        public void Marquee_RendersChildContentInsteadOfText()
+        {
+            using var ctx = new TestContext();
+            var component = ctx.RenderComponent<RadzenMarquee>(parameters => parameters
+                .Add(p => p.Text, "Text")
+                .AddChildContent("<strong>Content</strong>"));
+
+            Assert.Equal("Content", component.Find(".rz-marquee-content strong").TextContent);
+            Assert.DoesNotContain("Text", component.Find(".rz-marquee-content").TextContent);
         }
 
         [Fact]
@@ -64,20 +75,20 @@ namespace Radzen.Blazor.Tests
                 .Add(p => p.Attributes, new Dictionary<string, object> { ["class"] = "custom", ["id"] = "news", ["title"] = "News" }));
 
             var root = component.Find(".rz-marquee");
-            Assert.Equal("--rz-marquee-duration: 15000ms;width: 20rem; color: red", root.GetAttribute("style"));
+            Assert.Equal("width: 20rem; color: red", root.GetAttribute("style"));
             Assert.True(root.ClassList.Contains("custom"));
             Assert.Equal("news", root.Id);
             Assert.Equal("News", root.GetAttribute("title"));
         }
 
         [Fact]
-        public void Marquee_DefaultDuration_IsFifteenSeconds()
+        public void Marquee_DefaultDuration_UsesThemeValue()
         {
             using var ctx = new TestContext();
             var component = ctx.RenderComponent<RadzenMarquee>();
 
-            Assert.Equal(15000, component.Instance.Duration);
-            Assert.Equal("--rz-marquee-duration: 15000ms;", component.Find(".rz-marquee").GetAttribute("style"));
+            Assert.Null(component.Instance.Duration);
+            Assert.Null(component.Find(".rz-marquee").GetAttribute("style"));
         }
 
         [Fact]
@@ -89,10 +100,10 @@ namespace Radzen.Blazor.Tests
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
                 using var ctx = new TestContext();
                 var component = ctx.RenderComponent<RadzenMarquee>(parameters => parameters.Add(p => p.Duration, 10000.5));
-                Assert.Equal("--rz-marquee-duration: 10000.5ms;", component.Find(".rz-marquee").GetAttribute("style"));
+                Assert.Equal("--rz-marquee-duration:10000.5ms;", component.Find(".rz-marquee").GetAttribute("style"));
 
                 component.SetParametersAndRender(parameters => parameters.Add(p => p.Duration, 2500.25));
-                Assert.Equal("--rz-marquee-duration: 2500.25ms;", component.Find(".rz-marquee").GetAttribute("style"));
+                Assert.Equal("--rz-marquee-duration:2500.25ms;", component.Find(".rz-marquee").GetAttribute("style"));
             }
             finally
             {
@@ -108,7 +119,7 @@ namespace Radzen.Blazor.Tests
                 .Add(p => p.Duration, 10000)
                 .Add(p => p.Style, "--rz-marquee-duration: 3s; color: red"));
 
-            Assert.Equal("--rz-marquee-duration: 10000ms;--rz-marquee-duration: 3s; color: red", component.Find(".rz-marquee").GetAttribute("style"));
+            Assert.Equal("--rz-marquee-duration:10000ms;--rz-marquee-duration: 3s; color: red", component.Find(".rz-marquee").GetAttribute("style"));
         }
 
         [Theory]
@@ -117,14 +128,14 @@ namespace Radzen.Blazor.Tests
         [InlineData(double.NaN)]
         [InlineData(double.PositiveInfinity)]
         [InlineData(double.NegativeInfinity)]
-        public void Marquee_InvalidDurationUsesDefaultAndCanBeUpdated(double duration)
+        public void Marquee_InvalidDurationUsesThemeValueAndCanBeUpdated(double duration)
         {
             using var ctx = new TestContext();
             var component = ctx.RenderComponent<RadzenMarquee>(parameters => parameters.Add(p => p.Duration, duration));
-            Assert.Equal("--rz-marquee-duration: 15000ms;", component.Find(".rz-marquee").GetAttribute("style"));
+            Assert.Null(component.Find(".rz-marquee").GetAttribute("style"));
 
             component.SetParametersAndRender(parameters => parameters.Add(p => p.Duration, 5000));
-            Assert.Equal("--rz-marquee-duration: 5000ms;", component.Find(".rz-marquee").GetAttribute("style"));
+            Assert.Equal("--rz-marquee-duration:5000ms;", component.Find(".rz-marquee").GetAttribute("style"));
         }
 
         [Fact]
@@ -134,8 +145,19 @@ namespace Radzen.Blazor.Tests
             var component = ctx.RenderComponent<RadzenMarquee>(parameters => parameters.Add(p => p.Text, "News"));
             var root = component.Find(".rz-marquee");
 
+            Assert.Equal("marquee", root.GetAttribute("role"));
             Assert.Equal("0", root.GetAttribute("tabindex"));
             Assert.Equal("News", component.Find(".rz-marquee > .rz-marquee-viewport > .rz-marquee-content > span").TextContent);
+        }
+
+        [Fact]
+        public void Marquee_TabIndexCanBeOverridden()
+        {
+            using var ctx = new TestContext();
+            var component = ctx.RenderComponent<RadzenMarquee>(parameters => parameters
+                .Add(p => p.Attributes, new Dictionary<string, object> { ["tabindex"] = "-1" }));
+
+            Assert.Equal("-1", component.Find(".rz-marquee").GetAttribute("tabindex"));
         }
 
         [Fact]

@@ -1,14 +1,17 @@
-namespace Radzen
+namespace Radzen;
+
+/// <summary>
+/// Specifies the direction in which the content of a <see cref="Radzen.Blazor.RadzenMarquee" /> scrolls.
+/// </summary>
+public enum MarqueeDirection
 {
     /// <summary>
-    /// Specifies the horizontal scrolling direction of a marquee.
+    /// The content enters from the right and scrolls to the left.
     /// </summary>
-    public enum MarqueeDirection
-    {
-        /// <summary>Scroll from right to left.</summary>
-        Left,
+    Left,
 
-        /// <summary>Scroll from left to right.</summary>
-        Right
-    }
+    /// <summary>
+    /// The content enters from the left and scrolls to the right.
+    /// </summary>
+    Right
 }

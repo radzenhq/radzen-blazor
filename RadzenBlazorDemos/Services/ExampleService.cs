@@ -5045,12 +5045,19 @@ namespace RadzenBlazorDemos
                 new Example
                 {
                     New = true,
-                    Toc = [ new () { Text = "Directions and styling", Anchor = "#directions" } ],
+                    Toc = [ new () { Text = "Marquee", Anchor = "#marquee" }, new () { Text = "Directions and styling", Anchor = "#directions" }, new () { Text = "Custom content", Anchor = "#content" }, new () { Text = "Accessibility", Anchor = "#accessibility" } ],
                     Name = "Marquee",
                     Path = "marquee",
-                    Description = "Display text scrolling left or right with the Blazor Marquee component.",
+                    Title = "Blazor Marquee Component | Free Radzen Blazor",
+                    Description = "The Blazor Marquee scrolls text or custom content horizontally across its container, left or right, and pauses on hover or focus.",
                     Icon = "\ue8d2",
-                    Tags = new [] { "marquee", "scroll", "text", "animation" }
+                    Tags = new [] { "marquee", "scroll", "ticker", "text", "animation", "announcement" },
+                    Related = new [] { "badge", "alert", "carousel" },
+                    Faq = new []
+                    {
+                        new FaqItem { Question = "How do I change the speed of a Blazor Marquee?", Answer = "Set Duration to the time of one scrolling cycle in milliseconds - a smaller value scrolls faster. Set the --rz-marquee-duration CSS variable to change all marquees at once." },
+                        new FaqItem { Question = "Can a Blazor Marquee be paused?", Answer = "Yes. RadzenMarquee pauses while it is hovered or focused, and it displays its content without animation when the user prefers reduced motion." }
+                    }
                 },
                 new Example
                 {
