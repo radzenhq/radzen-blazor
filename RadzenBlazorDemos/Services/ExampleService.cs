@@ -5044,6 +5044,7 @@ namespace RadzenBlazorDemos
                 },
                 new Example
                 {
+                    New = true,
                     Toc = [ new () { Text = "Directions and styling", Anchor = "#directions" } ],
                     Name = "Marquee",
                     Path = "marquee",

@@ -12,9 +12,9 @@
 </RadzenText>
 <RadzenText TextStyle="TextStyle.Body1" class="rz-mb-8">
     Set <code>Text</code> and choose <code>Direction</code>. The default is <code>MarqueeDirection.Left</code>, entering from the right.
-    Set <code>Duration</code> to the cycle duration in milliseconds (default 15000); it must be greater than zero.
+    Set <code>Duration</code> to the cycle duration in milliseconds (default 15000). Invalid values use the default.
     Use <code>Style</code> to customize the container. A <code>--rz-marquee-duration</code> declaration in <code>Style</code> overrides <code>Duration</code>.
-    If your theme does not include marquee styles, load <code>_content/Radzen.Blazor/css/marquee.css</code> after your theme.
+    Hover over or focus the marquee to pause it. When reduced motion is preferred, the text is displayed without animation.
 </RadzenText>
 <RadzenExample ComponentName="Marquee" Example="MarqueeDirections">
     <MarqueeDirections />

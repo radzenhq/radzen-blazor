@@ -1,6 +1,9 @@
 .rz-marquee {
-  overflow: hidden;
   direction: ltr;
+}
+
+.rz-marquee-viewport {
+  overflow: hidden;
 }
 
 .rz-marquee-content {
@@ -15,12 +18,17 @@
   animation-direction: reverse;
 }
 
+.rz-marquee:hover .rz-marquee-content,
+.rz-marquee:focus-within .rz-marquee-content {
+  animation-play-state: paused;
+}
+
 @keyframes rz-marquee-scroll {
   from { transform: translateX(0); }
   to { transform: translateX(-100%); }
 }
 
-/*@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .rz-marquee-content {
     width: auto;
     padding-left: 0;
@@ -28,4 +36,3 @@
     animation: none;
   }
 }
-*/

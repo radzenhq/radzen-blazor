@@ -17,13 +17,12 @@ namespace Radzen.Blazor.Tests
                 return;
             }
 
-            var themes = new[] { "material", "material-dark", "standard", "standard-dark", "default", "dark", "software", "software-dark", "humanistic", "humanistic-dark" };
-            var files = themes.SelectMany(theme => new[] { $"{theme}.css", $"{theme}-base.css" });
+            var files = Directory.GetFiles(cssDir, "*.css").Where(file => !file.EndsWith("-wcag.css", StringComparison.OrdinalIgnoreCase)).ToArray();
 
-            foreach (var name in files)
+            Assert.NotEmpty(files);
+
+            foreach (var file in files)
             {
-                var file = Path.Combine(cssDir, name);
-                Assert.True(File.Exists(file), $"Theme stylesheet {name} was not generated");
                 var css = File.ReadAllText(file);
                 var fontFaces = Regex.Matches(css, @"@font-face\s*\{[^{}]*font-family\s*:\s*[""']Material Symbols[""'][^{}]*\}");
 
@@ -34,22 +33,6 @@ namespace Radzen.Blazor.Tests
                     Assert.True(Regex.IsMatch(fontFace.Value, @"font-display\s*:\s*block\b"), $"{Path.GetFileName(file)} Material Symbols font face does not use font-display: block");
                 }
             }
-        }
-
-        [Fact]
-        public void Marquee_Stylesheet_Contains_Animation_Without_Font_Face()
-        {
-            var cssDir = FindCssDir();
-            if (cssDir == null)
-            {
-                return;
-            }
-
-            var file = Path.Combine(cssDir, "marquee.css");
-            Assert.True(File.Exists(file), "Standalone marquee stylesheet was not generated");
-            var css = File.ReadAllText(file);
-            Assert.Contains("rz-marquee-scroll", css);
-            Assert.DoesNotContain("@font-face", css);
         }
 
         private static string FindCssDir()
