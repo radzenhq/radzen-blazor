@@ -420,7 +420,7 @@ $header-shadow: var(--rz-shadow-4) !default;
   a,
   a:hover,
   a:focus {
-    color: var(--rz-on-primary);
+    color: var(--rz-header-color);
   }
 }
 
@@ -538,11 +538,11 @@ $panel-menu-item-hover-color: var(--rz-text-title-color) !default;
 $panel-menu-item-hover-background-color: rgba(0, 0, 0, 0.04) !default;
 $panel-menu-item-active-color: var(--rz-on-primary-lighter) !default;
 $panel-menu-item-active-background-color: var(--rz-primary-lighter) !default;
-$panel-menu-item-offset: 0 !default;
+$panel-menu-item-offset: 0rem !default;
 $panel-menu-2nd-level-vertical-offset: 0.5rem !default;
 $panel-menu-item-2nd-level-padding-block: 0.5rem !default;
 $panel-menu-item-2nd-level-padding-inline: 1rem 0.5rem !default;
-$panel-menu-item-2nd-level-margin-block: 0 !default;
+$panel-menu-item-2nd-level-margin-block: 0rem !default;
 $panel-menu-item-2nd-level-margin-inline: 0.5rem !default;
 $panel-menu-item-2nd-level-border-radius: var(--rz-border-radius) !default;
 $panel-menu-item-2nd-level-offset: 3rem !default;
@@ -601,7 +601,7 @@ $gravatar-width: 2.5rem !default;
 $steps-color: var(--rz-text-tertiary-color) !default;
 $steps-number-padding-block: 0.25rem !default;
 $steps-number-padding-inline: 0 !default;
-$steps-number-background-color: var(--rz-base-500) !default;
+$steps-number-background-color: var(--rz-base-600) !default;
 $steps-number-color: var(--rz-text-contrast-color) !default;
 
 .rz-steps {
