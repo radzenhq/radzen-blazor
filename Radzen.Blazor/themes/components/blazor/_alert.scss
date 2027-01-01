@@ -44,6 +44,7 @@ $alert-sizes: map.merge(
 );
 
 .rz-alert {
+  --rz-link-text-decoration: underline;
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
@@ -54,6 +55,11 @@ $alert-sizes: map.merge(
   border-radius: var(--rz-alert-border-radius);
   background-color: var(--rz-alert-background-color);
   color: var(--rz-alert-color);
+
+  &:where(:not(.rz-variant-outlined, .rz-variant-text)) {
+    --rz-link-color: currentColor;
+    --rz-link-hover-color: currentColor;
+  }
 
   @each $size, $alert in $alert-sizes {
     &-#{$size} {
@@ -94,7 +100,7 @@ $alert-sizes: map.merge(
     font-weight: var(--rz-text-h6-font-weight);
     letter-spacing: var(--rz-text-h6-letter-spacing);
     color: var(--rz-alert-title-color);
-    margin-bottom: var(--rz-text-h6-margin-bottom);
+    margin-bottom: var(--rz-text-h6-margin-block-end);
   }
 
   &.rz-variant-filled {
@@ -120,7 +126,7 @@ $alert-sizes: map.merge(
       line-height: inherit;
       letter-spacing: inherit;
       margin-bottom: 0;
-      margin-right: 0.5rem;
+      margin-inline-end: 0.5rem;
     }
   }
 
@@ -179,9 +185,9 @@ $alert-sizes: map.merge(
           }
           &.rz-shade-lighter {
             box-shadow: inset 0 0 0 var(--rz-border-width) var(--rz-#{$style}-lighter);
-            --rz-alert-color: var(--rz-#{$style}-lighter);
-            --rz-alert-title-color: var(--rz-#{$style}-lighter);
-            --rz-alert-icon-color: var(--rz-#{$style}-lighter);
+            --rz-alert-color: var(--rz-text-color);
+            --rz-alert-title-color: var(--rz-text-color);
+            --rz-alert-icon-color: var(--rz-text-color);
           }
           &.rz-shade-light {
             box-shadow: inset 0 0 0 var(--rz-border-width) var(--rz-#{$style}-light);
@@ -216,9 +222,9 @@ $alert-sizes: map.merge(
             --rz-alert-title-color: #{$value};
           }
           &.rz-shade-lighter {
-            --rz-alert-color: var(--rz-#{$style}-lighter);
-            --rz-alert-title-color: var(--rz-#{$style}-lighter);
-            --rz-alert-icon-color: var(--rz-#{$style}-lighter);
+            --rz-alert-color: var(--rz-text-color);
+            --rz-alert-title-color: var(--rz-text-color);
+            --rz-alert-icon-color: var(--rz-text-color);
           }
           &.rz-shade-light {
             --rz-alert-color: var(--rz-#{$style}-light);
