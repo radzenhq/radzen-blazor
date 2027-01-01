@@ -393,7 +393,62 @@ internal class FormulaParser
         
         Expect(FormulaTokenType.None);
 
+        // Operator chains such as "=1+1+1+..." and repeated postfix "%" are built in loops, so
+        // the stack guard in ParseUnary does not see them, yet they produce a tree as deep as
+        // the chain is long. Everything that walks the tree (evaluation, dependencies, rewriting,
+        // Find) recurses once per level, so a tree that is too deep is replaced with a single
+        // placeholder node and reported as an error.
+        if (isTooDeep || IsDeeperThan(node, MaxDepth))
+        {
+            if (!isTooDeep)
+            {
+                errors.Add(TooDeepError);
+            }
+
+            node = new ErrorLiteralSyntaxNode(new FormulaToken(FormulaTokenType.ErrorLiteral, string.Empty));
+        }
+
         return new FormulaSyntaxTree(node, errors);
+    }
+
+    internal const int MaxDepth = 1024;
+
+    private const string TooDeepError = "Formula nesting is too deep.";
+
+    // Iterative on purpose: it runs on trees that are too deep to walk recursively.
+    private static bool IsDeeperThan(FormulaSyntaxNode root, int maxDepth)
+    {
+        var pending = new Stack<(FormulaSyntaxNode Node, int Depth)>();
+        pending.Push((root, 1));
+
+        while (pending.Count > 0)
+        {
+            var (node, depth) = pending.Pop();
+
+            if (depth > maxDepth)
+            {
+                return true;
+            }
+
+            switch (node)
+            {
+                case BinaryExpressionSyntaxNode binary:
+                    pending.Push((binary.Left, depth + 1));
+                    pending.Push((binary.Right, depth + 1));
+                    break;
+                case UnaryExpressionSyntaxNode unary:
+                    pending.Push((unary.Operand, depth + 1));
+                    break;
+                case FunctionSyntaxNode function:
+                    foreach (var argument in function.Arguments)
+                    {
+                        pending.Push((argument, depth + 1));
+                    }
+                    break;
+            }
+        }
+
+        return false;
     }
 
     private FormulaSyntaxNode ParseExpression()
@@ -489,7 +544,7 @@ internal class FormulaParser
             if (!isTooDeep)
             {
                 isTooDeep = true;
-                errors.Add("Formula nesting is too deep.");
+                errors.Add(TooDeepError);
             }
 
             // Stop descending and consume the remaining tokens so enclosing frames unwind

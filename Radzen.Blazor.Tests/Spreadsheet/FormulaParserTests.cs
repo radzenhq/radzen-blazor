@@ -715,6 +715,63 @@ public class FormulaParserTests
         Assert.Equal("Formula nesting is too deep.", syntaxTree.Errors[0]);
     }
 
+    // Operator chains and repeated postfix percent are parsed in loops, not by recursion, but
+    // still build a tree as deep as the chain. Such a tree is reported as too deep and replaced
+    // with a single node, so nothing that walks it later recurses once per level.
+
+    [Theory]
+    [InlineData("+1")]
+    [InlineData("&1")]
+    [InlineData("=1")]
+    [InlineData("*1")]
+    [InlineData("^1")]
+    [InlineData("%")]
+    public void FormulaParser_ShouldRejectChainDeeperThanMaxDepth(string link)
+    {
+        var formula = "=1" + string.Concat(System.Linq.Enumerable.Repeat(link, FormulaParser.MaxDepth + 1));
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.Single(syntaxTree.Errors);
+        Assert.Equal("Formula nesting is too deep.", syntaxTree.Errors[0]);
+        Assert.IsType<ErrorLiteralSyntaxNode>(syntaxTree.Root);
+    }
+
+    [Fact]
+    public void FormulaParser_ShouldReplaceRootWhenNestingIsTooDeep()
+    {
+        var formula = "=" + new string('(', 20000) + "1" + new string(')', 20000);
+
+        var syntaxTree = FormulaParser.Parse(formula);
+
+        Assert.IsType<ErrorLiteralSyntaxNode>(syntaxTree.Root);
+    }
+
+    [Fact]
+    public void FormulaParser_ShouldParseAndEvaluateLongChainWithinMaxDepth()
+    {
+        var formula = "=1" + string.Concat(System.Linq.Enumerable.Repeat("+1", 500));
+
+        Assert.Empty(FormulaParser.Parse(formula).Errors);
+
+        var sheet = new Workbook().AddSheet("Sheet1", 10, 10);
+        sheet.Cells["A1"].Formula = formula;
+
+        Assert.Equal(501d, sheet.Cells["A1"].Value);
+    }
+
+    [Fact]
+    public void Worksheet_ShouldNotOverflow_OnFormulaChainDeeperThanMaxDepth()
+    {
+        var sheet = new Workbook().AddSheet("Sheet1", 10, 10);
+        sheet.Cells["A1"].Value = 1;
+
+        sheet.Cells["B1"].Formula = "=A1" + string.Concat(System.Linq.Enumerable.Repeat("+A1", 20000));
+        sheet.InsertRow(0, 1);
+
+        Assert.NotEqual(20001d, sheet.Cells["B2"].Value);
+    }
+
     [Fact]
     public void FormulaParser_ShouldStillParseModeratelyNestedFormula()
     {
