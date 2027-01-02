@@ -137,27 +137,43 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(culture.Calendar.GetYear(new DateTime(2027, 12, 31)), component.Instance.YearsInView.Last().Value);
         }
 
+        
         [Fact]
         public void DatePicker_YearRange_Can_Exceed_The_Supported_Range_Of_The_Calendar()
         {
             using var ctx = new TestContext();
             ctx.JSInterop.Mode = JSRuntimeMode.Loose;
 
-            // ar-SA uses UmAlQuraCalendar, which supports 1900-04-30 to 2077-11-16.
+            // The default calendar for ar-SA can vary depending on OS globalization data.
             var culture = new CultureInfo("ar-SA");
             var calendar = culture.Calendar;
+
+            var firstDay = new DateTime(1900, 1, 1);
+            var lastDay = new DateTime(2100, 12, 31);
+
+            var expectedFirstYear = calendar.GetYear(
+                firstDay < calendar.MinSupportedDateTime
+                    ? calendar.MinSupportedDateTime
+                    : firstDay);
+
+            var expectedLastYear = calendar.GetYear(
+                lastDay > calendar.MaxSupportedDateTime
+                    ? calendar.MaxSupportedDateTime
+                    : lastDay);
 
             var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters => parameters
                 .Add(p => p.Culture, culture)
                 .Add(p => p.YearRange, "1900:2100")
                 .Add(p => p.Value, new DateTime(1901, 1, 15)));
 
-            Assert.Equal(calendar.GetYear(calendar.MinSupportedDateTime), component.Instance.YearsInView.First().Value);
+            Assert.Equal(expectedFirstYear, component.Instance.YearsInView.First().Value);
 
-            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, new DateTime(2077, 10, 15)));
+            component.SetParametersAndRender(parameters => parameters
+                .Add(p => p.Value, new DateTime(expectedLastYear, 1, 15, calendar)));
 
-            Assert.Equal(calendar.GetYear(calendar.MaxSupportedDateTime), component.Instance.YearsInView.Last().Value);
+            Assert.Equal(expectedLastYear, component.Instance.YearsInView.Last().Value);
         }
+
 
         [Fact]
         public void DatePicker_Renders_Japanese_Month_When_Culture_Is_Ja()
