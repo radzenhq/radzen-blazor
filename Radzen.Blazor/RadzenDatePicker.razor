@@ -259,7 +259,7 @@
                                 <button id="@(GetId() + "ampmup")" type="button" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" aria-label="@ToggleAmPmAriaLabel" @onclick="@ToggleAmPm" disabled="@(Disabled || ReadOnly)" aria-disabled="@(Disabled || ReadOnly ? "true" : "false")">
                                     <span class="notranslate rzi rzi-chevron-up"></span>
                                 </button>
-                                <span>@CurrentDate.ToString("tt")</span>
+                                <span>@CurrentDate.ToString("tt", Culture)</span>
                                 <button id="@(GetId() + "ampmdown")" type="button" tabindex="@(Disabled ? "-1" : $"{TabIndex}")" aria-label="@ToggleAmPmAriaLabel" @onclick="@ToggleAmPm" disabled="@(Disabled || ReadOnly)" aria-disabled="@(Disabled || ReadOnly ? "true" : "false")">
                                     <span class="notranslate rzi rzi-chevron-down"></span>
                                 </button>

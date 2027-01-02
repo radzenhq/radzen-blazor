@@ -194,6 +194,29 @@ namespace Radzen.Blazor.Tests
             Assert.Contains(@$"value=""{string.Format("{0:" + format + "}", DateTime.Now)}""", component.Markup);
         }
 
+        [Theory]
+        [InlineData(9)]
+        [InlineData(15)]
+        public void DatePicker_Renders_AmPm_In_The_Culture_Of_The_Component(int hour)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            var culture = new CultureInfo("fa-IR");
+            var value = new DateTime(2027, 1, 5, hour, 0, 0);
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters => parameters
+                .Add(p => p.Culture, culture)
+                .Add(p => p.ShowTime, true)
+                .Add(p => p.HourFormat, "12")
+                .Add(p => p.Value, value));
+
+            var text = component.Find(".rz-ampm-picker > span").TextContent;
+
+            Assert.Equal(value.ToString("tt", culture), text);
+            Assert.NotEqual(value.ToString("tt", CultureInfo.InvariantCulture), text);
+        }
+
         [Fact]
         public void DatePicker_Renders_HourFormatParameter()
         {
