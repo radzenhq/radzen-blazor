@@ -137,7 +137,6 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(culture.Calendar.GetYear(new DateTime(2027, 12, 31)), component.Instance.YearsInView.Last().Value);
         }
 
-        
         [Fact]
         public void DatePicker_YearRange_Can_Exceed_The_Supported_Range_Of_The_Calendar()
         {
@@ -174,6 +173,35 @@ namespace Radzen.Blazor.Tests
             Assert.Equal(expectedLastYear, component.Instance.YearsInView.Last().Value);
         }
 
+        // UmAlQuraCalendar supports 1900-04-30 to 2077-11-16. The default calendar of ar-SA depends on the OS, so set it here.
+        class UmAlQuraCulture : CultureInfo
+        {
+            public UmAlQuraCulture() : base("ar-SA")
+            {
+            }
+
+            public override Calendar Calendar { get; } = new UmAlQuraCalendar();
+        }
+
+        [Theory]
+        [InlineData("1800:1850")]
+        [InlineData("2100:2200")]
+        [InlineData("0:10000")]
+        public void DatePicker_YearRange_Can_Be_Outside_The_Supported_Range_Of_The_Calendar(string yearRange)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            foreach (var c in new[] { new UmAlQuraCulture(), new CultureInfo("fa-IR"), new CultureInfo("en-US") })
+            {
+                var exception = Record.Exception(() => ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters => parameters
+                    .Add(p => p.Culture, c)
+                    .Add(p => p.YearRange, yearRange)
+                    .Add(p => p.Value, new DateTime(2027, 1, 15))));
+
+                Assert.Null(exception);
+            }
+        }
 
         [Fact]
         public void DatePicker_Renders_Japanese_Month_When_Culture_Is_Ja()

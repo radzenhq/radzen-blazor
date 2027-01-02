@@ -1128,8 +1128,7 @@ namespace Radzen.Blazor
             else
             {
                 var gregorianYearFrom = int.Parse(YearRange.Split(':').First(), CultureInfo.InvariantCulture);
-                var firstDay = new DateTime(Math.Max(gregorianYearFrom, calendar.MinSupportedDateTime.Year), 1, 1);
-                YearFrom = calendar.GetYear(firstDay < calendar.MinSupportedDateTime ? calendar.MinSupportedDateTime : firstDay);
+                YearFrom = calendar.GetYear(GetSupportedDate(calendar, gregorianYearFrom, 1, 1));
             }
 
             if (max.HasValue)
@@ -1140,14 +1139,23 @@ namespace Radzen.Blazor
             {
                 var gregorianYearTo = int.Parse(YearRange.Split(':').Last(), CultureInfo.InvariantCulture);
                 // The year of other calendars can change during the last Gregorian year, so use its last day.
-                var lastDay = new DateTime(Math.Min(gregorianYearTo, calendar.MaxSupportedDateTime.Year), 12, 31);
-                YearTo = calendar.GetYear(lastDay > calendar.MaxSupportedDateTime ? calendar.MaxSupportedDateTime : lastDay);
+                YearTo = calendar.GetYear(GetSupportedDate(calendar, gregorianYearTo, 12, 31));
             }
 
             var monthsInYear = calendar.GetMonthsInYear(calendar.GetYear(CurrentDate == default(DateTime) ? DateTime.Today : CurrentDate));
             months = Enumerable.Range(1, monthsInYear).Select(i => new NameValue() { Name = Culture?.DateTimeFormat?.GetMonthName(i) ?? string.Empty, Value = i }).ToList();
             years = YearFrom <= YearTo ? Enumerable.Range(YearFrom, YearTo - YearFrom + 1)
                 .Select(i => new NameValue() { Name = YearFormatter != null ? YearFormatter(i) : null, Value = i }).ToList() : Enumerable.Empty<NameValue>().ToList();
+        }
+
+        // YearRange is in Gregorian years and can be partly or entirely outside the dates that the calendar supports.
+        static DateTime GetSupportedDate(Calendar calendar, int gregorianYear, int month, int day)
+        {
+            var min = calendar.MinSupportedDateTime;
+            var max = calendar.MaxSupportedDateTime;
+            var date = new DateTime(Math.Clamp(gregorianYear, min.Year, max.Year), month, day);
+
+            return date < min ? min : date > max ? max : date;
         }
 
         private int GetCalendarYear(DateTime date) => Culture.Calendar.GetYear(date);
