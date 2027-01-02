@@ -115,6 +115,50 @@ namespace Radzen.Blazor.Tests
             Assert.DoesNotContain("Juni", component.Markup);
         }
 
+        [Theory]
+        [InlineData("fa-IR")]
+        [InlineData("ar-SA")]
+        [InlineData("th-TH")]
+        [InlineData("en-US")]
+        public void DatePicker_YearRange_Includes_All_Of_The_Last_Year(string cultureName)
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            // The year in the Persian and Hijri calendars changes during the Gregorian year 2027.
+            var culture = new CultureInfo(cultureName);
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters => parameters
+                .Add(p => p.Culture, culture)
+                .Add(p => p.YearRange, "2027:2027")
+                .Add(p => p.Value, new DateTime(2027, 1, 15)));
+
+            Assert.Equal(culture.Calendar.GetYear(new DateTime(2027, 1, 1)), component.Instance.YearsInView.First().Value);
+            Assert.Equal(culture.Calendar.GetYear(new DateTime(2027, 12, 31)), component.Instance.YearsInView.Last().Value);
+        }
+
+        [Fact]
+        public void DatePicker_YearRange_Can_Exceed_The_Supported_Range_Of_The_Calendar()
+        {
+            using var ctx = new TestContext();
+            ctx.JSInterop.Mode = JSRuntimeMode.Loose;
+
+            // ar-SA uses UmAlQuraCalendar, which supports 1900-04-30 to 2077-11-16.
+            var culture = new CultureInfo("ar-SA");
+            var calendar = culture.Calendar;
+
+            var component = ctx.RenderComponent<RadzenDatePicker<DateTime>>(parameters => parameters
+                .Add(p => p.Culture, culture)
+                .Add(p => p.YearRange, "1900:2100")
+                .Add(p => p.Value, new DateTime(1901, 1, 15)));
+
+            Assert.Equal(calendar.GetYear(calendar.MinSupportedDateTime), component.Instance.YearsInView.First().Value);
+
+            component.SetParametersAndRender(parameters => parameters.Add(p => p.Value, new DateTime(2077, 10, 15)));
+
+            Assert.Equal(calendar.GetYear(calendar.MaxSupportedDateTime), component.Instance.YearsInView.Last().Value);
+        }
+
         [Fact]
         public void DatePicker_Renders_Japanese_Month_When_Culture_Is_Ja()
         {

@@ -1128,7 +1128,8 @@ namespace Radzen.Blazor
             else
             {
                 var gregorianYearFrom = int.Parse(YearRange.Split(':').First(), CultureInfo.InvariantCulture);
-                YearFrom = calendar.GetYear(new DateTime(Math.Max(gregorianYearFrom, calendar.MinSupportedDateTime.Year), 1, 1));
+                var firstDay = new DateTime(Math.Max(gregorianYearFrom, calendar.MinSupportedDateTime.Year), 1, 1);
+                YearFrom = calendar.GetYear(firstDay < calendar.MinSupportedDateTime ? calendar.MinSupportedDateTime : firstDay);
             }
 
             if (max.HasValue)
@@ -1138,7 +1139,9 @@ namespace Radzen.Blazor
             else
             {
                 var gregorianYearTo = int.Parse(YearRange.Split(':').Last(), CultureInfo.InvariantCulture);
-                YearTo = calendar.GetYear(new DateTime(Math.Min(gregorianYearTo, calendar.MaxSupportedDateTime.Year), 1, 1));
+                // The year of other calendars can change during the last Gregorian year, so use its last day.
+                var lastDay = new DateTime(Math.Min(gregorianYearTo, calendar.MaxSupportedDateTime.Year), 12, 31);
+                YearTo = calendar.GetYear(lastDay > calendar.MaxSupportedDateTime ? calendar.MaxSupportedDateTime : lastDay);
             }
 
             var monthsInYear = calendar.GetMonthsInYear(calendar.GetYear(CurrentDate == default(DateTime) ? DateTime.Today : CurrentDate));
