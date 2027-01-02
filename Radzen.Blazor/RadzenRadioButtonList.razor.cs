@@ -168,10 +168,10 @@ namespace Radzen.Blazor
         /// <inheritdoc />
         protected override string GetComponentCssClass()
         {
-            var horizontal = Orientation == Orientation.Horizontal;
-
-            return $"rz-radio-button-list rz-radio-button-list-{(horizontal ? "horizontal" : "vertical")}";
-            
+            return ClassList.Create("rz-radio-button-list")
+                .Add(Orientation == Orientation.Horizontal ? "rz-radio-button-list-horizontal" : "rz-radio-button-list-vertical")
+                .Add(FieldIdentifier, EditContext)
+                .ToString();
         }
 
         /// <summary>
