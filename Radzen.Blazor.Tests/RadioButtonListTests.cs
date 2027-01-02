@@ -1,7 +1,9 @@
 using Bunit;
 using System.Linq;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Radzen.Blazor.Tests
@@ -321,6 +323,40 @@ namespace Radzen.Blazor.Tests
             var component = ctx.RenderComponent<RadzenRadioButtonList<int>>();
 
             Assert.Contains(@"rz-radio-button-list", component.Markup);
+        }
+
+        [Fact]
+        public async Task RadioButtonList_CssClasses_Follow_EditContext_Validation()
+        {
+            using var ctx = new TestContext();
+            var model = new { Choice = 0 };
+            var editContext = new EditContext(model);
+            var messages = new ValidationMessageStore(editContext);
+            var component = ctx.RenderComponent<RadzenRadioButtonList<int>>(parameters =>
+            {
+                parameters.AddCascadingValue(editContext);
+                parameters.Add(p => p.ValueExpression, () => model.Choice);
+                AddThreeItems(parameters);
+            });
+
+            await component.InvokeAsync(() =>
+            {
+                messages.Add(editContext.Field(nameof(model.Choice)), "Choose an option");
+                editContext.NotifyValidationStateChanged();
+            });
+
+            var group = component.Find("[role=radiogroup]");
+            Assert.Contains("invalid", group.ClassList);
+            Assert.DoesNotContain("valid", group.ClassList);
+
+            await component.InvokeAsync(() =>
+            {
+                messages.Clear();
+                editContext.NotifyValidationStateChanged();
+            });
+
+            Assert.Contains("valid", group.ClassList);
+            Assert.DoesNotContain("invalid", group.ClassList);
         }
 
         [Fact]
